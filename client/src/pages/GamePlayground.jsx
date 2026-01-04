@@ -43,9 +43,6 @@ export default function GamePlayground() {
     <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 p-8 flex flex-col items-center gap-8">
       <div className="text-center">
         <h1 className="text-3xl font-bold mb-2">Game Core Playground</h1>
-        <p className="text-slate-500">
-          Member 3: Matrix Board & Controller Prototype
-        </p>
       </div>
 
       <div className="flex gap-4">

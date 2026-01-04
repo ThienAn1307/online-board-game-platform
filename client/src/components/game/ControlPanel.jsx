@@ -45,7 +45,6 @@ export function ControlPanel({ onAction }) {
         Controller
       </div>
 
-      {/* Navigation Row */}
       <div className="flex justify-center gap-4">
         <GameButton
           config={buttons.find((b) => b.id === "LEFT")}
@@ -57,7 +56,6 @@ export function ControlPanel({ onAction }) {
         />
       </div>
 
-      {/* Action Row */}
       <div className="flex justify-center gap-4 items-center">
         <GameButton
           config={buttons.find((b) => b.id === "BACK")}

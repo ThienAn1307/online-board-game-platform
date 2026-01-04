@@ -6,8 +6,6 @@ import { useEffect, useCallback } from "react";
  *
  * @param {Function} onAction - Callback (action) => void
  * Supported Actions: 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HINT'
- * Note: 'UP' and 'DOWN' are only available via Keyboard for dev testing,
- * since the requirement specifies only 5 buttons (Left/Right only) for the UI.
  */
 export function useGameController(onAction) {
   const handleAction = useCallback(
@@ -21,7 +19,6 @@ export function useGameController(onAction) {
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Prevent default scrolling for arrow keys
       if (
         [
           "ArrowUp",
@@ -70,6 +67,6 @@ export function useGameController(onAction) {
   }, [handleAction]);
 
   return {
-    handleAction, // Exposed for the ControlPanel to call
+    handleAction,
   };
 }
