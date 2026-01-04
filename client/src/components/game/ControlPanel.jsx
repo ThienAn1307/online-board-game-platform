@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -6,53 +6,42 @@ import {
   Check,
   HelpCircle,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 /**
  * ControlPanel Component
  * Provides the 5-button interface requested: Left, Right, Enter, Back, Hint.
+ * Uses Shadcn UI components.
  *
  * @param {Object} props
  * @param {Function} props.onAction - Callback (action) => void. actions: 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HINT'
  */
 export function ControlPanel({ onAction }) {
   const buttons = [
-    {
-      id: "LEFT",
-      label: "Left",
-      icon: ArrowLeft,
-      color:
-        "bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700",
-    },
-    {
-      id: "RIGHT",
-      label: "Right",
-      icon: ArrowRight,
-      color:
-        "bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700",
-    },
+    { id: "LEFT", label: "Left", icon: ArrowLeft, variant: "secondary" },
+    { id: "RIGHT", label: "Right", icon: ArrowRight, variant: "secondary" },
     {
       id: "ENTER",
       label: "Enter",
       icon: Check,
-      color: "bg-green-500 hover:bg-green-600 text-white",
+      variant: "default",
+      className: "bg-green-600 hover:bg-green-700 text-white",
     },
-    {
-      id: "BACK",
-      label: "Back",
-      icon: RotateCcw,
-      color: "bg-red-500 hover:bg-red-600 text-white",
-    },
+    { id: "BACK", label: "Back", icon: RotateCcw, variant: "destructive" },
     {
       id: "HINT",
       label: "Hint",
       icon: HelpCircle,
-      color: "bg-amber-500 hover:bg-amber-600 text-white",
+      variant: "secondary",
+      className: "bg-amber-500 hover:bg-amber-600 text-white border-none",
     },
   ];
 
   return (
-    <div className="flex flex-col gap-4 p-6 bg-white/50 dark:bg-black/50 backdrop-blur-sm rounded-xl border border-slate-200 dark:border-slate-800 shadow-xl">
-      <div className="text-sm font-semibold text-center text-slate-500 uppercase tracking-widest mb-2">
+    <Card className="flex flex-col gap-6 p-6 w-full max-w-sm mx-auto shadow-xl bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm">
+      <div className="text-xs font-bold text-center text-muted-foreground uppercase tracking-[0.2em] mb-2">
         Controller
       </div>
 
@@ -69,47 +58,46 @@ export function ControlPanel({ onAction }) {
       </div>
 
       {/* Action Row */}
-      <div className="flex justify-center gap-4 mt-2">
+      <div className="flex justify-center gap-4 items-center">
         <GameButton
           config={buttons.find((b) => b.id === "BACK")}
           onClick={() => onAction("BACK")}
         />
-        <GameButton
-          config={buttons.find((b) => b.id === "ENTER")}
-          onClick={() => onAction("ENTER")}
-          size="large"
-        />
+        <div className="transform scale-110">
+          <GameButton
+            config={buttons.find((b) => b.id === "ENTER")}
+            onClick={() => onAction("ENTER")}
+            size="large"
+          />
+        </div>
         <GameButton
           config={buttons.find((b) => b.id === "HINT")}
           onClick={() => onAction("HINT")}
         />
       </div>
-    </div>
+    </Card>
   );
 }
 
 function GameButton({ config, onClick, size = "normal" }) {
   const Icon = config.icon;
-
-  const sizeClasses =
-    size === "large" ? "w-20 h-20 text-3xl" : "w-16 h-16 text-2xl";
+  const isLarge = size === "large";
 
   return (
-    <button
+    <Button
+      variant={config.variant || "secondary"}
       onClick={onClick}
-      className={`
-        ${sizeClasses}
-        ${config.color}
-        flex flex-col items-center justify-center
-        rounded-2xl shadow-md active:scale-95 transition-all
-        focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400
-      `}
+      className={cn(
+        "flex flex-col items-center justify-center gap-1 transition-all active:scale-95",
+        isLarge ? "h-20 w-20 rounded-2xl" : "h-16 w-16 rounded-xl",
+        config.className
+      )}
       aria-label={config.label}
     >
-      <Icon size={size === "large" ? 32 : 24} strokeWidth={2.5} />
-      <span className="text-[10px] uppercase font-bold mt-1 opacity-80">
+      <Icon size={isLarge ? 32 : 24} strokeWidth={2.5} />
+      <span className="text-[10px] uppercase font-bold opacity-90">
         {config.label}
       </span>
-    </button>
+    </Button>
   );
 }
