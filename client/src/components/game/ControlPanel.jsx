@@ -13,10 +13,9 @@ import { cn } from "@/lib/utils";
 /**
  * ControlPanel Component
  * Provides the 5-button interface requested: Left, Right, Enter, Back, Hint.
- * Uses Shadcn UI components.
  *
  * @param {Object} props
- * @param {Function} props.onAction - Callback (action) => void. actions: 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HINT'
+ * @param {(action: 'LEFT' | 'RIGHT' | 'ENTER' | 'BACK' | 'HINT') => void} props.onAction - Action callback
  */
 export function ControlPanel({ onAction }) {
   const buttons = [

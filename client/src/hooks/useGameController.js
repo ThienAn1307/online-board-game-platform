@@ -4,8 +4,8 @@ import { useEffect, useCallback } from "react";
  * useGameController Hook
  * Centralizes input logic from both On-Screen Buttons and Keyboard.
  *
- * @param {Function} onAction - Callback (action) => void
- * Supported Actions: 'UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HINT'
+ * @param {(action: 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'ENTER' | 'BACK' | 'HINT') => void} onAction - Action handler
+ * @returns {{ handleAction: (action: string) => void }}
  */
 export function useGameController(onAction) {
   const handleAction = useCallback(

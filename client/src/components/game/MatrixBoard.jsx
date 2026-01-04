@@ -8,9 +8,9 @@ import { cn } from "@/lib/utils";
  * @param {Object} props
  * @param {number} props.rows - Number of rows
  * @param {number} props.cols - Number of columns
- * @param {Object} [props.gridData] - Optional data map for the grid (game state)
- * @param {Function} [props.renderCell] - Optional render prop for custom cell content
- * @param {Object} props.cursorPosition - { row, col } of the active highlight
+ * @param {Record<string, any>} [props.gridData] - Optional data map for the grid (game state)
+ * @param {(args: { row: number, col: number, isCursor: boolean, data: any }) => React.ReactNode} [props.renderCell] - Optional render prop
+ * @param {{ row: number, col: number }} props.cursorPosition - Active highlight position
  */
 export function MatrixBoard({
   rows = 10,
@@ -22,10 +22,9 @@ export function MatrixBoard({
   return (
     <div className="flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-xl shadow-inner backdrop-blur-sm border border-slate-100 dark:bg-slate-900/50 dark:border-slate-800">
       <div
-        className="grid relative"
+        className={`grid relative gap-0`}
         style={{
           gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-          gap: "0px",
         }}
       >
         {Array.from({ length: rows }).map((_, rowIndex) =>
@@ -41,8 +40,7 @@ export function MatrixBoard({
             return (
               <div
                 key={`${rowIndex}-${colIndex}`}
-                className="relative flex items-center justify-center"
-                style={{ width: "40px", height: "40px" }}
+                className="relative flex items-center justify-center w-[40px] h-[40px]"
               >
                 {hasRightLine && (
                   <div className="absolute top-1/2 left-1/2 w-full h-[2px] bg-slate-300 -z-10 dark:bg-slate-700" />
@@ -56,7 +54,7 @@ export function MatrixBoard({
                     "w-6 h-6 rounded-full shadow-sm transition-all duration-200 z-10 border",
                     "bg-white border-slate-300 dark:bg-slate-800 dark:border-slate-600",
                     isCursor &&
-                      "ring-2 ring-primary ring-offset-2 scale-110 border-primary bg-primary/10 dark:ring-offset-slate-950"
+                      "ring-2 ring-primary ring-offset-2 scale-110 border-primary bg-white dark:ring-offset-slate-950"
                   )}
                 >
                   {renderCell
