@@ -2,6 +2,7 @@ import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState } from "react";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
+import { X, Circle } from "lucide-react";
 
 export default function Gomoku() {
   const [state, setState] = useState({
@@ -19,7 +20,16 @@ export default function Gomoku() {
   };
 
   const renderCell = (cell) => {
-    return <div className="flex items-center justify-center">{cell.data}</div>;
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        {cell.data &&
+          (cell.data == "X" ? (
+            <X className="w-4 h-4" color="blue" />
+          ) : (
+            <Circle className="w-4 h-4" color="red" />
+          ))}
+      </div>
+    );
   };
 
   return (
