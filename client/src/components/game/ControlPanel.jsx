@@ -6,9 +6,8 @@ import {
   Check,
   HelpCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import GameButton from "@/components/game/GameButton";
+import ControllerLayout from "./ControllerLayout";
 
 /**
  * ControlPanel Component
@@ -39,11 +38,7 @@ export function ControlPanel({ onAction }) {
   ];
 
   return (
-    <Card className="flex flex-col gap-6 p-6 w-full max-w-sm mx-auto shadow-xl bg-white/80 dark:bg-slate-950/80 backdrop-blur-sm">
-      <div className="text-xs font-bold text-center text-muted-foreground uppercase tracking-[0.2em] mb-2">
-        Controller
-      </div>
-
+    <ControllerLayout>
       <div className="flex justify-center gap-4">
         <GameButton
           config={buttons.find((b) => b.id === "LEFT")}
@@ -72,29 +67,6 @@ export function ControlPanel({ onAction }) {
           onClick={() => onAction("HINT")}
         />
       </div>
-    </Card>
-  );
-}
-
-function GameButton({ config, onClick, size = "normal" }) {
-  const Icon = config.icon;
-  const isLarge = size === "large";
-
-  return (
-    <Button
-      variant={config.variant || "secondary"}
-      onClick={onClick}
-      className={cn(
-        "flex flex-col items-center justify-center gap-1 transition-all active:scale-95",
-        isLarge ? "h-20 w-20 rounded-2xl" : "h-16 w-16 rounded-xl",
-        config.className
-      )}
-      aria-label={config.label}
-    >
-      <Icon size={isLarge ? 32 : 24} strokeWidth={2.5} />
-      <span className="text-[10px] uppercase font-bold opacity-90">
-        {config.label}
-      </span>
-    </Button>
+    </ControllerLayout>
   );
 }
