@@ -7,17 +7,20 @@
  * @param {'X' | 'O'} state.currentPlayer - Whose turn it is
  * @param {number} state.rows - Board rows
  * @param {number} state.cols - Board cols
+ * @param {string} state.winner - The winner of the game
  * @param {string} action - 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'ENTER' | 'BACK' | 'HINT'
  *
  * @returns {Object} New state (shallow copy of changed fields)
+ * @throws {Error} If the action is invalid
  */
 export function gomokuControllerAction(state, action) {
-  const { gridData, cursor, currentPlayer, rows, cols } = state;
+  const { gridData, cursor, currentPlayer, winner, rows, cols, winCondition } =
+    state;
 
   let newCursor = { ...cursor };
   let newGridData = { ...gridData };
   let nextPlayer = currentPlayer;
-  let newWinner = null;
+  let newWinner = winner;
 
   switch (action) {
     case "UP":
@@ -34,6 +37,8 @@ export function gomokuControllerAction(state, action) {
       break;
 
     case "ENTER": {
+      if (winner) throw new Error("Game already won");
+
       try {
         const moveResult = makeMove(state, cursor.row, cursor.col);
         if (moveResult.winner) return moveResult;
@@ -41,7 +46,7 @@ export function gomokuControllerAction(state, action) {
         const computerMoveResult = makeRandomLegalMove(moveResult);
         if (computerMoveResult) return computerMoveResult;
       } catch (error) {
-        console.error(error);
+        throw error;
       }
       break;
     }
@@ -54,13 +59,14 @@ export function gomokuControllerAction(state, action) {
     winner: newWinner,
     rows,
     cols,
+    winCondition,
   };
 }
 
 /**
  * Checks if the last move resulted in a win (5 in a row).
  */
-function checkWin(grid, row, col, player, maxRows, maxCols) {
+function checkWin(grid, row, col, player, maxRows, maxCols, winCondition = 5) {
   const directions = [
     [0, 1], // Horizontal
     [1, 0], // Vertical
@@ -72,7 +78,7 @@ function checkWin(grid, row, col, player, maxRows, maxCols) {
     let count = 1;
 
     // Check forward
-    for (let i = 1; i < 5; i++) {
+    for (let i = 1; i < winCondition; i++) {
       const r = row + dr * i;
       const c = col + dc * i;
       if (grid[`${r}-${c}`] === player) count++;
@@ -80,14 +86,14 @@ function checkWin(grid, row, col, player, maxRows, maxCols) {
     }
 
     // Check backward
-    for (let i = 1; i < 5; i++) {
+    for (let i = 1; i < winCondition; i++) {
       const r = row - dr * i;
       const c = col - dc * i;
       if (grid[`${r}-${c}`] === player) count++;
       else break;
     }
 
-    if (count >= 5) {
+    if (count >= winCondition) {
       console.log("Player ", player, " wins!");
       return true;
     }
@@ -110,7 +116,7 @@ function checkWin(grid, row, col, player, maxRows, maxCols) {
  * @throws {Error} If the cell is already occupied
  */
 function makeMove(state, row, col) {
-  const { gridData, cursor, currentPlayer, rows, cols } = state;
+  const { gridData, cursor, currentPlayer, rows, cols, winCondition } = state;
 
   const newGridData = { ...gridData };
   if (gridData[`${row}-${col}`]) throw new Error("Cell already occupied");
@@ -119,7 +125,9 @@ function makeMove(state, row, col) {
   newGridData[`${row}-${col}`] = currentPlayer;
 
   // Check win
-  if (checkWin(newGridData, row, col, currentPlayer, rows, cols)) {
+  if (
+    checkWin(newGridData, row, col, currentPlayer, rows, cols, winCondition)
+  ) {
     return {
       cursor,
       gridData: newGridData,
@@ -127,6 +135,7 @@ function makeMove(state, row, col) {
       winner: currentPlayer,
       rows,
       cols,
+      winCondition,
     };
   }
 
@@ -140,6 +149,7 @@ function makeMove(state, row, col) {
     winner: null,
     rows,
     cols,
+    winCondition,
   };
 }
 

@@ -3,8 +3,13 @@ import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState } from "react";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
+import { toast, Toaster } from "sonner";
+import { useSearchParams } from "react-router-dom";
 
 export default function Gomoku() {
+  const [searchParams] = useSearchParams();
+  const winCondition = parseInt(searchParams.get("k") || "5");
+
   const [state, setState] = useState({
     cursor: { row: 0, col: 0 },
     gridData: {},
@@ -12,11 +17,21 @@ export default function Gomoku() {
     winner: null,
     rows: 10,
     cols: 10,
+    winCondition,
   });
 
+  const [error, setError] = useState(null);
+
   const controllerAction = (action) => {
-    const newState = gomokuControllerAction(state, action);
-    setState(newState);
+    try {
+      const newState = gomokuControllerAction(state, action);
+      setState(newState);
+      setError(null);
+    } catch (error) {
+      setError(error.message);
+      toast.error(error.message);
+      console.log(error.message);
+    }
   };
 
   const renderCell = (cell) => {
@@ -34,8 +49,13 @@ export default function Gomoku() {
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
-      <div className="flex justify-center items-center">
+      <Toaster position="top-center" />
+
+      <div className="flex flex-col justify-center items-center">
         <h1 className="text-3xl font-bold mb-4">Gomoku</h1>
+        <div className="text-sm text-slate-500">
+          Make {state.winCondition} in a row to win!
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
