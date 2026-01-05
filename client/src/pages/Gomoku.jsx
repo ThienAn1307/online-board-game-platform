@@ -1,0 +1,58 @@
+import { MatrixBoard } from "../components/game/MatrixBoard";
+import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
+import { useState } from "react";
+import { gomokuControllerAction } from "@/lib/games/gomoku";
+
+export default function Gomoku() {
+  const [state, setState] = useState({
+    cursor: { row: 0, col: 0 },
+    gridData: {},
+    currentPlayer: "X",
+    winner: null,
+    rows: 10,
+    cols: 10,
+  });
+
+  const controllerAction = (action) => {
+    const newState = gomokuControllerAction(state, action);
+    setState(newState);
+  };
+
+  const renderCell = (cell) => {
+    return <div className="flex items-center justify-center">{cell.data}</div>;
+  };
+
+  return (
+    <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+      <div className="flex justify-center items-center">
+        <h1 className="text-3xl font-bold mb-4">Gomoku</h1>
+      </div>
+
+      <div className="flex flex-col md:flex-row gap-12 items-center">
+        {/* The Board */}
+        <MatrixBoard
+          rows={state.rows}
+          cols={state.cols}
+          cursorPosition={state.cursor}
+          gridData={state.gridData}
+          renderCell={renderCell}
+        />
+
+        {/* The Controller */}
+        <MoveEnterControlPanel onAction={controllerAction} />
+      </div>
+
+      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
+        Current Cursor: {state.cursor.row}, {state.cursor.col}
+      </div>
+
+      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
+        Current Player: {state.currentPlayer}
+      </div>
+
+      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
+        Winner: {state.winner || "None"}
+      </div>
+    </div>
+  );
+}
