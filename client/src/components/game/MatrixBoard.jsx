@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * @param {Object} props
  * @param {number} props.rows - Number of rows
  * @param {number} props.cols - Number of columns
- * @param {Record<string, any>} [props.gridData] - Optional data map for the grid (game state)
+ * @param {Record<string, any>} [props.gridData] - Optional data map for the grid (game state). Keys for gridData are in the format "row-col" (0-indexed).
  * @param {(args: { row: number, col: number, isCursor: boolean, data: any }) => React.ReactNode} [props.renderCell] - Optional render prop
  * @param {{ row: number, col: number }} props.cursorPosition - Active highlight position
  */
