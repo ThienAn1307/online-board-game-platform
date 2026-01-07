@@ -20,7 +20,13 @@ export function MatrixBoard({
   cursorPosition = { row: 0, col: 0 },
 }) {
   return (
-    <div className="flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-xl shadow-inner backdrop-blur-sm border border-slate-100 dark:bg-slate-900/50 dark:border-slate-800">
+    <div
+      className="flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-xl shadow-inner backdrop-blur-sm border border-slate-100 dark:bg-slate-900/50 dark:border-slate-800"
+      style={{
+        width: `${cols * 70 + (cols - 1) * 2}px`,
+        height: `${rows * 40 + (rows - 1) * 2}px`,
+      }}
+    >
       <div
         className={`grid relative gap-0`}
         style={{
