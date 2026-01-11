@@ -20,6 +20,9 @@ router.post("/", scoreController.submitScore);
 // Get user's scores
 router.get("/user/:userId", scoreController.getUserScores);
 
+// Get user's match history
+router.get("/user/:userId/history", scoreController.getMatchHistory);
+
 // Admin only - get score statistics
 router.get("/stats", requireAdmin, scoreController.getScoreStats);
 

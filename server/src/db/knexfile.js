@@ -8,12 +8,6 @@ const __dirname = dirname(__filename);
 
 // Try loading .env from server root
 dotenv.config({ path: resolve(__dirname, '../../.env') });
-console.log('Environment variables loaded:', {
-  DB_HOST: process.env.DB_HOST,
-  DB_NAME: process.env.DB_NAME,
-  DB_USER: process.env.DB_USER,
-  NODE_ENV: process.env.NODE_ENV
-});
 
 export const development = {
   client: "pg",

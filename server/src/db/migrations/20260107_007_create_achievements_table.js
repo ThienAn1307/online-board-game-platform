@@ -4,8 +4,8 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("achievements", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
-        table.uuid("user_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.increments("id").primary();
+        table.integer("user_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
         table.string("achievement_type", 50).notNullable(); // 'first_win', 'speed_demon', 'master', etc.
         table.string("game_type", 50); // Which game this achievement is for
         table.timestamp("earned_at").defaultTo(knex.fn.now());

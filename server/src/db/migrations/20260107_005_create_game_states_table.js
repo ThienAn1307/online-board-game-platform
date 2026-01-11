@@ -4,8 +4,8 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("game_states", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
-        table.uuid("user_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.increments("id").primary();
+        table.integer("user_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
         table.string("game_type", 50).notNullable();
         table.string("board_size", 20).defaultTo("10x10"); // e.g., '10x10', '15x15'
         table.jsonb("state_data").notNullable(); // Complete game state as JSON

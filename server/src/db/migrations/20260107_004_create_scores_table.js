@@ -4,8 +4,8 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("scores", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
-        table.uuid("user_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.increments("id").primary();
+        table.integer("user_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
         table.string("game_type", 50).notNullable(); // 'connect5', 'tictactoe', 'snake', etc.
         table.integer("score").notNullable().defaultTo(0);
         table.integer("time_elapsed").defaultTo(0); // in seconds

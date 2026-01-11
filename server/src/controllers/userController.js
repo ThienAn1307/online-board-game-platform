@@ -121,3 +121,30 @@ export async function getUserStats(req, res, next) {
         next(error);
     }
 }
+
+/**
+ * Toggle user active status (admin only)
+ */
+export async function toggleUserStatus(req, res, next) {
+    try {
+        const { id } = req.params;
+        const { is_active } = req.body;
+
+        if (is_active === undefined) {
+            return res.status(400).json({ error: "is_active is required" });
+        }
+
+        const user = await User.update(id, { is_active });
+
+        if (!user) {
+            return res.status(404).json({ error: "User not found" });
+        }
+
+        res.json({
+            message: `User ${is_active ? 'activated' : 'deactivated'} successfully`,
+            user: User.sanitizeUser(user),
+        });
+    } catch (error) {
+        next(error);
+    }
+}

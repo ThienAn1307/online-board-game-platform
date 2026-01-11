@@ -4,7 +4,7 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("system_settings", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
+        table.increments("id").primary();
         table.string("key", 100).notNullable().unique();
         table.jsonb("value").notNullable();
         table.timestamp("updated_at").defaultTo(knex.fn.now());

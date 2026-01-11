@@ -20,6 +20,9 @@ router.get("/:id/stats", userController.getUserStats);
 // Update user
 router.put("/:id", userController.updateUser);
 
+// Admin only - toggle user status
+router.put("/:id/status", requireAdmin, userController.toggleUserStatus);
+
 // Admin only - delete user
 router.delete("/:id", requireAdmin, userController.deleteUser);
 

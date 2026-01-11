@@ -4,9 +4,9 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("messages", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
-        table.uuid("sender_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
-        table.uuid("receiver_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.increments("id").primary();
+        table.integer("sender_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.integer("receiver_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
         table.text("content").notNullable();
         table.boolean("is_read").defaultTo(false);
         table.timestamp("created_at").defaultTo(knex.fn.now());

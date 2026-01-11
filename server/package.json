@@ -9,7 +9,8 @@
     "start": "node --env-file .env src/server.js",
     "migrate": "cd src/db && npx knex migrate:latest --knexfile ./knexfile.js",
     "migrate:rollback": "cd src/db && npx knex migrate:rollback --knexfile ./knexfile.js",
-    "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js"
+    "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js",
+    "seed": "node src/db/seeds/seed_data.js"
   },
   "keywords": [
     "board-game",

@@ -4,9 +4,9 @@
  */
 export async function up(knex) {
     await knex.schema.createTable("friendships", (table) => {
-        table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));
-        table.uuid("user_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
-        table.uuid("friend_id").notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.increments("id").primary();
+        table.integer("user_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
+        table.integer("friend_id").unsigned().notNullable().references("id").inTable("users").onDelete("CASCADE");
         table.enum("status", ["pending", "accepted", "blocked"]).defaultTo("pending");
         table.timestamps(true, true);
 

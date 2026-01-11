@@ -107,3 +107,63 @@ export async function getScoreStats(req, res, next) {
         next(error);
     }
 }
+
+/**
+ * Get match history for a user
+ */
+export async function getMatchHistory(req, res, next) {
+    try {
+        const { userId } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+        const { gameType } = req.query;
+
+        let query = Score.db("scores")
+            .select(
+                "scores.id",
+                "scores.game_type",
+                "scores.score",
+                "scores.time_elapsed",
+                "scores.moves_count",
+                "scores.difficulty",
+                "scores.created_at",
+                "users.username",
+                "users.display_name",
+                "users.avatar_url"
+            )
+            .leftJoin("users", "scores.user_id", "users.id")
+            .where("scores.user_id", userId)
+            .orderBy("scores.created_at", "desc")
+            .limit(limit)
+            .offset(offset);
+
+        if (gameType) {
+            query = query.where("scores.game_type", gameType);
+        }
+
+        const matches = await query;
+
+        const totalQuery = Score.db("scores")
+            .where("user_id", userId)
+            .count("* as count");
+
+        if (gameType) {
+            totalQuery.where("game_type", gameType);
+        }
+
+        const [{ count: total }] = await totalQuery;
+
+        res.json({
+            matches,
+            pagination: {
+                page,
+                limit,
+                total: parseInt(total),
+                pages: Math.ceil(total / limit),
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+}
