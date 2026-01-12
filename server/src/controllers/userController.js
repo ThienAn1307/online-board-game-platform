@@ -70,7 +70,7 @@ export async function updateUser(req, res, next) {
         });
 
         // Users can only update themselves, unless they're admin
-        if (req.user.id !== id && !req.user.is_admin) {
+        if (req.user.id !== parseInt(id) && !req.user.is_admin) {
             return res.status(403).json({ error: "Unauthorized" });
         }
 
