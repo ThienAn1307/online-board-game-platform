@@ -1,27 +1,57 @@
 import express from "express";
 import cors from "cors";
+import swaggerUi from "swagger-ui-express";
 import routes from "./routes/index.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+// Import swagger config
+import swaggerSpec from './config/swagger.js';
 
 const app = express();
 
 // Middleware
-app.use(cors()); // Enable CORS for all routes
+// CORS configuration 
+app.use(cors({
+  origin: '*', // Allow all origins in development
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  exposedHeaders: ['Authorization'],
+  credentials: true,
+}));
 app.use(express.json()); // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
+
+// Swagger UI configuration
+const swaggerOptions = {
+  swaggerOptions: {
+    persistAuthorization: true, // Keep authorization after page refresh
+    displayRequestDuration: true,
+    docExpansion: 'none', // Collapse all endpoints by default
+    filter: true, // Enable search/filter
+    showCommonExtensions: true,
+    syntaxHighlight: {
+      activate: true,
+    },
+  },
+  customCss: '.swagger-ui .topbar { display: none }', // Hide top bar
+  customSiteTitle: 'Board Game Platform API Docs',
+};
+
+// Swagger documentation route (before other routes)
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerOptions));
 
 // Root route
 app.get("/", (req, res) => {
   res.json({
     message: "Board Game Platform API",
     version: "1.0.0",
+    documentation: "/api-docs",
     endpoints: {
       auth: "/api/auth",
       users: "/api/users",
       friends: "/api/friends",
       messages: "/api/messages",
       scores: "/api/scores",
-      game: "/api/game",
+      games: "/api/games",
       achievements: "/api/achievements",
       admin: "/api/admin",
     },
