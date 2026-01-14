@@ -40,12 +40,7 @@ export async function getUserById(req, res, next) {
             return res.status(404).json({ error: "User not found" });
         }
 
-        const stats = await User.getUserStats(id);
-
-        res.json({
-            user: User.sanitizeUser(user),
-            stats,
-        });
+        res.json(User.sanitizeUser(user));
     } catch (error) {
         next(error);
     }
