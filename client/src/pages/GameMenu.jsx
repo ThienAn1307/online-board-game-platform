@@ -12,9 +12,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useNavigate } from "react-router-dom";
+import { toast, Toaster } from "sonner";
+import { useGameController } from "@/hooks/useGameController";
 
 export default function GameMenu() {
   const [state, setState] = useState(gameMenuInitialState);
+  const navigate = useNavigate();
 
   const renderCell = (cell) => {
     return cell.data ? (
@@ -22,9 +26,13 @@ export default function GameMenu() {
         open={state.hoveringGame === cell.data}
         onOpenChange={(open) => {
           if (open) {
-            setState({ ...state, hoveringGame: cell.data });
+            setState((prev) => ({
+              ...prev,
+              hoveringGame: cell.data,
+              cursor: { row: cell.row, col: cell.col },
+            }));
           } else {
-            setState({ ...state, hoveringGame: null });
+            setState((prev) => ({ ...prev, hoveringGame: null }));
           }
         }}
       >
@@ -63,13 +71,46 @@ export default function GameMenu() {
 
   const controllerAction = (action) => {
     const newState = gameMenuControllerAction(state, action);
-    console.log(newState);
+
+    if (newState.selectedGame) {
+      console.log(newState.selectedGame);
+      switch (newState.selectedGame) {
+        case "gomoku5":
+          navigate("/gomoku?k=5");
+          break;
+        case "gomoku4":
+          navigate("/gomoku?k=4");
+          break;
+        case "gomoku3":
+          navigate("/gomoku?k=3");
+          break;
+        case "drawing":
+          navigate("/drawing");
+          break;
+        case "memory":
+          navigate("/memory");
+          break;
+        case "snake":
+        case "match3":
+          toast.info("Coming soon!", {
+            description: " This game is still in development.",
+          });
+          break;
+        default:
+          break;
+      }
+      return;
+    }
+
     setState(newState);
   };
+
+  const { handleAction } = useGameController(controllerAction);
 
   return (
     <TooltipProvider>
       <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+        <Toaster position="top-center" />
         <div className="flex flex-col justify-center items-center">
           <h1 className="text-3xl font-bold mb-2">Game Menu</h1>
           <h2 className="text-xl font-semibold min-h-[2rem] text-primary animate-pulse">
@@ -93,7 +134,7 @@ export default function GameMenu() {
           />
 
           {/* The Controller */}
-          <ControlPanel onAction={controllerAction} />
+          <ControlPanel onAction={handleAction} />
         </div>
 
         <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">

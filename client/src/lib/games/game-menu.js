@@ -27,6 +27,13 @@ export const gameMenuControllerAction = (state, action) => {
       newHoveringGame = getHoveringGame(newCursor);
       break;
     case "ENTER":
+      const gameAtCursor = getHoveringGame(cursor);
+      if (gameAtCursor) {
+        return {
+          ...state,
+          selectedGame: gameAtCursor,
+        };
+      }
       break;
     case "BACK":
       break;
