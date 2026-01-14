@@ -3,11 +3,12 @@ import GamePlayground from "./pages/GamePlayground";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
+import GameMenu from "./pages/GameMenu";
 
 export const router = createBrowserRouter([
   {
     path: "/",
-    element: <div>Hello World</div>,
+    element: <GameMenu />,
   },
   {
     path: "/game",

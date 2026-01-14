@@ -1,0 +1,105 @@
+import { ControlPanel } from "@/components/game/ControlPanel";
+import { MatrixBoard } from "@/components/game/MatrixBoard";
+import { useState } from "react";
+import {
+  gameMenuControllerAction,
+  gameMenuInitialState,
+} from "@/lib/games/game-menu";
+import { cn } from "@/lib/utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+export default function GameMenu() {
+  const [state, setState] = useState(gameMenuInitialState);
+
+  const renderCell = (cell) => {
+    return cell.data ? (
+      <Tooltip
+        open={state.hoveringGame === cell.data}
+        onOpenChange={(open) => {
+          if (open) {
+            setState({ ...state, hoveringGame: cell.data });
+          } else {
+            setState({ ...state, hoveringGame: null });
+          }
+        }}
+      >
+        <TooltipTrigger asChild>
+          <div
+            className={cn(
+              "w-full h-full rounded-full transition-colors duration-200",
+              cell.data == "gomoku5"
+                ? "bg-red-500 dark:bg-red-900"
+                : cell.data == "gomoku4"
+                ? "bg-red-400 dark:bg-red-800"
+                : cell.data == "gomoku3"
+                ? "bg-red-300 dark:bg-red-700"
+                : cell.data == "snake"
+                ? "bg-green-500 dark:bg-green-900"
+                : cell.data == "match3"
+                ? "bg-yellow-500 dark:bg-yellow-900"
+                : cell.data == "memory"
+                ? "bg-blue-500 dark:bg-blue-900"
+                : cell.data == "drawing"
+                ? "bg-pink-500 dark:bg-pink-900"
+                : "bg-transparent"
+            )}
+          />
+        </TooltipTrigger>
+        <TooltipContent>{cell.data?.toUpperCase()}</TooltipContent>
+      </Tooltip>
+    ) : (
+      <div
+        className={cn(
+          "w-full h-full rounded-full transition-colors duration-200 bg-transparent"
+        )}
+      />
+    );
+  };
+
+  const controllerAction = (action) => {
+    const newState = gameMenuControllerAction(state, action);
+    console.log(newState);
+    setState(newState);
+  };
+
+  return (
+    <TooltipProvider>
+      <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+        <div className="flex flex-col justify-center items-center">
+          <h1 className="text-3xl font-bold mb-2">Game Menu</h1>
+          <h2 className="text-xl font-semibold min-h-[2rem] text-primary animate-pulse">
+            {state.hoveringGame
+              ? state.hoveringGame.toUpperCase()
+              : "SELECT A GAME"}
+          </h2>
+          <div className="text-sm text-slate-500 mt-2">
+            Use the control panel to navigate through the games
+          </div>
+        </div>
+
+        <div className="flex flex-col md:flex-row gap-12 items-center">
+          {/* The Board */}
+          <MatrixBoard
+            rows={state.rows}
+            cols={state.cols}
+            cursorPosition={state.cursor}
+            gridData={state.gridData}
+            renderCell={renderCell}
+          />
+
+          {/* The Controller */}
+          <ControlPanel onAction={controllerAction} />
+        </div>
+
+        <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
+          Current Cursor: {state.cursor.row}, {state.cursor.col}
+        </div>
+      </div>
+    </TooltipProvider>
+  );
+}
