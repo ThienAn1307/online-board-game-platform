@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your-secret-key-change-in-production";
-const JWT_EXPIRES_IN = "7d"; // Token expires in 7 days
+const JWT_EXPIRES_IN = process.env.NODE_ENV === 'production' ? "7d" : "30d"; // 30 days in dev, 7 days in prod
 
 /**
  * Generate a JWT token for a user
