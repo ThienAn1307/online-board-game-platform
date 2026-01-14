@@ -3,7 +3,8 @@ import GamePlayground from "./pages/GamePlayground";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
-
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 export const router = createBrowserRouter([
   {
     path: "/",
@@ -24,5 +25,13 @@ export const router = createBrowserRouter([
   {
     path: "memory",
     element: <Memory />,
+  },
+  {
+    path: "/login",
+    element: <Login />,
+  },
+  {
+    path: "/register",
+    element: <Register />,
   },
 ]);
