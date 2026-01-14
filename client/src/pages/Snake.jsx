@@ -1,27 +1,40 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
-import { initSnake, generateFood } from "../lib/games/snake";
+import { initSnakeGame, updateGameState, snakeControllerAction } from "../lib/games/snake";
 
 export default function Snake() {
   const rows = 15;
   const cols = 15;
   
-  const initialSnake = initSnake(rows, cols);
+  const [gameState, setGameState] = useState(() => initSnakeGame(rows, cols));
   
-  const [snake, setSnake] = useState(initialSnake);
-  const [food, setFood] = useState(() => generateFood(rows, cols, initialSnake));
+  const gameStateRef = useRef(gameState);
+
+  // Cập nhật ref mỗi khi gameState thay đổi
+  useEffect(() => {
+    gameStateRef.current = gameState;
+  }, [gameState]);
+
+  // Logic di chuyển rắn tự động
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setGameState(prevState => updateGameState(prevState));
+    }, 200); // Di chuyển mỗi 200ms
+    
+    return () => clearInterval(interval);
+  }, []);
 
   // Xử lý các hành động từ ControlPanel
   const handleAction = (action) => {
-    console.log("Action:", action);
+    setGameState(prevState => snakeControllerAction(prevState, action));
   };
 
   // Tạo dữ liệu cho MatrixBoard
   const gridData = {};
   
   // Thêm rắn vào grid
-  snake.forEach((segment, index) => {
+  gameState.snake.forEach((segment, index) => {
     gridData[`${segment.row}-${segment.col}`] = {
       type: "snake",
       isHead: index === 0,
@@ -29,14 +42,22 @@ export default function Snake() {
   });
   
   // Thêm food vào grid
-  if (food) {
-    gridData[`${food.row}-${food.col}`] = { type: "food" };
+  if (gameState.food) {
+    gridData[`${gameState.food.row}-${gameState.food.col}`] = { type: "food" };
   }
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
-      <div className="flex flex-col justify-center items-center">
-        <h1 className="text-3xl font-bold mb-4">Snake Game</h1>
+      <div className="flex flex-col justify-center items-center gap-2">
+        <h1 className="text-3xl font-bold">Snake Game</h1>
+        {gameState.gameOver && (
+          <div className="text-red-600 text-xl font-bold">
+            Game Over!
+          </div>
+        )}
+        {!gameState.direction && !gameState.gameOver && (
+          <div className="text-gray-500 text-sm">Press any arrow key to start</div>
+        )}
       </div>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
@@ -70,6 +91,10 @@ export default function Snake() {
 
         {/* Bảng điều khiển */}
         <MoveEnterControlPanel onAction={handleAction} />
+      </div>
+      
+      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
+        Score: {gameState.score}
       </div>
     </div>
   );
