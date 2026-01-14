@@ -112,7 +112,11 @@ export default function Register() {
             />
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit" disabled={loading}>
+            <Button
+              className="w-full disabled:opacity-50 mt-8"
+              type="submit"
+              disabled={loading}
+            >
               {loading ? "Creating account..." : "Create account"}
             </Button>
             <div className="text-sm text-center text-slate-500">
