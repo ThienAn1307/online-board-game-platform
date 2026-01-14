@@ -56,15 +56,23 @@ export async function register(req, res, next) {
  */
 export async function login(req, res, next) {
     try {
-        const { email, password } = req.body;
+        const { username, email, password } = req.body;
 
-        // Validation
-        if (!email || !password) {
-            return res.status(400).json({ error: "Email and password are required" });
+        // Validation - require at least username or email
+        if ((!username && !email) || !password) {
+            return res.status(400).json({
+                error: "Username or email, and password are required"
+            });
         }
 
-        // Find user
-        const user = await User.findByEmail(email);
+        // Find user by email or username
+        let user = null;
+        if (email) {
+            user = await User.findByEmail(email);
+        } else if (username) {
+            user = await User.findByUsername(username);
+        }
+
         if (!user) {
             return res.status(401).json({ error: "Invalid credentials" });
         }
@@ -109,12 +117,7 @@ export async function me(req, res, next) {
             return res.status(404).json({ error: "User not found" });
         }
 
-        const stats = await User.getUserStats(user.id);
-
-        res.json({
-            user: User.sanitizeUser(user),
-            stats,
-        });
+        res.json(User.sanitizeUser(user));
     } catch (error) {
         next(error);
     }
