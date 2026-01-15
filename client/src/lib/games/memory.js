@@ -164,6 +164,7 @@ export function initMemoryGame(rows, cols, availablePieces = pieces) {
     gridData,
     cursor: { row: 0, col: 0 },
     revealedPieces: 0,
+    showControls: false,
   };
 }
 
@@ -182,11 +183,12 @@ export function initMemoryGame(rows, cols, availablePieces = pieces) {
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export function memoryControllerAction(state, action, setState) {
-  const { gridData, cursor, rows, cols, matchedPieces } = state;
+  const { gridData, cursor, rows, cols, matchedPieces, showControls } = state;
 
   let newCursor = { ...cursor };
   let newGridData = { ...gridData };
   let newMatchedPieces = matchedPieces;
+  let newShowControls = showControls;
 
   switch (action) {
     case "UP":
@@ -202,6 +204,7 @@ export function memoryControllerAction(state, action, setState) {
       newCursor.col = Math.min(cols - 1, newCursor.col + 1);
       break;
     case "ENTER":
+      if (showControls) return state; // Don't interact with board if controls are shown
       try {
         // Prevent revealing more than 2 pieces at once (debounce/wait)
         const currentRevealed = getRevealedPieces(newGridData);
@@ -243,6 +246,7 @@ export function memoryControllerAction(state, action, setState) {
     case "BACK":
       break;
     case "HINT":
+      newShowControls = !showControls;
       break;
   }
 
@@ -252,6 +256,7 @@ export function memoryControllerAction(state, action, setState) {
     rows,
     cols,
     matchedPieces: newMatchedPieces,
+    showControls: newShowControls,
   };
 }
 
