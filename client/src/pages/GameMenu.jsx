@@ -136,7 +136,7 @@ export default function GameMenu() {
             <DialogDescription>
               {activeGame && gameControls[activeGame]
                 ? gameControls[activeGame]
-                : "No controls information available."}
+                : "Use the control panel's arrow keys to navigate through the games. Click Enter to select a game and play it."}
             </DialogDescription>
           </DialogHeader>
         </DialogContent>
