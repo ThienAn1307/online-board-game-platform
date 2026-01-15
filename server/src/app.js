@@ -3,6 +3,7 @@ import cors from "cors";
 import swaggerUi from "swagger-ui-express";
 import routes from "./routes/index.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
+import { authenticate } from "./middleware/auth.js";
 // Import swagger config
 import swaggerSpec from './config/swagger.js';
 
@@ -37,6 +38,7 @@ const swaggerOptions = {
 };
 
 // Swagger documentation route (before other routes)
+// Public access - no authentication required
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerOptions));
 
 // Root route
