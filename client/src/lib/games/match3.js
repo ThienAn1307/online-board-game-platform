@@ -42,6 +42,55 @@ export function match3ControllerAction(state, action) {
   return newState;
 }
 
+// Xóa tất cả các ô trong matches (set thành null)
+function removeMatches(gridData, matches) {
+  const newGrid = { ...gridData };
+  matches.forEach(({ row, col }) => {
+    newGrid[`${row}-${col}`] = null;
+  });
+  return newGrid;
+}
+
+// Xử lý kẹo rơi xuống lấp đầy các ô null, sau đó làm đầy phần trên cùng bằng kẹo mới
+function applyGravityAndRefill(gridData, rows, cols) {
+  const newGrid = { ...gridData };
+
+  for (let col = 0; col < cols; col++) {
+    const stack = [];
+    // thu thập các viên kẹo không rỗng từ dưới lên trên
+    for (let row = rows - 1; row >= 0; row--) {
+      const key = `${row}-${col}`;
+      const v = newGrid[key];
+      if (v) stack.push(v);
+    }
+
+    // điền đầy cột từ dưới lên trên
+    for (let row = rows - 1; row >= 0; row--) {
+      const key = `${row}-${col}`;
+      if (stack.length > 0) {
+        newGrid[key] = stack.shift();
+      } else {
+        const color = CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)];
+        newGrid[key] = color;
+      }
+    }
+  }
+
+  return newGrid;
+}
+
+// Giải quyết tất cả các matches trong grid
+function resolveMatchesCascade(gridData, rows, cols) {
+  let current = { ...gridData };
+  while (true) {
+    const matches = findMatches(current, rows, cols);
+    if (!matches || matches.length === 0) break;
+    current = removeMatches(current, matches);
+    current = applyGravityAndRefill(current, rows, cols);
+  }
+  return current;
+}
+
 // Kiểm tra hai ô có kề nhau không
 function areAdjacent(cell1, cell2) {
   const rowDiff = Math.abs(cell1.row - cell2.row);
@@ -169,10 +218,11 @@ export function handleCellClick(state, clickedCell) {
       };
     }
     
-    // Nếu có match -> chấp nhận swap
+    // Nếu có match -> chấp nhận swap, rồi resolve cascades (remove + gravity + refill)
+    const finalGrid = resolveMatchesCascade(newGridData, rows, cols);
     return {
       ...state,
-      gridData: newGridData,
+      gridData: finalGrid,
       selectedCell: null
     };
   }
