@@ -82,13 +82,25 @@ function applyGravityAndRefill(gridData, rows, cols) {
 // Giải quyết tất cả các matches trong grid
 function resolveMatchesCascade(gridData, rows, cols) {
   let current = { ...gridData };
-  while (true) {
-    const matches = findMatches(current, rows, cols);
-    if (!matches || matches.length === 0) break;
-    current = removeMatches(current, matches);
-    current = applyGravityAndRefill(current, rows, cols);
-  }
-  return current;
+    let totalScore = 0;
+    let cascade = 0; // biến đếm số lần cascade (combo)
+    const POINTS_PER_CANDY = 10;
+
+    while (true) {
+      const matches = findMatches(current, rows, cols);
+      if (!matches || matches.length === 0) break;
+
+      cascade += 1;
+      const removedCount = matches.length;
+      // Tính điểm: mỗi viên kẹo được nhân với số lần cascade để thưởng điểm cho combo
+      const waveScore = removedCount * POINTS_PER_CANDY * cascade;
+      totalScore += waveScore;
+
+      current = removeMatches(current, matches);
+      current = applyGravityAndRefill(current, rows, cols);
+    }
+
+    return { grid: current, score: totalScore };
 }
 
 // Kiểm tra hai ô có kề nhau không
@@ -219,10 +231,13 @@ export function handleCellClick(state, clickedCell) {
     }
     
     // Nếu có match -> chấp nhận swap, rồi resolve cascades (remove + gravity + refill)
-    const finalGrid = resolveMatchesCascade(newGridData, rows, cols);
+    const result = resolveMatchesCascade(newGridData, rows, cols);
+    const finalGrid = result.grid;
+    const gained = result.score || 0;
     return {
       ...state,
       gridData: finalGrid,
+      score: (state.score || 0) + gained,
       selectedCell: null
     };
   }
@@ -257,6 +272,8 @@ export function initMatch3Game() {
     gridData,
     cursor: { row: 0, col: 0 },
     selectedCell: null,
+    score: 0,
+    timeLeft: 60,
   };
 }
 
