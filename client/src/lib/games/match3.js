@@ -261,7 +261,16 @@ export function initMatch3Game() {
   const gridData = {};
   for (let row = 0; row < GRID_SIZE; row++) {
     for (let col = 0; col < GRID_SIZE; col++) {
-      const color = CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)];
+      // Đảm bảo không có match ban đầu khi khởi tạo
+      let color;
+      do {
+        color = CANDY_COLORS[Math.floor(Math.random() * CANDY_COLORS.length)];
+      } while (
+        // Kiểm tra trùng 2 ô bên trái
+        (col >= 2 && gridData[`${row}-${col - 1}`] === color && gridData[`${row}-${col - 2}`] === color) ||
+        // Kiểm tra trùng 2 ô bên trên
+        (row >= 2 && gridData[`${row - 1}-${col}`] === color && gridData[`${row - 2}-${col}`] === color)
+      );      
       gridData[`${row}-${col}`] = color;
     }
   }
