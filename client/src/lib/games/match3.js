@@ -62,9 +62,75 @@ function swapCandies(gridData, cell1, cell2) {
   return newGridData;
 };
 
+/**
+ * Tìm tất cả các matches (3+ candies liên tiếp cùng màu)
+ * 
+ * @param {Object} gridData - Grid data
+ * @param {number} rows - Số hàng
+ * @param {number} cols - Số cột
+ * @returns {Array<{row: number, col: number}>} Danh sách các ô tạo thành match
+ */
+function findMatches(gridData, rows, cols) {
+  const matched = new Set();
+
+  // Kiểm tra hàng ngang
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols - 2; col++) {
+      const color = gridData[`${row}-${col}`];
+      if (!color) continue;
+
+      let matchLength = 1;
+      for (let i = col + 1; i < cols; i++) {
+        if (gridData[`${row}-${i}`] === color) {
+          matchLength++;
+        } else {
+          break;
+        }
+      }
+
+      // Nếu có 3+ cùng màu, thêm vào danh sách matched
+      if (matchLength >= 3) {
+        for (let i = 0; i < matchLength; i++) {
+          matched.add(`${row}-${col + i}`);
+        }
+      }
+    }
+  }
+
+  // Kiểm tra hàng dọc
+  for (let col = 0; col < cols; col++) {
+    for (let row = 0; row < rows - 2; row++) {
+      const color = gridData[`${row}-${col}`];
+      if (!color) continue;
+
+      let matchLength = 1;
+      for (let i = row + 1; i < rows; i++) {
+        if (gridData[`${i}-${col}`] === color) {
+          matchLength++;
+        } else {
+          break;
+        }
+      }
+
+      // Nếu có 3+ cùng màu, thêm vào danh sách matched
+      if (matchLength >= 3) {
+        for (let i = 0; i < matchLength; i++) {
+          matched.add(`${row + i}-${col}`);
+        }
+      }
+    }
+  }
+  
+  // Chuyển Set thành Array với {row, col}
+  return Array.from(matched).map(key => {
+    const [row, col] = key.split('-').map(Number);
+    return { row, col };
+  });
+}
+
 // Xử lý khi người chơi nhấp vào một ô
 export function handleCellClick(state, clickedCell) {
-  const { selectedCell, gridData } = state;
+  const { selectedCell, gridData, rows, cols } = state;
 
   // Nếu chưa có ô nào được chọn, chọn ô hiện tại
   if (!selectedCell) {
@@ -85,6 +151,25 @@ export function handleCellClick(state, clickedCell) {
   // Nếu nhấp vào ô kề nhau, hoán đổi chúng
   if (areAdjacent(selectedCell, clickedCell)) {
     const newGridData = swapCandies(gridData, selectedCell, clickedCell);
+    
+    // Kiểm tra xem có tạo thành match không
+    const matchesAfter = findMatches(newGridData, rows, cols);
+
+    const keyA = `${selectedCell.row}-${selectedCell.col}`;
+    const keyB = `${clickedCell.row}-${clickedCell.col}`;
+
+    const matchKeys = new Set(matchesAfter.map(m => `${m.row}-${m.col}`));
+    const createdMatch = matchKeys.has(keyA) || matchKeys.has(keyB);
+
+    if (!createdMatch) {
+      // Invalid move: no match created by this swap. Keep grid unchanged, just deselect.
+      return {
+        ...state,
+        selectedCell: null
+      };
+    }
+    
+    // Nếu có match -> chấp nhận swap
     return {
       ...state,
       gridData: newGridData,
@@ -98,8 +183,6 @@ export function handleCellClick(state, clickedCell) {
     selectedCell: clickedCell
   };
 };
-
-export { areAdjacent };
 
 const GRID_SIZE = 8;
 const CANDY_COLORS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
