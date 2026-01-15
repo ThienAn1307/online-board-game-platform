@@ -1,15 +1,26 @@
 import { useState, useEffect, useRef } from "react";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
-import { initSnakeGame, updateGameState, snakeControllerAction } from "../lib/games/snake";
+import {
+  initSnakeGame,
+  updateGameState,
+  snakeControllerAction,
+} from "../lib/games/snake";
 import { useGameController } from "../hooks/useGameController";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { gameControls } from "@/lib/games/game-menu";
 
 export default function Snake() {
   const rows = 15;
   const cols = 15;
-  
+
   const [state, setState] = useState(() => initSnakeGame(rows, cols));
-  
+
   const stateRef = useRef(state);
   const directionChangedRef = useRef(false);
 
@@ -21,12 +32,12 @@ export default function Snake() {
   // Auto-move snake logic
   useEffect(() => {
     const interval = setInterval(() => {
-      setState(prevState => updateGameState(prevState));
-      
+      setState((prevState) => updateGameState(prevState));
+
       // Reset flag after new frame starts (snake moved)
       directionChangedRef.current = false;
     }, 200);
-    
+
     return () => clearInterval(interval);
   }, []);
 
@@ -34,25 +45,25 @@ export default function Snake() {
   const handleAction = (action) => {
     // Prevent rapid input causing self-collision
     if (directionChangedRef.current) return;
-    
-    setState(prevState => {
+
+    setState((prevState) => {
       const newState = snakeControllerAction(prevState, action);
-      
+
       // Lock only if direction actually changed
       if (newState.direction !== prevState.direction) {
         directionChangedRef.current = true;
       }
-      
+
       return newState;
     });
   };
 
   // Use centralized game controller hook
   useGameController(handleAction);
-  
+
   // Prepare grid data for MatrixBoard
   const gridData = {};
-  
+
   // Add snake to grid
   state.snake.forEach((segment, index) => {
     gridData[`${segment.row}-${segment.col}`] = {
@@ -60,7 +71,7 @@ export default function Snake() {
       isHead: index === 0,
     };
   });
-  
+
   // Add food to grid
   if (state.food) {
     gridData[`${state.food.row}-${state.food.col}`] = { type: "food" };
@@ -94,15 +105,45 @@ export default function Snake() {
         <h1 className="text-3xl font-bold">Snake Game</h1>
         <div className="h-8 flex items-center justify-center">
           {state.gameOver && (
-            <div className="text-red-600 text-xl font-bold">
-              Game Over!
-            </div>
+            <div className="text-red-600 text-xl font-bold">Game Over!</div>
           )}
           {!state.direction && !state.gameOver && (
-            <div className="text-gray-500 text-sm">Press any arrow key to start</div>
+            <div className="text-gray-500 text-sm">
+              Press any arrow key to start
+            </div>
           )}
         </div>
       </div>
+
+      <Dialog
+        open={state.showControls}
+        onOpenChange={(open) => {
+          if (!open) handleAction("HINT");
+        }}
+      >
+        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
+          <DialogHeader className="items-center space-y-6 pb-4">
+            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
+              Snake Controls
+            </DialogTitle>
+            <div className="w-full">
+              <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
+                {gameControls["snake"]?.map((control, index) => (
+                  <li
+                    key={index}
+                    className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                      {index + 1}
+                    </span>
+                    <span>{control}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         {/* Board */}
@@ -116,7 +157,7 @@ export default function Snake() {
         {/* Control Panel */}
         <MoveEnterControlPanel onAction={handleAction} />
       </div>
-      
+
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
         Score: {state.score}
       </div>
