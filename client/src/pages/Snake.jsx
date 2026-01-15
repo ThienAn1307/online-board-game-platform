@@ -14,10 +14,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { gameControls } from "@/lib/games/game-menu";
+import { GameOverDialog } from "@/components/game/GameOverDialog";
+import { useNavigate } from "react-router-dom";
 
 export default function Snake() {
+  const navigate = useNavigate();
   const rows = 15;
   const cols = 15;
+
+  const handleRestart = () => {
+    setState(initSnakeGame(rows, cols));
+    // Also reset the ref to avoid immediate collision if keys are pressed
+    directionChangedRef.current = false;
+  };
+
+  const handleExit = () => {
+    navigate("/game");
+  };
 
   const [state, setState] = useState(() => initSnakeGame(rows, cols));
 
@@ -104,9 +117,6 @@ export default function Snake() {
       <div className="flex flex-col justify-center items-center gap-2">
         <h1 className="text-3xl font-bold">Snake Game</h1>
         <div className="h-8 flex items-center justify-center">
-          {state.gameOver && (
-            <div className="text-red-600 text-xl font-bold">Game Over!</div>
-          )}
           {!state.direction && !state.gameOver && (
             <div className="text-gray-500 text-sm">
               Press any arrow key to start
@@ -114,6 +124,14 @@ export default function Snake() {
           )}
         </div>
       </div>
+
+      <GameOverDialog
+        open={state.gameOver}
+        title="Game Over"
+        description={`You hit a wall or yourself! Final Score: ${state.score}`}
+        onRestart={handleRestart}
+        onExit={handleExit}
+      />
 
       <Dialog
         open={state.showControls}
