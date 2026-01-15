@@ -11,8 +11,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { gameControls } from "@/lib/games/game-menu";
+import { GameOverDialog } from "@/components/game/GameOverDialog";
+import { useNavigate } from "react-router-dom";
 
 export default function Memory() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const rows = parseInt(searchParams.get("rows") || "3");
   const cols = parseInt(searchParams.get("cols") || "4");
@@ -23,6 +26,14 @@ export default function Memory() {
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
   }, [rows, cols]);
+
+  const handleRestart = () => {
+    setState(initMemoryGame(rows, cols));
+  };
+
+  const handleExit = () => {
+    navigate("/game");
+  };
 
   const controllerAction = (action) => {
     try {
@@ -75,6 +86,14 @@ export default function Memory() {
         <h1 className="text-3xl font-bold mb-4">Memory Game</h1>
         <div className="text-sm text-slate-500">Find all matching pairs!</div>
       </div>
+
+      <GameOverDialog
+        open={state.revealedPieces === state.rows * state.cols}
+        title="Victory!"
+        description="You found all matches! 🎉"
+        onRestart={handleRestart}
+        onExit={handleExit}
+      />
 
       <Dialog
         open={state.showControls}
