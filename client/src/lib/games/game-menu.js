@@ -56,13 +56,13 @@ export const gameMenuControllerAction = (state, action) => {
 };
 
 export const gameMenuPositions = {
-  gomoku5: { row: 7, col: 1 },
-  gomoku4: { row: 7, col: 3 },
-  gomoku3: { row: 7, col: 5 },
-  snake: { row: 7, col: 7 },
-  match3: { row: 7, col: 9 },
-  memory: { row: 7, col: 11 },
-  drawing: { row: 7, col: 13 },
+  gomoku5: { row: 2, col: 1 },
+  gomoku4: { row: 2, col: 3 },
+  gomoku3: { row: 2, col: 5 },
+  snake: { row: 2, col: 7 },
+  match3: { row: 2, col: 9 },
+  memory: { row: 2, col: 11 },
+  drawing: { row: 2, col: 13 },
 };
 
 export const gameControls = {
@@ -100,7 +100,7 @@ const getHoveringGame = (cursor) => {
 };
 
 export const gameMenuInitialState = {
-  cursor: { row: 7, col: 1 },
+  cursor: { row: 2, col: 1 },
   gridData: {
     [`${gameMenuPositions.gomoku5.row}-${gameMenuPositions.gomoku5.col}`]:
       "gomoku5",
@@ -116,7 +116,7 @@ export const gameMenuInitialState = {
     [`${gameMenuPositions.drawing.row}-${gameMenuPositions.drawing.col}`]:
       "drawing",
   },
-  rows: 15,
+  rows: 5,
   cols: 15,
   hoveringGame: "gomoku5",
   showControls: false,
