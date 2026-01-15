@@ -67,38 +67,39 @@ export const gameMenuPositions = {
 
 export const gameControls = {
   gomoku5: [
-    "Navigate: Arrow Keys or Mouse",
-    "Place Stone: Enter or Click",
+    "Navigate: Use Keyboard or On Screen Arrow Keys",
+    "Place Stone: Keyboard or On Screen 'Enter'",
     "Win: Connect 5 stones in a row",
   ],
   gomoku4: [
-    "Navigate: Arrow Keys or Mouse",
-    "Place Stone: Enter or Click",
+    "Navigate: Use Keyboard or On Screen Arrow Keys",
+    "Place Stone: Keyboard or On Screen 'Enter'",
     "Win: Connect 4 stones in a row",
   ],
   gomoku3: [
-    "Navigate: Arrow Keys or Mouse",
-    "Place Stone: Enter or Click",
+    "Navigate: Use Keyboard or On Screen Arrow Keys",
+    "Place Stone: Keyboard or On Screen 'Enter'",
     "Win: Connect 3 stones in a row",
   ],
   snake: [
-    "Control: Arrow Keys",
+    "Move: Use Keyboard or On Screen Arrow Keys to move the snake in a direction",
     "Goal: Eat food to grow",
     "Avoid: Walls and yourself",
   ],
   match3: [
-    "Select: Click or Enter",
+    "Move: Use Keyboard or On Screen Arrow Keys",
     "Swap: Select adjacent item",
     "Goal: Match 3 or more items",
   ],
   memory: [
-    "Flip Card: Click or Enter",
+    "Move: Use Keyboard or On Screen Arrow Keys",
+    "Flip Card: Keyboard or On Screen 'Enter'",
     "Goal: Find matching pairs",
     "Memory: Remember positions",
   ],
   drawing: [
-    "Draw: Click & Drag or Arrow Keys + Enter",
-    "Move: Arrow Keys",
+    "Move: Use Keyboard or On Screen Arrow Keys",
+    "Draw: Keyboard or On Screen 'Enter' to cycle between 5 different colors",
     "Creativity: Unlimited",
   ],
 };
