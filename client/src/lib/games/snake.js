@@ -93,7 +93,7 @@ export function initSnakeGame(rows, cols) {
 
 
 // Hàm di chuyển rắn theo hướng cho trước
-function moveSnake(snake, direction, rows, cols) {
+function moveSnake(snake, direction, rows, cols, food, score) {
   // Lấy vị trí đầu rắn hiện tại
   const head = snake[0];
   
@@ -133,8 +133,25 @@ function moveSnake(snake, direction, rows, cols) {
   
   // Tạo rắn mới với đầu mới
   const newSnake = [newHead, ...snake];
-  newSnake.pop(); // Loại bỏ đuôi để giữ độ dài không đổi
-  return { snake: newSnake, gameOver: false };
+
+  let newFood = food;
+  let newScore = score;
+
+  const ateFood = food && newHead.row === food.row && newHead.col === food.col;
+
+  if (ateFood) {
+    // Rắn ăn food, tăng điểm và tạo food mới
+    newScore += 1;
+    newFood = generateFood(rows, cols, newSnake);
+  } else {
+    newSnake.pop(); // Loại bỏ đuôi để giữ độ dài không đổi
+  }
+  return { 
+    snake: newSnake, 
+    food: newFood, 
+    score: newScore, 
+    gameOver: false 
+  };
 }
 
 // Hàm xử lý logic tự động di chuyển rắn
@@ -147,7 +164,7 @@ export function updateGameState(currentState) {
   }
   
   // Di chuyển rắn theo hướng hiện tại
-  const result = moveSnake(snake, direction, rows, cols, food);
+  const result = moveSnake(snake, direction, rows, cols, food, score);
   
   // Nếu game over
   if (result.gameOver) {
@@ -161,5 +178,7 @@ export function updateGameState(currentState) {
   return {
     ...currentState,
     snake: result.snake,
+    food: result.food,
+    score: result.score,
   };
 }
