@@ -30,6 +30,38 @@ export default function Snake() {
     setGameState(prevState => snakeControllerAction(prevState, action));
   };
 
+    // Xử lý keyboard input
+  useEffect(() => {
+    const handleKeyDown = (event) => {
+      let action = null;
+      
+      switch (event.key) {
+        case 'ArrowUp':
+          action = 'UP';
+          break;
+        case 'ArrowDown':
+          action = 'DOWN';
+          break;
+        case 'ArrowLeft':
+          action = 'LEFT';
+          break;
+        case 'ArrowRight':
+          action = 'RIGHT';
+          break;
+        default:
+          return;
+      }
+      
+      if (action) {
+        event.preventDefault(); // Ngăn scroll khi nhấn arrow keys
+        handleAction(action);
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+  
   // Tạo dữ liệu cho MatrixBoard
   const gridData = {};
   
@@ -50,14 +82,16 @@ export default function Snake() {
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
       <div className="flex flex-col justify-center items-center gap-2">
         <h1 className="text-3xl font-bold">Snake Game</h1>
-        {gameState.gameOver && (
-          <div className="text-red-600 text-xl font-bold">
-            Game Over!
-          </div>
-        )}
-        {!gameState.direction && !gameState.gameOver && (
-          <div className="text-gray-500 text-sm">Press any arrow key to start</div>
-        )}
+        <div className="h-8 flex items-center justify-center">
+          {gameState.gameOver && (
+            <div className="text-red-600 text-xl font-bold">
+              Game Over!
+            </div>
+          )}
+          {!gameState.direction && !gameState.gameOver && (
+            <div className="text-gray-500 text-sm">Press any arrow key to start</div>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
