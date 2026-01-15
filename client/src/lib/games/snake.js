@@ -1,23 +1,36 @@
+/**
+ * Pure Game Logic for Snake Game
+ *
+ * @param {Object} state - Current game state
+ * @param {Array<{row: number, col: number}>} state.snake - Array of snake segments
+ * @param {{row: number, col: number}} state.food - Food position
+ * @param {'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | null} state.direction - Current direction
+ * @param {boolean} state.gameOver - Game over status
+ * @param {number} state.score - Current score
+ * @param {number} state.rows - Board rows
+ * @param {number} state.cols - Board cols
+ * @param {string} action - 'UP' | 'DOWN' | 'LEFT' | 'RIGHT' | 'ENTER' | 'BACK'
+ *
+ * @returns {Object} New state (shallow copy of changed fields)
+ */
 export function snakeControllerAction(state, action) {
   const { snake, food, direction, rows, cols, gameOver, score } = state;
 
-  // Game Over không thể thao tác
+  // Game Over - only BACK action allowed
   if (gameOver && action !== 'BACK') {
     return state;
   }
 
-  // Reset game khi nhấn 'BACK'
+  // Reset game when BACK is pressed
   if (action === 'BACK') {
     return initSnakeGame(rows, cols);
   }
 
-  // Thay đổi hướng
+  // Change direction
   let newDirection = direction;
   switch (action) {
-    // Thay đổi hướng nếu không ngược
     case 'UP':
       if (direction !== 'DOWN') newDirection = 'UP';
-
       break;
     case 'DOWN':
       if (direction !== 'UP') newDirection = 'DOWN';
@@ -29,7 +42,9 @@ export function snakeControllerAction(state, action) {
       if (direction !== 'LEFT') newDirection = 'RIGHT';
       break;
     case 'ENTER':
-      // Enter không làm gì trong trò chơi rắn
+      // ENTER does nothing in snake game
+      return state;
+    default:
       return state;
   }
 
@@ -39,7 +54,13 @@ export function snakeControllerAction(state, action) {
   };
 }
 
-// Khởi tạo con rắn ở giữa lưới
+/**
+ * Initialize snake at the center of the grid
+ *
+ * @param {number} rows - Number of rows
+ * @param {number} cols - Number of columns
+ * @returns {Array<{row: number, col: number}>} Initial snake array
+ */
 function initSnake(rows, cols) {
   return [
     { row: Math.floor(rows / 2), col: Math.floor(cols / 2) },
@@ -48,14 +69,21 @@ function initSnake(rows, cols) {
   ];
 }
 
-// Hàm tạo vị trí food ngẫu nhiên trong lưới
+/**
+ * Generate random food position on the grid
+ *
+ * @param {number} rows - Number of rows
+ * @param {number} cols - Number of columns
+ * @param {Array<{row: number, col: number}>} excludedCells - Cells to exclude (snake body)
+ * @returns {{row: number, col: number} | null} Food position or null if no space
+ */
 function generateFood(rows, cols, excludedCells = []) {
-  // Tạo Set chứa các vị trí bị loại trừ để tra cứu nhanh
+  // Create Set with excluded positions for fast lookup
   const excludedPositions = new Set(
     excludedCells.map(cell => `${cell.row}-${cell.col}`)
   );
   
-  // Tìm tất cả các ô trống có thể đặt food
+  // Find all empty cells where food can be placed
   const availableCells = [];
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < cols; col++) {
@@ -66,17 +94,23 @@ function generateFood(rows, cols, excludedCells = []) {
     }
   }
   
-  // Nếu không còn ô trống thì trả về null
+  // No empty cells left
   if (availableCells.length === 0) {
     return null;
   }
   
-  // Random chọn 1 ô từ các ô trống
+  // Randomly select one empty cell
   const randomIndex = Math.floor(Math.random() * availableCells.length);
   return availableCells[randomIndex];
 }
 
-// Khởi tạo game state ban đầu
+/**
+ * Initialize game state
+ *
+ * @param {number} rows - Number of rows
+ * @param {number} cols - Number of columns
+ * @returns {Object} Initial game state
+ */
 export function initSnakeGame(rows, cols) {
   const snake = initSnake(rows, cols);
   const food = generateFood(rows, cols, snake);
@@ -92,12 +126,22 @@ export function initSnakeGame(rows, cols) {
 }
 
 
-// Hàm di chuyển rắn theo hướng cho trước
+/**
+ * Move snake in the given direction
+ *
+ * @param {Array<{row: number, col: number}>} snake - Current snake array
+ * @param {'UP' | 'DOWN' | 'LEFT' | 'RIGHT'} direction - Direction to move
+ * @param {number} rows - Board rows
+ * @param {number} cols - Board cols
+ * @param {{row: number, col: number}} food - Food position
+ * @param {number} score - Current score
+ * @returns {{snake: Array, food: {row: number, col: number}, score: number, gameOver: boolean}} Move result
+ */
 function moveSnake(snake, direction, rows, cols, food, score) {
-  // Lấy vị trí đầu rắn hiện tại
+  // Get current head position
   const head = snake[0];
   
-  // Tính toán vị trí đầu mới dựa trên hướng di chuyển
+  // Calculate new head position based on direction
   let newHead = { ...head };
   
   switch (direction) {
@@ -114,24 +158,24 @@ function moveSnake(snake, direction, rows, cols, food, score) {
       newHead.col = head.col + 1;
       break;
     default:
-      return { snake, gameOver: false };
+      return { snake, food, score, gameOver: false };
   }
   
-  // Kiểm tra va chạm với tường
+  // Check wall collision
   if (newHead.row < 0 || newHead.row >= rows || newHead.col < 0 || newHead.col >= cols) {
-    return { snake, gameOver: true };
+    return { snake, food, score, gameOver: true };
   }
   
-  // Kiểm tra va chạm với chính mình
+  // Check self collision
   const hitSelf = snake.some(
     segment => segment.row === newHead.row && segment.col === newHead.col
   );
   
   if (hitSelf) {
-    return { snake, gameOver: true };
+    return { snake, food, score, gameOver: true };
   }
   
-  // Tạo rắn mới với đầu mới
+  // Create new snake with new head
   const newSnake = [newHead, ...snake];
 
   let newFood = food;
@@ -140,12 +184,14 @@ function moveSnake(snake, direction, rows, cols, food, score) {
   const ateFood = food && newHead.row === food.row && newHead.col === food.col;
 
   if (ateFood) {
-    // Rắn ăn food, tăng điểm và tạo food mới
+    // Snake ate food, increase score and generate new food
     newScore += 1;
     newFood = generateFood(rows, cols, newSnake);
   } else {
-    newSnake.pop(); // Loại bỏ đuôi để giữ độ dài không đổi
+    // Remove tail to maintain length
+    newSnake.pop();
   }
+  
   return { 
     snake: newSnake, 
     food: newFood, 
@@ -154,19 +200,24 @@ function moveSnake(snake, direction, rows, cols, food, score) {
   };
 }
 
-// Hàm xử lý logic tự động di chuyển rắn
+/**
+ * Update game state automatically (called by interval)
+ *
+ * @param {Object} currentState - Current game state
+ * @returns {Object} New state after automatic movement
+ */
 export function updateGameState(currentState) {
   const { snake, direction, food, rows, cols, gameOver, score } = currentState;
   
-  // Nếu game đã kết thúc hoặc chưa có hướng di chuyển thì không làm gì
+  // If game is over or no direction set, do nothing
   if (gameOver || !direction) {
     return currentState;
   }
   
-  // Di chuyển rắn theo hướng hiện tại
+  // Move snake in current direction
   const result = moveSnake(snake, direction, rows, cols, food, score);
   
-  // Nếu game over
+  // Game over
   if (result.gameOver) {
     return {
       ...currentState,
@@ -174,7 +225,7 @@ export function updateGameState(currentState) {
     };
   }
   
-  // Di chuyển bình thường
+  // Normal movement
   return {
     ...currentState,
     snake: result.snake,

@@ -2,109 +2,103 @@ import { useState, useEffect, useRef } from "react";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
 import { initSnakeGame, updateGameState, snakeControllerAction } from "../lib/games/snake";
+import { useGameController } from "../hooks/useGameController";
 
 export default function Snake() {
   const rows = 15;
   const cols = 15;
   
-  const [gameState, setGameState] = useState(() => initSnakeGame(rows, cols));
+  const [state, setState] = useState(() => initSnakeGame(rows, cols));
   
-  const gameStateRef = useRef(gameState); // Lưu trữ gameState hiện tại
-  const ifDirectionChangedRef = useRef(false); // Flag kiểm tra nếu đã đổi hướng trong frame hiện tại
+  const stateRef = useRef(state);
+  const directionChangedRef = useRef(false);
 
-  // Cập nhật ref mỗi khi gameState thay đổi
+  // Update ref when state changes
   useEffect(() => {
-    gameStateRef.current = gameState;
-  }, [gameState]);
+    stateRef.current = state;
+  }, [state]);
 
-  // Logic di chuyển rắn tự động
+  // Auto-move snake logic
   useEffect(() => {
     const interval = setInterval(() => {
-      setGameState(prevState => updateGameState(prevState));
+      setState(prevState => updateGameState(prevState));
       
-      // Mở Flag sau khi bắt đầu frame mới (rắn di chuyển xong)
-      ifDirectionChangedRef.current = false;
-    }, 200); // Di chuyển mỗi 200ms
+      // Reset flag after new frame starts (snake moved)
+      directionChangedRef.current = false;
+    }, 200);
     
     return () => clearInterval(interval);
   }, []);
 
-  // Xử lý các hành động từ ControlPanel
+  // Handle actions from ControlPanel and Keyboard
   const handleAction = (action) => {
-    // Nếu đã đổi hướng trong frame rồi thì bỏ qua (chặn bấm nhanh)
-    if (ifDirectionChangedRef.current) return;
+    // Prevent rapid input causing self-collision
+    if (directionChangedRef.current) return;
     
-    setGameState(prevState => {
+    setState(prevState => {
       const newState = snakeControllerAction(prevState, action);
       
-      // Chỉ khoá chốt nếu hướng thực sự thay đổi
+      // Lock only if direction actually changed
       if (newState.direction !== prevState.direction) {
-        ifDirectionChangedRef.current = true;
+        directionChangedRef.current = true;
       }
       
       return newState;
     });
   };
 
-    // Xử lý keyboard input
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      let action = null;
-      
-      switch (event.key) {
-        case 'ArrowUp':
-          action = 'UP';
-          break;
-        case 'ArrowDown':
-          action = 'DOWN';
-          break;
-        case 'ArrowLeft':
-          action = 'LEFT';
-          break;
-        case 'ArrowRight':
-          action = 'RIGHT';
-          break;
-        default:
-          return;
-      }
-      
-      if (action) {
-        event.preventDefault(); // Ngăn scroll khi nhấn arrow keys
-        handleAction(action);
-      }
-    };
-    
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  // Use centralized game controller hook
+  useGameController(handleAction);
   
-  // Tạo dữ liệu cho MatrixBoard
+  // Prepare grid data for MatrixBoard
   const gridData = {};
   
-  // Thêm rắn vào grid
-  gameState.snake.forEach((segment, index) => {
+  // Add snake to grid
+  state.snake.forEach((segment, index) => {
     gridData[`${segment.row}-${segment.col}`] = {
       type: "snake",
       isHead: index === 0,
     };
   });
   
-  // Thêm food vào grid
-  if (gameState.food) {
-    gridData[`${gameState.food.row}-${gameState.food.col}`] = { type: "food" };
+  // Add food to grid
+  if (state.food) {
+    gridData[`${state.food.row}-${state.food.col}`] = { type: "food" };
   }
+
+  const renderCell = ({ data }) => {
+    if (data?.type === "snake") {
+      return (
+        <div
+          className={`w-full h-full flex items-center justify-center ${
+            data.isHead ? "bg-green-600" : "bg-green-500"
+          } rounded-sm`}
+        >
+          {data.isHead && <span className="text-xl">🐍</span>}
+        </div>
+      );
+    }
+    if (data?.type === "food") {
+      return (
+        <div className="w-full h-full rounded-full bg-red-500 flex items-center justify-center shadow-lg">
+          <span className="text-2xl">🍎</span>
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
       <div className="flex flex-col justify-center items-center gap-2">
         <h1 className="text-3xl font-bold">Snake Game</h1>
         <div className="h-8 flex items-center justify-center">
-          {gameState.gameOver && (
+          {state.gameOver && (
             <div className="text-red-600 text-xl font-bold">
               Game Over!
             </div>
           )}
-          {!gameState.direction && !gameState.gameOver && (
+          {!state.direction && !state.gameOver && (
             <div className="text-gray-500 text-sm">Press any arrow key to start</div>
           )}
         </div>
@@ -116,35 +110,15 @@ export default function Snake() {
           rows={rows}
           cols={cols}
           gridData={gridData}
-          renderCell={({ data }) => {
-            if (data?.type === "snake") {
-              return (
-                <div
-                  className={`w-full h-full flex items-center justify-center ${
-                    data.isHead ? "bg-green-600" : "bg-green-500"
-                  } rounded-sm`}
-                >
-                  {data.isHead && <span className="text-xl">🐍</span>}
-                </div>
-              );
-            }
-            if (data?.type === "food") {
-              return (
-                <div className="w-full h-full rounded-full bg-red-500 flex items-center justify-center shadow-lg">
-                  <span className="text-2xl">🍎</span>
-                </div>
-              );
-            }
-            return null;
-          }}
+          renderCell={renderCell}
         />
 
-        {/* Bảng điều khiển */}
+        {/* Control Panel */}
         <MoveEnterControlPanel onAction={handleAction} />
       </div>
       
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Score: {gameState.score}
+        Score: {state.score}
       </div>
     </div>
   );
