@@ -84,6 +84,8 @@ export default function GameMenu() {
           navigate(routes.memory);
           break;
         case "snake":
+          navigate(routes.snake);
+          break;
         case "match3":
           toast.info("Coming soon!", {
             description: " This game is still in development.",
