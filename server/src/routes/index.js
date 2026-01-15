@@ -16,7 +16,7 @@ router.use("/users", userRoutes);
 router.use("/friends", friendRoutes);
 router.use("/messages", messageRoutes);
 router.use("/scores", scoreRoutes);
-router.use("/game", gameRoutes);
+router.use("/games", gameRoutes);
 router.use("/achievements", achievementRoutes);
 router.use("/admin", adminRoutes);
 
