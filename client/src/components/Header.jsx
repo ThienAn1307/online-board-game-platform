@@ -11,7 +11,7 @@ const Header = () => {
             <Gamepad2 className="h-6 w-6" />
           </div>
           <span className="text-xl font-bold tracking-tight text-zinc-900 dark:text-white">
-            NEXUSPLAY
+            WAD GAMES
           </span>
         </div>
 
