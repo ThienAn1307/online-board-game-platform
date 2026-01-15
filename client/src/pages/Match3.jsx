@@ -2,13 +2,10 @@ import { useState } from 'react';
 import { MatrixBoard } from '../components/game/MatrixBoard';
 import MoveEnterControlPanel from '@/components/game/MoveEnterControlPanel';
 import { useGameController } from '@/hooks/useGameController';
-import { createInitialBoard, match3ControllerAction, GRID_SIZE } from '../lib/games/match3';
+import { initMatch3Game, match3ControllerAction, handleCellClick } from '../lib/games/match3';
 
 export default function Match3() {
-  const [state, setState] = useState({
-    gridData: createInitialBoard(),
-    cursor: { row: 0, col: 0 }
-  });
+  const [state, setState] = useState(() => initMatch3Game());
 
   const handleAction = (action) => {
     const newState = match3ControllerAction(state, action);
@@ -29,14 +26,27 @@ export default function Match3() {
     return { backgroundColor: colorMap[color] || '#000' };
   };
 
+  const onCellClick = (row, col) => {
+    const newState = handleCellClick(state, { row, col });
+    setState(newState);
+  };
+
   const renderCell = (cell) => {
-    const { data } = cell;
+    const { data, row, col } = cell;
     if (!data) return null;
 
+    const isSelected = state.selectedCell?.row === row && state.selectedCell?.col === col;
+
     return (
-      <div 
-        className="w-full h-full rounded-lg transition-all"
+      <div
+        className={`w-full h-full rounded-lg transition-all cursor-pointer ${
+          isSelected ? 'ring-2 ring-yellow-400 scale-125 shadow-lg' : ''
+        }`}
         style={getCandyStyle(data)}
+        onClick={(e) => {
+          e.stopPropagation();
+          onCellClick(row, col);
+        }}
       />
     );
   };
@@ -52,8 +62,8 @@ export default function Match3() {
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <MatrixBoard
-          rows={GRID_SIZE}
-          cols={GRID_SIZE}
+          rows={state.rows}
+          cols={state.cols}
           cursorPosition={state.cursor}
           gridData={state.gridData}
           renderCell={renderCell}
@@ -64,6 +74,11 @@ export default function Match3() {
 
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
         Current Cursor: {state.cursor.row}, {state.cursor.col}
+        {state.selectedCell && (
+          <div className="mt-1">
+            Selected: {state.selectedCell.row}, {state.selectedCell.col}
+          </div>
+        )}
       </div>
     </div>
   );
