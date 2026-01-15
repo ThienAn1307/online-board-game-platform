@@ -13,8 +13,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { gameControls } from "@/lib/games/game-menu";
+import { GameOverDialog } from "@/components/game/GameOverDialog";
+import { useNavigate } from "react-router-dom";
 
 export default function Gomoku() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const winCondition = parseInt(searchParams.get("k") || "5");
 
@@ -30,6 +33,23 @@ export default function Gomoku() {
   });
 
   const [error, setError] = useState(null);
+
+  const handleRestart = () => {
+    setState({
+      cursor: { row: 0, col: 0 },
+      gridData: {},
+      currentPlayer: "X",
+      winner: null,
+      rows: 10,
+      cols: 10,
+      winCondition,
+      showControls: false,
+    });
+  };
+
+  const handleExit = () => {
+    navigate("/game");
+  };
 
   const controllerAction = (action) => {
     try {
@@ -68,6 +88,14 @@ export default function Gomoku() {
           Make {state.winCondition} in a row to win!
         </div>
       </div>
+
+      <GameOverDialog
+        open={!!state.winner}
+        title="Winner!"
+        description={`Player ${state.winner} has won the game!`}
+        onRestart={handleRestart}
+        onExit={handleExit}
+      />
 
       <Dialog
         open={state.showControls}
