@@ -3,6 +3,7 @@ import GamePlayground from "./pages/GamePlayground";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
+import Snake from "./pages/Snake";
 
 export const router = createBrowserRouter([
   {
@@ -25,4 +26,8 @@ export const router = createBrowserRouter([
     path: "memory",
     element: <Memory />,
   },
+  {
+    path: "snake",
+    element: <Snake />,
+  }
 ]);
