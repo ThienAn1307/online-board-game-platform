@@ -29,10 +29,9 @@ export function GameOverDialog({
         </DialogHeader>
         <DialogFooter className="flex flex-col sm:flex-row gap-3 sm:justify-center w-full">
           <Button
-            variant="outline"
             size="lg"
             onClick={onExit}
-            className="w-full sm:w-auto gap-2 border-2"
+            className="w-full sm:w-auto gap-2 border-2 bg-destructive hover:bg-destructive/90 text-destructive-foreground border-none"
           >
             <LogOut className="w-5 h-5" />
             Exit Game
@@ -40,7 +39,7 @@ export function GameOverDialog({
           <Button
             size="lg"
             onClick={onRestart}
-            className="w-full sm:w-auto gap-2 font-bold"
+            className="w-full sm:w-auto gap-2 font-bold bg-success hover:bg-success/90 text-success-foreground border-none"
           >
             <RotateCcw className="w-5 h-5" />
             Play Again
