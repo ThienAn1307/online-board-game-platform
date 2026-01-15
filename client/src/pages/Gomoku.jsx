@@ -5,6 +5,14 @@ import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useSearchParams } from "react-router-dom";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { gameControls } from "@/lib/games/game-menu";
 
 export default function Gomoku() {
   const [searchParams] = useSearchParams();
@@ -18,6 +26,7 @@ export default function Gomoku() {
     rows: 10,
     cols: 10,
     winCondition,
+    showControls: false,
   });
 
   const [error, setError] = useState(null);
@@ -33,6 +42,8 @@ export default function Gomoku() {
       console.log(error.message);
     }
   };
+
+  const gameControlKey = `gomoku${state.winCondition}`;
 
   const renderCell = (cell) => {
     return (
@@ -57,6 +68,36 @@ export default function Gomoku() {
           Make {state.winCondition} in a row to win!
         </div>
       </div>
+
+      <Dialog
+        open={state.showControls}
+        onOpenChange={(open) => {
+          if (!open) controllerAction("HINT");
+        }}
+      >
+        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
+          <DialogHeader className="items-center space-y-6 pb-4">
+            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
+              Gomoku Controls
+            </DialogTitle>
+            <div className="w-full">
+              <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
+                {gameControls[gameControlKey]?.map((control, index) => (
+                  <li
+                    key={index}
+                    className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                      {index + 1}
+                    </span>
+                    <span>{control}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         {/* The Board */}

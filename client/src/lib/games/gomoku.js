@@ -14,13 +14,22 @@
  * @throws {Error} If the action is invalid
  */
 export function gomokuControllerAction(state, action) {
-  const { gridData, cursor, currentPlayer, winner, rows, cols, winCondition } =
-    state;
+  const {
+    gridData,
+    cursor,
+    currentPlayer,
+    winner,
+    rows,
+    cols,
+    winCondition,
+    showControls,
+  } = state;
 
   let newCursor = { ...cursor };
   let newGridData = { ...gridData };
   let nextPlayer = currentPlayer;
   let newWinner = winner;
+  let newShowControls = showControls;
 
   switch (action) {
     case "UP":
@@ -41,15 +50,20 @@ export function gomokuControllerAction(state, action) {
 
       try {
         const moveResult = makeMove(state, cursor.row, cursor.col);
-        if (moveResult.winner) return moveResult;
+        if (moveResult.winner)
+          return { ...moveResult, showControls: newShowControls };
 
         const computerMoveResult = makeRandomLegalMove(moveResult);
-        if (computerMoveResult) return computerMoveResult;
+        if (computerMoveResult)
+          return { ...computerMoveResult, showControls: newShowControls };
       } catch (error) {
         throw error;
       }
       break;
     }
+    case "HINT":
+      newShowControls = !showControls;
+      break;
   }
 
   return {
@@ -60,6 +74,7 @@ export function gomokuControllerAction(state, action) {
     rows,
     cols,
     winCondition,
+    showControls: newShowControls,
   };
 }
 
