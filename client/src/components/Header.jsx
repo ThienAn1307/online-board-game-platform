@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Gamepad2, Moon, LogOut } from "lucide-react";
+import HeaderNavLink from "./HeaderNavLink";
 import { Button } from "./ui/button";
 import {
   DropdownMenu,
@@ -25,21 +26,9 @@ const Header = () => {
         </div>
 
         <nav className="hidden items-center gap-8 md:flex">
-          <Link
-            to="/"
-            className="text-sm font-medium text-zinc-900 hover:text-green-500 dark:text-zinc-100 dark:hover:text-green-400"
-          >
-            Home
-          </Link>
-          <Link to="/library" className="text-sm font-medium text-green-500">
-            Library
-          </Link>
-          <Link
-            to="/profile"
-            className="text-sm font-medium text-zinc-900 hover:text-green-500 dark:text-zinc-100 dark:hover:text-green-400"
-          >
-            Profile
-          </Link>
+          <HeaderNavLink to="/" content="Home" />
+          <HeaderNavLink to="/library" content="Library" />
+          <HeaderNavLink to="/profile" content="Profile" />
         </nav>
 
         <div className="flex items-center gap-4">
