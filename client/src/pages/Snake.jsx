@@ -9,7 +9,8 @@ export default function Snake() {
   
   const [gameState, setGameState] = useState(() => initSnakeGame(rows, cols));
   
-  const gameStateRef = useRef(gameState);
+  const gameStateRef = useRef(gameState); // Lưu trữ gameState hiện tại
+  const ifDirectionChangedRef = useRef(false); // Flag kiểm tra nếu đã đổi hướng trong frame hiện tại
 
   // Cập nhật ref mỗi khi gameState thay đổi
   useEffect(() => {
@@ -20,6 +21,9 @@ export default function Snake() {
   useEffect(() => {
     const interval = setInterval(() => {
       setGameState(prevState => updateGameState(prevState));
+      
+      // Mở Flag sau khi bắt đầu frame mới (rắn di chuyển xong)
+      ifDirectionChangedRef.current = false;
     }, 200); // Di chuyển mỗi 200ms
     
     return () => clearInterval(interval);
@@ -27,7 +31,19 @@ export default function Snake() {
 
   // Xử lý các hành động từ ControlPanel
   const handleAction = (action) => {
-    setGameState(prevState => snakeControllerAction(prevState, action));
+    // Nếu đã đổi hướng trong frame rồi thì bỏ qua (chặn bấm nhanh)
+    if (ifDirectionChangedRef.current) return;
+    
+    setGameState(prevState => {
+      const newState = snakeControllerAction(prevState, action);
+      
+      // Chỉ khoá chốt nếu hướng thực sự thay đổi
+      if (newState.direction !== prevState.direction) {
+        ifDirectionChangedRef.current = true;
+      }
+      
+      return newState;
+    });
   };
 
     // Xử lý keyboard input
