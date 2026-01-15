@@ -62,6 +62,17 @@ export const gameMenuPositions = {
   drawing: { row: 7, col: 13 },
 };
 
+export const gameHints = {
+  gomoku5: "Classic Gomoku: Connect 5 stones in a row to win!",
+  gomoku4: "Gomoku Variation: Connect 4 stones in a row to win!",
+  gomoku3: "Tic-Tac-Toe Style: Connect 3 stones in a row to win!",
+  snake:
+    "Control the snake to eat food and grow longer without hitting the walls or yourself.",
+  match3: "Swap adjacent items to create lines of 3 or more matching types.",
+  memory: "Flip cards to find matching pairs and clear the board.",
+  drawing: "Express your creativity on a digital canvas.",
+};
+
 const getHoveringGame = (cursor) => {
   const { row, col } = cursor;
 

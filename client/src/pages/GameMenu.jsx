@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   gameMenuControllerAction,
   gameMenuInitialState,
+  gameHints,
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
 import {
@@ -118,8 +119,10 @@ export default function GameMenu() {
               ? state.hoveringGame.toUpperCase()
               : "SELECT A GAME"}
           </h2>
-          <div className="text-sm text-slate-500 mt-2">
-            Use the control panel to navigate through the games
+          <div className="text-sm text-slate-500 mt-2 min-h-[2.5rem] text-center max-w-lg">
+            {state.hoveringGame && gameHints[state.hoveringGame]
+              ? gameHints[state.hoveringGame]
+              : "Use the control panel to navigate through the games"}
           </div>
         </div>
 
