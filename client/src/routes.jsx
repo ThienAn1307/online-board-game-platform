@@ -6,29 +6,43 @@ import Memory from "./pages/Memory";
 import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
 
+export const routes = {
+  root: "/",
+
+  game: "/game",
+  gomoku: "/game/gomoku",
+  drawing: "/game/drawing",
+  memory: "/game/memory",
+  snake: "/game/snake",
+};
+
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <GameMenu />,
+    path: routes.root,
   },
   {
-    path: "/game",
-    element: <GamePlayground />,
-  },
-  {
-    path: "gomoku",
-    element: <Gomoku />,
-  },
-  {
-    path: "drawing",
-    element: <DrawingBoard />,
-  },
-  {
-    path: "memory",
-    element: <Memory />,
-  },
-  {
-    path: "snake",
-    element: <Snake />,
+    path: routes.game,
+    children: [
+      {
+        index: true,
+        element: <GameMenu />,
+      },
+      {
+        path: routes.gomoku,
+        element: <Gomoku />,
+      },
+      {
+        path: routes.drawing,
+        element: <DrawingBoard />,
+      },
+      {
+        path: routes.memory,
+        element: <Memory />,
+      },
+      {
+        path: routes.snake,
+        element: <Snake />,
+      },
+    ],
   },
 ]);

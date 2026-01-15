@@ -26,6 +26,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { toast, Toaster } from "sonner";
 import { useGameController } from "@/hooks/useGameController";
+import { routes } from "@/routes";
 
 export default function GameMenu() {
   const [state, setState] = useState(gameMenuInitialState);
@@ -68,19 +69,19 @@ export default function GameMenu() {
     if (newState.selectedGame) {
       switch (newState.selectedGame) {
         case "gomoku5":
-          navigate("/gomoku?k=5");
+          navigate(routes.gomoku + "?k=5");
           break;
         case "gomoku4":
-          navigate("/gomoku?k=4");
+          navigate(routes.gomoku + "?k=4");
           break;
         case "gomoku3":
-          navigate("/gomoku?k=3");
+          navigate(routes.gomoku + "?k=3");
           break;
         case "drawing":
-          navigate("/drawing");
+          navigate(routes.drawing);
           break;
         case "memory":
-          navigate("/memory");
+          navigate(routes.memory);
           break;
         case "snake":
         case "match3":
