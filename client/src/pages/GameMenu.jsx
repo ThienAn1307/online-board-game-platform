@@ -5,6 +5,8 @@ import {
   gameMenuControllerAction,
   gameMenuInitialState,
   gameHints,
+  gameControls,
+  gameMenuPositions,
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
 import {
@@ -13,6 +15,13 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useNavigate } from "react-router-dom";
 import { toast, Toaster } from "sonner";
 import { useGameController } from "@/hooks/useGameController";
@@ -74,7 +83,6 @@ export default function GameMenu() {
     const newState = gameMenuControllerAction(state, action);
 
     if (newState.selectedGame) {
-      console.log(newState.selectedGame);
       switch (newState.selectedGame) {
         case "gomoku5":
           navigate("/gomoku?k=5");
@@ -108,6 +116,17 @@ export default function GameMenu() {
 
   const { handleAction } = useGameController(controllerAction);
 
+  const getActiveGame = () => {
+    if (state.hoveringGame) return state.hoveringGame;
+    const entry = Object.entries(gameMenuPositions).find(
+      ([_, position]) =>
+        position.row === state.cursor.row && position.col === state.cursor.col
+    );
+    return entry ? entry[0] : null;
+  };
+
+  const activeGame = getActiveGame();
+
   return (
     <TooltipProvider>
       <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
@@ -115,16 +134,34 @@ export default function GameMenu() {
         <div className="flex flex-col justify-center items-center">
           <h1 className="text-3xl font-bold mb-2">Game Menu</h1>
           <h2 className="text-xl font-semibold min-h-[2rem] text-primary animate-pulse">
-            {state.hoveringGame
-              ? state.hoveringGame.toUpperCase()
-              : "SELECT A GAME"}
+            {activeGame ? activeGame.toUpperCase() : "SELECT A GAME"}
           </h2>
           <div className="text-sm text-slate-500 mt-2 min-h-[2.5rem] text-center max-w-lg">
-            {state.hoveringGame && gameHints[state.hoveringGame]
-              ? gameHints[state.hoveringGame]
+            {activeGame && gameHints[activeGame]
+              ? gameHints[activeGame]
               : "Use the control panel to navigate through the games"}
           </div>
         </div>
+
+        <Dialog
+          open={state.showControls}
+          onOpenChange={(open) => {
+            if (!open) handleAction("HINT");
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {activeGame ? activeGame.toUpperCase() : "Game Controls"}
+              </DialogTitle>
+              <DialogDescription>
+                {activeGame && gameControls[activeGame]
+                  ? gameControls[activeGame]
+                  : "No controls information available."}
+              </DialogDescription>
+            </DialogHeader>
+          </DialogContent>
+        </Dialog>
 
         <div className="flex flex-col md:flex-row gap-12 items-center">
           {/* The Board */}

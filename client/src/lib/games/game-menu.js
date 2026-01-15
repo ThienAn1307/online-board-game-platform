@@ -12,10 +12,11 @@
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export const gameMenuControllerAction = (state, action) => {
-  const { gridData, cursor, rows, cols, hoveringGame } = state;
+  const { gridData, cursor, rows, cols, hoveringGame, showControls } = state;
   let newGridData = { ...gridData };
   let newCursor = { ...cursor };
   let newHoveringGame = hoveringGame;
+  let newShowControls = showControls;
 
   switch (action) {
     case "LEFT":
@@ -38,6 +39,7 @@ export const gameMenuControllerAction = (state, action) => {
     case "BACK":
       break;
     case "HINT":
+      newShowControls = !showControls;
       break;
     default:
       break;
@@ -49,6 +51,7 @@ export const gameMenuControllerAction = (state, action) => {
     rows,
     cols,
     hoveringGame: newHoveringGame,
+    showControls: newShowControls,
   };
 };
 
@@ -60,6 +63,20 @@ export const gameMenuPositions = {
   match3: { row: 7, col: 9 },
   memory: { row: 7, col: 11 },
   drawing: { row: 7, col: 13 },
+};
+
+export const gameControls = {
+  gomoku5:
+    "Use Keyboard or On Screen Arrow keys to move cursor. Enter to place stone.",
+  gomoku4:
+    "Use Keyboard or On Screen Arrow keys to move cursor. Enter to place stone.",
+  gomoku3:
+    "Use Keyboard or On Screen Arrow keys to move cursor. Enter to place stone.",
+  snake: "Use Keyboard or On Screen Arrow keys to control the snake direction.",
+  match3:
+    "Use Keyboard or On Screen Arrow keys to select and swap adjacent items.",
+  memory: "Use Keyboard or On Screen Arrow keys to flip cards.",
+  drawing: "Use Keyboard or On Screen Arrow keys + Enter to draw.",
 };
 
 export const gameHints = {
@@ -102,4 +119,5 @@ export const gameMenuInitialState = {
   rows: 15,
   cols: 15,
   hoveringGame: "gomoku5",
+  showControls: false,
 };
