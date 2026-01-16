@@ -12,6 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+
+import { GameInfoCard } from "@/components/game/GameInfoCard";
+import { cn } from "@/lib/utils";
 import { gameControls } from "@/lib/games/game-menu";
 import { GameOverDialog } from "@/components/game/GameOverDialog";
 import { useNavigate } from "react-router-dom";
@@ -239,20 +242,6 @@ export default function Gomoku() {
           )}
         </div>
       );
-    } else if (cell.data) {
-      // Dim pieces in menu
-      const opacity = "opacity-20";
-      return (
-        <div
-          className={`w-full h-full flex items-center justify-center ${opacity}`}
-        >
-          {cell.data == "X" ? (
-            <X className="w-4 h-4 text-blue-500" />
-          ) : (
-            <Circle className="w-4 h-4 text-red-500" />
-          )}
-        </div>
-      );
     }
 
     return null;
@@ -325,15 +314,53 @@ export default function Gomoku() {
       </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
-        {/* The Board */}
-        <MatrixBoard
-          rows={gameState.rows}
-          cols={gameState.cols}
-          cursorPosition={activeCursor}
-          gridData={gameState.gridData}
-          renderCell={renderCell}
-          showLines={uiState === "PLAYING"} // Hide lines in MENU mode for cleaner look
-        />
+        <div className="flex flex-col gap-8">
+          {/* The Board */}
+          <MatrixBoard
+            rows={gameState.rows}
+            cols={gameState.cols}
+            cursorPosition={activeCursor}
+            gridData={gameState.gridData}
+            renderCell={renderCell}
+            showLines={uiState === "PLAYING"} // Hide lines in MENU mode for cleaner look
+          />
+
+          {/* Info Card - Only visible in non-PLAYING states */}
+          <GameInfoCard
+            visible={uiState !== "PLAYING"}
+            title={
+              uiState === "MENU"
+                ? MENU_OPTIONS[menuCursor]?.label
+                : uiState === "SAVE_SELECT"
+                ? `Save to Slot ${slotCursor + 1}`
+                : uiState === "LOAD_SELECT"
+                ? `Load from Slot ${slotCursor + 1}`
+                : "Game Menu"
+            }
+            description={
+              uiState === "MENU" ? (
+                "Select an option using basic controls."
+              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[slotCursor] ? (
+                  <>
+                    <div className="font-semibold">
+                      {new Date(
+                        serverSaveData.slots[slotCursor].timestamp
+                      ).toLocaleTimeString()}
+                    </div>
+                    <div className="text-sm mt-1">
+                      {serverSaveData.slots[slotCursor].preview}
+                    </div>
+                  </>
+                ) : (
+                  "Empty Slot"
+                )
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
 
         {/* The Controller */}
         <MoveEnterControlPanel onAction={controllerAction} />
