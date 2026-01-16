@@ -1,6 +1,7 @@
 import express from "express";
 import * as authController from "../controllers/authController.js";
 import { authenticate } from "../middleware/auth.js";
+import { registerValidation, handleValidationErrors } from "../middleware/validation.middleware.js";
 
 const router = express.Router();
 
@@ -11,7 +12,7 @@ const router = express.Router();
  * /auth/register:
  *   post:
  *     summary: Register a new user
- *     description: Create a new user account with username, email, and password
+ *     description: Create a new user account. User will receive verification email.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -22,32 +23,83 @@ const router = express.Router();
  *             $ref: '#/components/schemas/RegisterRequest'
  *     responses:
  *       201:
- *         description: User registered successfully
+ *         description: User registered successfully. Check email for verification.
+ *       400:
+ *         description: Validation error or user already exists
+ *       409:
+ *         description: Email or username already exists
+ */
+router.post("/register", registerValidation, handleValidationErrors, authController.register);
+
+/**
+ * @openapi
+ * /auth/verify-email:
+ *   post:
+ *     summary: Verify email with token
+ *     description: Verify user email using the token sent via email
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - token
+ *             properties:
+ *               token:
+ *                 type: string
+ *                 description: Verification token from email
+ *     responses:
+ *       200:
+ *         description: Email verified successfully, returns JWT token
  *         content:
  *           application/json:
  *             schema:
  *               $ref: '#/components/schemas/AuthResponse'
  *       400:
- *         description: Invalid input or user already exists
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
+ *         description: Invalid or expired token
  */
-router.post("/register", authController.register);
+router.post("/verify-email", authController.verifyEmail);
+
+/**
+ * @openapi
+ * /auth/resend-verification:
+ *   post:
+ *     summary: Resend verification email
+ *     description: Request a new verification email if the previous one expired
+ *     tags:
+ *       - Authentication
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - email
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *                 description: Email address to resend verification to
+ *     responses:
+ *       200:
+ *         description: Verification email sent successfully
+ *       400:
+ *         description: Email already verified
+ *       404:
+ *         description: Email not found
+ */
+router.post("/resend-verification", authController.resendVerification);
 
 /**
  * @openapi
  * /auth/login:
  *   post:
  *     summary: Login user
- *     description: Authenticate user with username/email and password, returns JWT token
+ *     description: Authenticate user with username/email and password. Email must be verified.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -65,16 +117,8 @@ router.post("/register", authController.register);
  *               $ref: '#/components/schemas/AuthResponse'
  *       401:
  *         description: Invalid credentials
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Email not verified
  */
 router.post("/login", authController.login);
 
@@ -99,16 +143,6 @@ router.post("/login", authController.login);
  *               $ref: '#/components/schemas/User'
  *       401:
  *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
  */
 router.get("/me", authenticate, authController.me);
 
@@ -131,16 +165,6 @@ router.get("/me", authenticate, authController.me);
  *               $ref: '#/components/schemas/Success'
  *       401:
  *         description: Unauthorized - Invalid or missing token
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
- *       500:
- *         description: Server error
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/Error'
  */
 router.post("/logout", authenticate, authController.logout);
 
