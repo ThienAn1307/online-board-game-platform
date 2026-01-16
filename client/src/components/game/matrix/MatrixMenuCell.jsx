@@ -2,10 +2,15 @@ import React from "react";
 import { Play, Save, FolderOpen, LogOut } from "lucide-react";
 
 export const MENU_OPTIONS = [
-  { label: "Resume", action: "RESUME", icon: Play },
-  { label: "Save Game", action: "SAVE", icon: Save },
-  { label: "Load Game", action: "LOAD", icon: FolderOpen },
-  { label: "Exit", action: "EXIT", icon: LogOut },
+  { label: "Resume", action: "RESUME", icon: Play, color: "text-green-500" },
+  { label: "Save Game", action: "SAVE", icon: Save, color: "text-blue-500" },
+  {
+    label: "Load Game",
+    action: "LOAD",
+    icon: FolderOpen,
+    color: "text-orange-500",
+  },
+  { label: "Exit", action: "EXIT", icon: LogOut, color: "text-red-500" },
 ];
 
 export const getMenuPosition = (index, rows, cols) => {
@@ -27,16 +32,13 @@ export function MatrixMenuCell({ cell, rows, cols, menuCursor }) {
 
     return (
       <div
-        className={`flex items-center justify-center transition-all duration-300 ${
-          isSelected ? "scale-150 text-primary" : "text-slate-400 opacity-50"
+        className={`flex items-center justify-center transition-all duration-300 w-full h-full scale-75 ${
+          isSelected
+            ? `drop-shadow-lg ${option.color}`
+            : "text-slate-400 opacity-50"
         }`}
       >
         <Icon size={24} />
-        {isSelected && (
-          <span className="absolute left-full ml-2 whitespace-nowrap bg-background border px-2 py-1 rounded shadow-lg text-xs font-bold z-50">
-            {option.label}
-          </span>
-        )}
       </div>
     );
   }

@@ -22,31 +22,19 @@ export function MatrixSlotCell({ cell, slotCursor, serverSaveData }) {
 
     return (
       <div
-        className={`flex flex-col items-center justify-center transition-all duration-300 ${
+        className={`flex flex-col items-center justify-center transition-all duration-300 w-full h-full scale-75 ${
           isSelected
-            ? "scale-[2.0] z-20 bg-background/80 rounded-lg shadow-xl border border-primary p-1"
+            ? "z-20 text-primary drop-shadow-lg"
             : "opacity-60 grayscale"
         }`}
       >
         {isEmpty ? (
           <FolderOpen
-            size={16}
+            size={20}
             className={isSelected ? "text-primary" : "text-slate-400"}
           />
         ) : (
-          <Save size={16} className="text-blue-500" />
-        )}
-
-        {isSelected && (
-          <div className="absolute top-full mt-2 bg-popover text-popover-foreground text-[10px] p-2 rounded w-32 border z-50 pointer-events-none">
-            <div className="font-bold">Slot {slotIndex + 1}</div>
-            <div>
-              {isEmpty
-                ? "Empty"
-                : new Date(slotData.timestamp).toLocaleTimeString()}
-            </div>
-            {!isEmpty && <div>{slotData.preview}</div>}
-          </div>
+          <Save size={20} className="text-blue-500" />
         )}
       </div>
     );
