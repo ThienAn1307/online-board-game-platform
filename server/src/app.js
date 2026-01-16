@@ -6,6 +6,8 @@ import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 import { authenticate } from "./middleware/auth.js";
 // Import swagger config
 import swaggerSpec from './config/swagger.js';
+// Import swagger authentication middleware
+import { basicAuth } from './middleware/basicAuth.js';
 
 const app = express();
 
@@ -38,8 +40,8 @@ const swaggerOptions = {
 };
 
 // Swagger documentation route (before other routes)
-// Public access - no authentication required
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerOptions));
+// Protected with Basic Authentication
+app.use('/api-docs', basicAuth, swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerOptions));
 
 // Root route
 app.get("/", (req, res) => {
