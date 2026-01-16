@@ -25,8 +25,10 @@ export default function Gomoku() {
   /* -------------------------------------------------------------------------- */
   /*                                    STATE                                   */
   /* -------------------------------------------------------------------------- */
-  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE, LOAD
+  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
   const [menuCursor, setMenuCursor] = useState(0);
+  const [slotCursor, setSlotCursor] = useState(0);
+  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
 
   const [gameState, setGameState] = useState({
     cursor: { row: 0, col: 0 },
@@ -58,9 +60,64 @@ export default function Gomoku() {
     return { row: startRow + index * 2, col: Math.floor(gameState.cols / 2) };
   };
 
+  // 3x3 Grid of slots
+  const getSlotPosition = (index) => {
+    const row = Math.floor(index / 3);
+    const col = index % 3;
+    // Map to board coordinates (spaced out) e.g., (1,1), (1,4), (1,7)...
+    return { row: 1 + row * 3, col: 1 + col * 3 };
+  };
+
   /* -------------------------------------------------------------------------- */
   /*                                  HANDLERS                                  */
   /* -------------------------------------------------------------------------- */
+
+  const fetchSaves = async () => {
+    try {
+      const data = await loadGame("gomoku");
+      if (data && data.state_data && data.state_data.slots) {
+        setServerSaveData(data.state_data);
+      } else {
+        // Initialize if empty
+        setServerSaveData({ slots: {} });
+      }
+    } catch (err) {
+      console.error("Failed to fetch saves", err);
+      // Fallback
+      setServerSaveData({ slots: {} });
+    }
+  };
+
+  const handleSaveToSlot = async (slotIndex) => {
+    const newSlots = { ...serverSaveData.slots };
+    newSlots[slotIndex] = {
+      ...gameState,
+      timestamp: new Date().toISOString(),
+      preview: `${gameState.currentPlayer}'s turn`,
+    };
+
+    const newData = { ...serverSaveData, slots: newSlots };
+
+    try {
+      await saveGame("gomoku", newData);
+      setServerSaveData(newData);
+      toast.success(`Game saved to Slot ${slotIndex + 1}`);
+      setUiState("MENU");
+    } catch (err) {
+      toast.error("Failed to save game");
+    }
+  };
+
+  const handleLoadFromSlot = (slotIndex) => {
+    const slotData = serverSaveData.slots[slotIndex];
+    if (slotData) {
+      setGameState(slotData);
+      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
+      setUiState("PLAYING");
+    } else {
+      toast.error("Slot is empty!");
+    }
+  };
 
   const handleRestart = () => {
     setGameState({
@@ -80,7 +137,7 @@ export default function Gomoku() {
     navigate("/game");
   };
 
-  const handleMenuAction = (action) => {
+  const handleMenuAction = async (action) => {
     if (action === "UP") {
       setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
     } else if (action === "DOWN") {
@@ -89,12 +146,40 @@ export default function Gomoku() {
       const selected = MENU_OPTIONS[menuCursor];
       if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE")
-        toast.info("Save feature coming soon"); // Placeholder
-      else if (selected.action === "LOAD")
-        toast.info("Load feature coming soon"); // Placeholder
+      else if (selected.action === "SAVE") {
+        await fetchSaves();
+        setUiState("SAVE_SELECT");
+        setSlotCursor(0);
+      } else if (selected.action === "LOAD") {
+        await fetchSaves();
+        setUiState("LOAD_SELECT");
+        setSlotCursor(0);
+      }
     } else if (action === "BACK") {
       setUiState("PLAYING");
+    }
+  };
+
+  const handleSlotAction = (action) => {
+    if (action === "BACK") {
+      setUiState("MENU");
+      return;
+    }
+
+    if (action === "UP") {
+      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
+    } else if (action === "DOWN") {
+      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
+    } else if (action === "LEFT") {
+      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
+    } else if (action === "RIGHT") {
+      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
+    } else if (action === "ENTER") {
+      if (uiState === "SAVE_SELECT") {
+        handleSaveToSlot(slotCursor);
+      } else if (uiState === "LOAD_SELECT") {
+        handleLoadFromSlot(slotCursor);
+      }
     }
   };
 
@@ -102,6 +187,11 @@ export default function Gomoku() {
     try {
       if (uiState === "MENU") {
         handleMenuAction(action);
+        return;
+      }
+
+      if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+        handleSlotAction(action);
         return;
       }
 
@@ -131,7 +221,7 @@ export default function Gomoku() {
   /* -------------------------------------------------------------------------- */
 
   const renderCell = (cell) => {
-    // 1. Render Menu Items if in MENU state
+    // 1. Render Menu Items
     if (uiState === "MENU") {
       const menuIndex = MENU_OPTIONS.findIndex((_, idx) => {
         const pos = getMenuPosition(idx);
@@ -163,22 +253,56 @@ export default function Gomoku() {
       return null;
     }
 
-    // 2. Render Game Pieces (Standard Gomoku)
-    // Only show game pieces if NOT in menu, OR if we want them visible under menu?
-    // Let's hide them in menu for clarity as requested ("pieces fade out")
-    // Or we can just render them partially?
-    // Code below hides them in MENU state because we return null if no menu item found.
-    // Wait, we should probably show the board state dimmed?
-    // Use opacity in parent if possible?
+    // 2. Render Slot Items
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      const slotIndex = Array.from({ length: 9 }).findIndex((_, idx) => {
+        const pos = getSlotPosition(idx);
+        return pos.row === cell.row && pos.col === cell.col;
+      });
 
-    // For now, let's just render the game piece if not overridden by menu?
-    // But menu nodes define specific spots.
-    // If a game piece is at (4,4) and menu is at (4,4), they conflict.
-    // Let's assume Menu > Game.
+      if (slotIndex !== -1) {
+        const isSelected = slotCursor === slotIndex;
+        const slotData = serverSaveData.slots[slotIndex];
+        const isEmpty = !slotData;
 
+        return (
+          <div
+            className={`flex flex-col items-center justify-center transition-all duration-300 ${
+              isSelected
+                ? "scale-[2.0] z-20 bg-background/80 rounded-lg shadow-xl border border-primary p-1"
+                : "opacity-60 grayscale"
+            }`}
+          >
+            {isEmpty ? (
+              <FolderOpen
+                size={16}
+                className={isSelected ? "text-primary" : "text-slate-400"}
+              />
+            ) : (
+              <Save size={16} className="text-blue-500" />
+            )}
+
+            {isSelected && (
+              <div className="absolute top-full mt-2 bg-popover text-popover-foreground text-[10px] p-2 rounded w-32 border z-50 pointer-events-none">
+                <div className="font-bold">Slot {slotIndex + 1}</div>
+                <div>
+                  {isEmpty
+                    ? "Empty"
+                    : new Date(slotData.timestamp).toLocaleTimeString()}
+                </div>
+                {!isEmpty && <div>{slotData.preview}</div>}
+              </div>
+            )}
+          </div>
+        );
+      }
+      // Hide pieces in slot mode
+      return null;
+    }
+
+    // 3. Render Game Pieces
     if (cell.data) {
-      // If we are in MENU, maybe dim the pieces?
-      const opacity = uiState === "MENU" ? "opacity-20" : "opacity-100";
+      const opacity = uiState !== "PLAYING" ? "opacity-20" : "opacity-100";
       return (
         <div
           className={`w-full h-full flex items-center justify-center ${opacity}`}
@@ -195,10 +319,12 @@ export default function Gomoku() {
   };
 
   // Calculate cursor for MatrixBoard
-  // If MENU, cursor is the menu item position.
-  // If PLAYING, cursor is gameState.cursor.
   const activeCursor =
-    uiState === "MENU" ? getMenuPosition(menuCursor) : gameState.cursor;
+    uiState === "MENU"
+      ? getMenuPosition(menuCursor)
+      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
+      ? getSlotPosition(slotCursor)
+      : gameState.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
@@ -209,9 +335,13 @@ export default function Gomoku() {
         <div className="text-sm text-slate-500">
           Make {gameState.winCondition} in a row to win!
         </div>
-        {uiState === "MENU" && (
+        {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            MENU MODE
+            {uiState === "MENU"
+              ? "MENU MODE"
+              : uiState === "SAVE_SELECT"
+              ? "SELECT SLOT TO SAVE"
+              : "SELECT SLOT TO LOAD"}
           </div>
         )}
       </div>
