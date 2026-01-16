@@ -16,7 +16,9 @@ import { FormField } from "@/components/ui/form-field";
 import { toast } from "sonner";
 
 const loginSchema = z.object({
-  email: z.string().email({ message: "Invalid email address" }),
+  identifier: z
+    .string()
+    .min(3, { message: "Email or Username must be at least 3 characters" }),
   password: z
     .string()
     .min(6, { message: "Password must be at least 6 characters" }),
@@ -37,12 +39,17 @@ export default function Login() {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
+      const isEmail = data.identifier.includes("@");
+      const payload = isEmail
+        ? { email: data.identifier, password: data.password }
+        : { username: data.identifier, password: data.password };
+
       const response = await fetch("/api/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(data),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();
@@ -51,7 +58,7 @@ export default function Login() {
         const errorMessage = result.error || "Login failed";
 
         if (errorMessage === "Invalid credentials") {
-          setError("email", { type: "server", message: errorMessage });
+          setError("identifier", { type: "server", message: errorMessage });
           setError("password", { type: "server", message: errorMessage });
           return;
         }
@@ -85,12 +92,12 @@ export default function Login() {
         <form onSubmit={handleSubmit(onSubmit)}>
           <CardContent className="grid gap-4">
             <FormField
-              id="email"
-              label="Email"
-              type="email"
-              placeholder="user@example.com"
-              error={errors.email}
-              {...register("email")}
+              id="identifier"
+              label="Email or Username"
+              type="text"
+              placeholder="user@example.com or username"
+              error={errors.identifier}
+              {...register("identifier")}
             />
             <FormField
               id="password"
