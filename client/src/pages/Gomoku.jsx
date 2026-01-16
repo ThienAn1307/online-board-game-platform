@@ -60,7 +60,8 @@ export default function Gomoku() {
 
   const fetchSaves = async () => {
     try {
-      const data = await loadGame("gomoku");
+      const gameKey = `gomoku${winCondition}`;
+      const data = await loadGame(gameKey);
       if (data && data.state_data && data.state_data.slots) {
         setServerSaveData(data.state_data);
       } else {
@@ -83,9 +84,10 @@ export default function Gomoku() {
     };
 
     const newData = { ...serverSaveData, slots: newSlots };
+    const gameKey = `gomoku${winCondition}`;
 
     try {
-      await saveGame("gomoku", newData);
+      await saveGame(gameKey, newData);
       setServerSaveData(newData);
       toast.success(`Game saved to Slot ${slotIndex + 1}`);
       setUiState("MENU");
