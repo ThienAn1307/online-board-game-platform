@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { toast } from "sonner";
+import { routes } from "@/routes";
 
 const loginSchema = z.object({
   identifier: z
@@ -117,7 +118,7 @@ export default function Login() {
             </Button>
             <div className="text-sm text-center text-slate-500">
               Don't have an account?{" "}
-              <Link to="/register" className="underline text-primary">
+              <Link to={routes.register} className="underline text-primary">
                 Sign up
               </Link>
             </div>
