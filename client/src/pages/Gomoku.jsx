@@ -124,9 +124,9 @@ export default function Gomoku() {
   };
 
   const handleMenuAction = async (action) => {
-    if (action === "UP") {
+    if (action === "LEFT") {
       setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
-    } else if (action === "DOWN") {
+    } else if (action === "RIGHT") {
       setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
     } else if (action === "ENTER") {
       const selected = MENU_OPTIONS[menuCursor];

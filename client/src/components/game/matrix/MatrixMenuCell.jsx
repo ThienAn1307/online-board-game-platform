@@ -14,9 +14,12 @@ export const MENU_OPTIONS = [
 ];
 
 export const getMenuPosition = (index, rows, cols) => {
-  // Center vertically with spacing
-  const startRow = Math.floor((rows - MENU_OPTIONS.length * 2) / 2) + 1;
-  return { row: startRow + index * 2, col: Math.floor(cols / 2) };
+  // Center horizontally with spacing
+  // Total width needed: 4 items * 2 spacing = 8 (roughly)
+  // For 10 cols: start at 1 or 2.
+  const spacing = 2;
+  const startCol = Math.floor((cols - MENU_OPTIONS.length * spacing) / 2) + 1;
+  return { row: Math.floor(rows / 2), col: startCol + index * spacing };
 };
 
 export function MatrixMenuCell({ cell, rows, cols, menuCursor }) {
