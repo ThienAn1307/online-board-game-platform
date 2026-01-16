@@ -6,7 +6,7 @@ import {
   ArrowUp,
   ArrowDown,
   Check,
-  RotateCcw,
+  LogOut,
   Lightbulb,
 } from "lucide-react";
 
@@ -26,7 +26,7 @@ const buttons = [
   {
     id: "BACK",
     label: "Back",
-    icon: RotateCcw,
+    icon: LogOut,
     variant: "destructive",
     className:
       "bg-destructive hover:bg-destructive/90 hover:text-destructive-foreground text-destructive-foreground border-none",

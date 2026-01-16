@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  RotateCcw,
-  Check,
-  HelpCircle,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, LogOut, Check, HelpCircle } from "lucide-react";
 import GameButton from "@/components/game/GameButton";
 import ControllerLayout from "./ControllerLayout";
 
@@ -27,7 +21,7 @@ export function ControlPanel({ onAction }) {
       variant: "default",
       className: "bg-success hover:bg-success/90 text-success-foreground",
     },
-    { id: "BACK", label: "Back", icon: RotateCcw, variant: "destructive" },
+    { id: "BACK", label: "Back", icon: LogOut, variant: "destructive" },
     {
       id: "HINT",
       label: "Hint",
