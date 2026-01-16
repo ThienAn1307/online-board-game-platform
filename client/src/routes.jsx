@@ -1,11 +1,16 @@
 import { createBrowserRouter } from "react-router-dom";
+
 import GamePlayground from "./pages/GamePlayground";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
+import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
 import AdminDashboard from "./pages/AdminDashboard";
+
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
 export const routes = {
   root: "/",
@@ -15,6 +20,9 @@ export const routes = {
   drawing: "/game/drawing",
   memory: "/game/memory",
   snake: "/game/snake",
+
+  login: "/auth/login",
+  register: "/auth/register",
 };
 
 export const router = createBrowserRouter([
@@ -47,7 +55,15 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    path: "/admin",
+    path: routes.login,
+    element: <Login />,
+  },
+  {
+    path: routes.register,
+    element: <Register />,
+  },
+  {
+    path: "admin",
     element: <AdminDashboard />,
   },
 ]);
