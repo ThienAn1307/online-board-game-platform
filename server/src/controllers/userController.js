@@ -8,9 +8,28 @@ export async function getAllUsers(req, res, next) {
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
+        const search = req.query.search;
 
-        const users = await User.findAll({ limit, offset, orderBy: [{ column: "created_at", order: "desc" }] });
-        const total = await User.count();
+        let users;
+        let total;
+
+        if (search && search.trim() !== '') {
+            // Search users by username, display_name, or email
+            users = await User.searchUsers(search.trim(), {
+                limit,
+                offset,
+                orderBy: [{ column: "created_at", order: "desc" }]
+            });
+            total = await User.countSearchResults(search.trim());
+        } else {
+            // Get all users
+            users = await User.findAll({
+                limit,
+                offset,
+                orderBy: [{ column: "created_at", order: "desc" }]
+            });
+            total = await User.count();
+        }
 
         const sanitizedUsers = users.map((user) => User.sanitizeUser(user));
 

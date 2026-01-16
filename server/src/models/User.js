@@ -46,6 +46,49 @@ class User extends BaseRepository {
     }
 
     /**
+     * Search users by username, display_name, or email
+     */
+    async searchUsers(searchTerm, options = {}) {
+        const { limit, offset, orderBy } = options;
+        const searchPattern = `%${searchTerm}%`;
+
+        let query = this.db(this.tableName)
+            .where((builder) => {
+                builder
+                    .where('username', 'LIKE', searchPattern)
+                    .orWhere('display_name', 'LIKE', searchPattern)
+                    .orWhere('email', 'LIKE', searchPattern);
+            });
+
+        if (orderBy && Array.isArray(orderBy)) {
+            orderBy.forEach(({ column, order = 'asc' }) => {
+                query = query.orderBy(column, order);
+            });
+        }
+
+        if (limit) query = query.limit(limit);
+        if (offset) query = query.offset(offset);
+
+        return await query;
+    }
+
+    /**
+     * Count users matching search term
+     */
+    async countSearchResults(searchTerm) {
+        const searchPattern = `%${searchTerm}%`;
+        const [{ count }] = await this.db(this.tableName)
+            .where((builder) => {
+                builder
+                    .where('username', 'LIKE', searchPattern)
+                    .orWhere('display_name', 'LIKE', searchPattern)
+                    .orWhere('email', 'LIKE', searchPattern);
+            })
+            .count('* as count');
+        return parseInt(count);
+    }
+
+    /**
      * Get user statistics
      */
     async getUserStats(userId) {
