@@ -2,7 +2,7 @@ import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
 import { useGameController } from "@/hooks/useGameController";
-import { memoryControllerAction, initMemoryGame } from "@/lib/games/memory";
+import { memoryControllerAction, initMemoryGame, pieceRevealedDurationMilisecs } from "@/lib/games/memory";
 import { toast, Toaster } from "sonner";
 import { useSearchParams } from "react-router-dom";
 
@@ -23,8 +23,25 @@ export default function Memory() {
 
   const controllerAction = (action) => {
     try {
-      const newState = memoryControllerAction(state, action, setState);
+      const newState = memoryControllerAction(state, action);
       setState(newState);
+
+      // If the game logic returned a pendingHide, schedule hiding here in component scope
+      if (newState && newState.pendingHide) {
+        const { firstPos, secondPos } = newState.pendingHide;
+        setTimeout(() => {
+          setState((prev) => {
+            const grid = { ...prev.gridData };
+            if (firstPos && Object.prototype.hasOwnProperty.call(grid, firstPos)) {
+              grid[firstPos] = { ...grid[firstPos], isRevealed: false };
+            }
+            if (secondPos && Object.prototype.hasOwnProperty.call(grid, secondPos)) {
+              grid[secondPos] = { ...grid[secondPos], isRevealed: false };
+            }
+            return { ...prev, gridData: grid, isHiding: false, pendingHide: null };
+          });
+        }, pieceRevealedDurationMilisecs);
+      }
 
       // Check win condition
       if (newState.matchedPieces === newState.rows * newState.cols) {

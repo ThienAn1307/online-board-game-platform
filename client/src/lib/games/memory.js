@@ -121,7 +121,7 @@ const pieces = [
   "🌲",
 ];
 
-const pieceRevealedDurationMilisecs = 750;
+export const pieceRevealedDurationMilisecs = 750;
 
 /**
  *
@@ -166,6 +166,8 @@ export function initMemoryGame(rows, cols, availablePieces = pieces) {
     matchedPieces: 0,
     score: 0,
     timeLeft: 60,
+    isHiding: false,
+    pendingHide: null,
   };
 }
 
@@ -183,8 +185,11 @@ export function initMemoryGame(rows, cols, availablePieces = pieces) {
  *
  * @returns {Object} New state (shallow copy of changed fields)
  */
-export function memoryControllerAction(state, action, setState) {
-  const { gridData, cursor, rows, cols, matchedPieces = 0, timeLeft = 0, score = 0 } = state;
+export function memoryControllerAction(state, action) {
+  const { gridData, cursor, rows, cols, matchedPieces = 0, timeLeft = 0, score = 0, isHiding = false } = state;
+
+  // If we're currently waiting to hide two unmatched pieces, block input
+  if (isHiding) return state;
 
   let newCursor = { ...cursor };
   let newGridData = { ...gridData };
@@ -229,17 +234,21 @@ export function memoryControllerAction(state, action, setState) {
             const pointsPerPair = Math.max(1, Math.ceil(timeLeft));
             newScore = (score || 0) + pointsPerPair;
           } else {
-            // No match - schedule hide
-            setTimeout(() => {
-              setState((prevState) => ({
-                ...prevState,
-                gridData: hidePieces(
-                  prevState.gridData,
-                  revealedPieces[0],
-                  revealedPieces[1]
-                ),
-              }));
-            }, pieceRevealedDurationMilisecs);
+            // No match - mark pending hide so caller (UI) can schedule the timeout.
+            const firstPos = revealedPieces[0]?.position;
+            const secondPos = revealedPieces[1]?.position;
+
+            return {
+              cursor: newCursor,
+              gridData: newGridData,
+              rows,
+              cols,
+              matchedPieces: newMatchedPieces,
+              score: newScore,
+              timeLeft,
+              isHiding: true,
+              pendingHide: { firstPos, secondPos },
+            };
           }
         }
       } catch (error) {
