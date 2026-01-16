@@ -48,16 +48,30 @@ export default function Register() {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
-      // Temporary: Simulate API call
-      console.log("Register Data:", data);
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: data.email,
+          username: data.username,
+          password: data.password,
+          display_name: data.display_name,
+        }),
+      });
 
-      // TODO: Connect to backend
+      const result = await response.json();
 
-      toast.success("Account created successfully (UI Demo)");
+      if (!response.ok) {
+        throw new Error(result.error || "Registration failed");
+      }
+
+      toast.success("Account created successfully!");
       navigate("/login");
     } catch (error) {
       console.error(error);
-      toast.error("Registration failed");
+      toast.error(error.message);
     } finally {
       setLoading(false);
     }

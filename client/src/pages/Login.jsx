@@ -36,18 +36,29 @@ export default function Login() {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
-      // Temporary: Simulate API call or just log
-      console.log("Login Data:", data);
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      });
 
-      // TODO: Connect to backend
-      // const res = await axios.post("/api/auth/login", data);
+      const result = await response.json();
 
-      // Simulating success for UI demo
-      toast.success("Logged in successfully (UI Demo)");
+      if (!response.ok) {
+        throw new Error(result.error || "Login failed");
+      }
+
+      // Save token and user info
+      localStorage.setItem("token", result.token);
+      localStorage.setItem("user", JSON.stringify(result.user));
+
+      toast.success("Logged in successfully");
       navigate("/");
     } catch (error) {
       console.error(error);
-      toast.error("Login failed");
+      toast.error(error.message);
     } finally {
       setLoading(false);
     }
