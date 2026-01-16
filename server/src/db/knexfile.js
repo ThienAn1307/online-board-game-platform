@@ -1,16 +1,23 @@
-// Load environment variables
-try {
-  process.loadEnvFile(".env.local");
-} catch (err) {}
+// Load environment variables using dotenv
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
+// Try loading .env from server root
+dotenv.config({ path: resolve(__dirname, '../../.env') });
 
 export const development = {
   client: "pg",
   connection: {
-    connectionString: process.env.SUPABASE_DB_URL,
-    // just in case
-    ssl: {
-      rejectUnauthorized: false,
-    },
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT || 5432,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME || 'postgres',
+    ssl: { rejectUnauthorized: false },
   },
   pool: {
     min: 0,
@@ -18,6 +25,7 @@ export const development = {
   },
   migrations: {
     tableName: "knex_migrations",
+    directory: "./migrations",
   },
   seeds: {
     directory: "./seeds",
@@ -26,19 +34,14 @@ export const development = {
 
 export const staging = {
   client: "pg",
-  connection: {
-    connectionString: process.env.SUPABASE_DB_URL,
-    // just in case
-    ssl: {
-      rejectUnauthorized: false,
-    },
-  },
+  connection: process.env.DB_URL,
   pool: {
     min: 0,
     max: 10,
   },
   migrations: {
     tableName: "knex_migrations",
+    directory: "./migrations",
   },
   seeds: {
     directory: "./seeds",
@@ -47,19 +50,14 @@ export const staging = {
 
 export const production = {
   client: "pg",
-  connection: {
-    connectionString: process.env.SUPABASE_DB_URL,
-    // just in case
-    ssl: {
-      rejectUnauthorized: false,
-    },
-  },
+  connection: process.env.DB_URL,
   pool: {
     min: 0,
     max: 10,
   },
   migrations: {
     tableName: "knex_migrations",
+    directory: "./migrations",
   },
   seeds: {
     directory: "./seeds",

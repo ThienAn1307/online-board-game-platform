@@ -1,0 +1,91 @@
+import ControllerLayout from "@/components/game/ControllerLayout";
+import GameButton from "./GameButton";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  Check,
+  RotateCcw,
+  Lightbulb,
+} from "lucide-react";
+
+const buttons = [
+  { id: "LEFT", label: "Left", icon: ArrowLeft, variant: "secondary" },
+  { id: "RIGHT", label: "Right", icon: ArrowRight, variant: "secondary" },
+  { id: "UP", label: "Up", icon: ArrowUp, variant: "secondary" },
+  { id: "DOWN", label: "Down", icon: ArrowDown, variant: "secondary" },
+  {
+    id: "ENTER",
+    label: "Enter",
+    icon: Check,
+    variant: "default",
+    className:
+      "bg-green-500 hover:bg-green-600 hover:text-white text-white border-none",
+  },
+  {
+    id: "BACK",
+    label: "Back",
+    icon: RotateCcw,
+    variant: "destructive",
+    className:
+      "bg-red-500 hover:bg-red-600 hover:text-white text-white border-none",
+  },
+  {
+    id: "HINT",
+    label: "Hint",
+    icon: Lightbulb,
+    variant: "outline",
+    className:
+      "bg-amber-500 hover:bg-amber-600 hover:text-white text-white border-none",
+  },
+];
+
+export default function MoveEnterControlPanel({ onAction }) {
+  return (
+    <ControllerLayout>
+      <div className="flex flex-col gap-4">
+        <div className="flex gap-4 justify-center">
+          <GameButton
+            config={buttons.find((b) => b.id === "UP")}
+            onClick={() => onAction("UP")}
+          />
+        </div>
+
+        <div className="flex gap-4 justify-center">
+          <GameButton
+            config={buttons.find((b) => b.id === "LEFT")}
+            onClick={() => onAction("LEFT")}
+          />
+          <GameButton
+            config={buttons.find((b) => b.id === "ENTER")}
+            onClick={() => onAction("ENTER")}
+          />
+          <GameButton
+            config={buttons.find((b) => b.id === "RIGHT")}
+            onClick={() => onAction("RIGHT")}
+          />
+        </div>
+
+        <div className="flex gap-4 justify-center">
+          <GameButton
+            config={buttons.find((b) => b.id === "DOWN")}
+            onClick={() => onAction("DOWN")}
+          />
+        </div>
+
+        <div className="flex gap-4 justify-center">
+          <GameButton
+            config={buttons.find((b) => b.id === "BACK")}
+            onClick={() => onAction("BACK")}
+          />
+
+          <GameButton
+            config={buttons.find((b) => b.id === "HINT")}
+            onClick={() => onAction("HINT")}
+          />
+        </div>
+      </div>
+    </ControllerLayout>
+  );
+}
