@@ -156,22 +156,17 @@ export async function resendVerification(req, res, next) {
  */
 export async function login(req, res, next) {
     try {
-        const { username, email, password } = req.body;
+        const { username, password } = req.body;
 
-        // Validation - require at least username or email
-        if ((!username && !email) || !password) {
+        // Validation
+        if (!username || !password) {
             return res.status(400).json({
-                error: "Username hoặc email, và password là bắt buộc"
+                error: "Username và password là bắt buộc"
             });
         }
 
-        // Find user by email or username
-        let user = null;
-        if (email) {
-            user = await User.findByEmail(email);
-        } else if (username) {
-            user = await User.findByUsername(username);
-        }
+        // Find user by username
+        const user = await User.findByUsername(username);
 
         if (!user) {
             return res.status(401).json({ error: "Thông tin đăng nhập không chính xác" });

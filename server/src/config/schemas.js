@@ -140,17 +140,13 @@
  *     LoginRequest:
  *       type: object
  *       required:
+ *         - username
  *         - password
  *       properties:
  *         username:
  *           type: string
- *           description: Username (provide either username or email)
+ *           description: Username
  *           example: johndoe
- *         email:
- *           type: string
- *           format: email
- *           description: Email address (provide either username or email)
- *           example: john@example.com
  *         password:
  *           type: string
  *           minLength: 6
