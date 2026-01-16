@@ -1,5 +1,6 @@
 import { ControlPanel } from "@/components/game/ControlPanel";
 import { MatrixBoard } from "@/components/game/MatrixBoard";
+import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { useState } from "react";
 import {
   gameMenuControllerAction,
@@ -9,13 +10,7 @@ import {
   gameMenuPositions,
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+
 import {
   Dialog,
   DialogContent,
@@ -188,23 +183,16 @@ export default function GameMenu() {
             renderCell={renderCell}
           />
           {/* A card to show the selected game and game hints */}
-          <Card
-            className={cn(
-              "w-[20rem] h-[8rem] mx-auto duration-500 ease-out",
-              activeGame ? "opacity-100" : "opacity-0 pointer-events-none"
-            )}
-          >
-            <CardHeader>
-              <CardTitle className="text-center">
-                {activeGame ? activeGame.toUpperCase() : "Game"}
-              </CardTitle>
-              <CardDescription className="text-center text-base font-normal text-slate-600 dark:text-slate-300 px-4 leading-relaxed">
-                {activeGame && gameHints[activeGame]
-                  ? gameHints[activeGame]
-                  : "No hints available."}
-              </CardDescription>
-            </CardHeader>
-          </Card>
+          {/* A card to show the selected game and game hints */}
+          <GameInfoCard
+            visible={!!activeGame}
+            title={activeGame ? activeGame.toUpperCase() : "Game"}
+            description={
+              activeGame && gameHints[activeGame]
+                ? gameHints[activeGame]
+                : "No hints available."
+            }
+          />
         </div>
 
         {/* The Controller */}
