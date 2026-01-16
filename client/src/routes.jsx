@@ -4,6 +4,7 @@ import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
 import Snake from "./pages/Snake";
+import AdminDashboard from "./pages/AdminDashboard";
 
 export const router = createBrowserRouter([
   {
@@ -29,5 +30,9 @@ export const router = createBrowserRouter([
   {
     path: "snake",
     element: <Snake />,
-  }
+  },
+  {
+    path: "/admin",
+    element: <AdminDashboard />,
+  },
 ]);
