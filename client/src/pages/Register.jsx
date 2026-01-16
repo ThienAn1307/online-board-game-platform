@@ -40,6 +40,7 @@ export default function Register() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(registerSchema),
@@ -64,7 +65,19 @@ export default function Register() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Registration failed");
+        const errorMessage = result.error || "Registration failed";
+
+        if (errorMessage === "Email already registered") {
+          setError("email", { type: "server", message: errorMessage });
+          return;
+        }
+
+        if (errorMessage === "Username already taken") {
+          setError("username", { type: "server", message: errorMessage });
+          return;
+        }
+
+        throw new Error(errorMessage);
       }
 
       toast.success("Account created successfully!");

@@ -28,6 +28,7 @@ export default function Login() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(loginSchema),
@@ -47,7 +48,15 @@ export default function Login() {
       const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(result.error || "Login failed");
+        const errorMessage = result.error || "Login failed";
+
+        if (errorMessage === "Invalid credentials") {
+          setError("email", { type: "server", message: errorMessage });
+          setError("password", { type: "server", message: errorMessage });
+          return;
+        }
+
+        throw new Error(errorMessage);
       }
 
       // Save token and user info
