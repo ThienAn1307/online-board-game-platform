@@ -7,6 +7,9 @@
   "scripts": {
     "dev": "nodemon -e js,env --env-file .env src/server.js",
     "start": "node --env-file .env src/server.js",
+    "start:front": "cd ../client && npm run dev",
+    "start:back": "cd ../server && npm run dev",
+    "start:both": "concurrently \"npm run start:front\" \"npm run start:back\"",
     "migrate": "cd src/db && npx knex migrate:latest --knexfile ./knexfile.js",
     "migrate:rollback": "cd src/db && npx knex migrate:rollback --knexfile ./knexfile.js",
     "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js",
