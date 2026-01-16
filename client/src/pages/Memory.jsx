@@ -1,6 +1,7 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useGameController } from "@/hooks/useGameController";
 import { memoryControllerAction, initMemoryGame } from "@/lib/games/memory";
 import { toast, Toaster } from "sonner";
 import { useSearchParams } from "react-router-dom";
@@ -11,10 +12,13 @@ export default function Memory() {
   const cols = parseInt(searchParams.get("cols") || "4");
 
   const [state, setState] = useState(() => initMemoryGame(rows, cols));
+  const [running, setRunning] = useState(false);
+  const intervalRef = useRef(null);
 
   // Reset game if rows/cols change
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
+    setRunning(false);
   }, [rows, cols]);
 
   const controllerAction = (action) => {
@@ -23,13 +27,68 @@ export default function Memory() {
       setState(newState);
 
       // Check win condition
-      if (newState.revealedPieces === newState.rows * newState.cols) {
-        toast.success("You found all matches! 🎉");
+      if (newState.matchedPieces === newState.rows * newState.cols) {
+        toast.success(`Đã tìm tất cả các cặp! Điểm: ${newState.score || 0}`);
+        setRunning(false);
       }
     } catch (error) {
       toast.error(error.message);
     }
   };
+
+  // Keyboard/gamepad handler using shared hook
+  const { handleAction } = useGameController((action) => {
+    if (action === "BACK") {
+      // Restart the game
+      setState(initMemoryGame(rows, cols));
+      setRunning(false);
+      return;
+    }
+
+    // If not running, only ENTER starts the timer/game
+    if (!running) {
+      if (action === "ENTER") {
+        if (state.timeLeft && state.timeLeft > 0) {
+          setRunning(true);
+        }
+      }
+      return;
+    }
+
+    if ((state.timeLeft || 0) <= 0) return;
+
+    controllerAction(action);
+  });
+
+  // Timer effect
+  useEffect(() => {
+    if (running) {
+      if (intervalRef.current) return;
+      intervalRef.current = setInterval(() => {
+        setState((prev) => {
+          if (!prev || (prev.timeLeft || 0) <= 0) return prev;
+          const next = { ...prev, timeLeft: Math.max(0, (prev.timeLeft || 0) - 1) };
+          if (next.timeLeft === 0) {
+            toast(`Hết giờ! Điểm đạt được: ${next.score || 0}`);
+            setRunning(false);
+          }
+          return next;
+        });
+      }, 1000);
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+    };
+  }, [running]);
 
   const renderCell = (cell) => {
     const { data } = cell;
@@ -80,12 +139,35 @@ export default function Memory() {
         />
 
         {/* The Controller */}
-        <MoveEnterControlPanel onAction={controllerAction} />
+        <MoveEnterControlPanel
+          onAction={(action) => {
+            if (action === "BACK") {
+              setState(initMemoryGame(rows, cols));
+              setRunning(false);
+              return;
+            }
+
+            // If not running, only ENTER starts the timer/game
+            if (!running) {
+              if (action === "ENTER") {
+                if (state.timeLeft && state.timeLeft > 0) {
+                  setRunning(true);
+                }
+              }
+              return;
+            }
+
+            if ((state.timeLeft || 0) <= 0) return;
+
+            controllerAction(action);
+          }}
+        />
       </div>
 
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Matches Found: {state.revealedPieces / 2} /{" "}
-        {(state.rows * state.cols) / 2}
+        Score: {state.score || 0}
+        <div>Time: {state.timeLeft ?? 0}s</div>
+        <div>Matches Found: {(state.matchedPieces || 0) / 2} / {(state.rows * state.cols) / 2}</div>
       </div>
     </div>
   );
