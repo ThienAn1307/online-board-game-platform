@@ -22,32 +22,36 @@ export default function Memory() {
   }, [rows, cols]);
 
   const controllerAction = (action) => {
+    // Use functional setState so memoryControllerAction always receives latest state
     try {
-      const newState = memoryControllerAction(state, action);
-      setState(newState);
+      setState((prev) => {
+        const newState = memoryControllerAction(prev, action);
 
-      // If the game logic returned a pendingHide, schedule hiding here in component scope
-      if (newState && newState.pendingHide) {
-        const { firstPos, secondPos } = newState.pendingHide;
-        setTimeout(() => {
-          setState((prev) => {
-            const grid = { ...prev.gridData };
-            if (firstPos && Object.prototype.hasOwnProperty.call(grid, firstPos)) {
-              grid[firstPos] = { ...grid[firstPos], isRevealed: false };
-            }
-            if (secondPos && Object.prototype.hasOwnProperty.call(grid, secondPos)) {
-              grid[secondPos] = { ...grid[secondPos], isRevealed: false };
-            }
-            return { ...prev, gridData: grid, isHiding: false, pendingHide: null };
-          });
-        }, pieceRevealedDurationMilisecs);
-      }
+        // If the game logic returned a pendingHide, schedule hiding here in component scope
+        if (newState && newState.pendingHide) {
+          const { firstPos, secondPos } = newState.pendingHide;
+          setTimeout(() => {
+            setState((p) => {
+              const grid = { ...p.gridData };
+              if (firstPos && Object.prototype.hasOwnProperty.call(grid, firstPos)) {
+                grid[firstPos] = { ...grid[firstPos], isRevealed: false };
+              }
+              if (secondPos && Object.prototype.hasOwnProperty.call(grid, secondPos)) {
+                grid[secondPos] = { ...grid[secondPos], isRevealed: false };
+              }
+              return { ...p, gridData: grid, isHiding: false, pendingHide: null };
+            });
+          }, pieceRevealedDurationMilisecs);
+        }
 
-      // Check win condition
-      if (newState.matchedPieces === newState.rows * newState.cols) {
-        toast.success(`Đã tìm tất cả các cặp! Điểm: ${newState.score || 0}`);
-        setRunning(false);
-      }
+        // Check win condition
+        if (newState.matchedPieces === newState.rows * newState.cols) {
+          toast.success(`Đã tìm tất cả các cặp! Điểm: ${newState.score || 0}`);
+          setRunning(false);
+        }
+
+        return newState;
+      });
     } catch (error) {
       toast.error(error.message);
     }
