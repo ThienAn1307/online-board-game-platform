@@ -333,6 +333,7 @@ export default function Gomoku() {
             gridData={gameState.gridData}
             renderCell={renderCell}
             showLines={uiState === "PLAYING"}
+            density="high"
           />
 
           {/* Info Card - Only visible in non-PLAYING states */}

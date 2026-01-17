@@ -372,6 +372,7 @@ export default function Snake() {
             renderCell={renderCell}
             cursorPosition={activeCursor}
             showLines={uiState === "PLAYING"}
+            density="high"
           />
 
           {/* Info Card */}

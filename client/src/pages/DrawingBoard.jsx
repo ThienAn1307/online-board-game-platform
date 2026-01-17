@@ -303,6 +303,7 @@ export default function DrawingBoard() {
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}
+            density="high"
           />
           {/* Info Card */}
           <GameInfoCard
