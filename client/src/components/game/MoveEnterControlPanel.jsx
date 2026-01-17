@@ -7,7 +7,7 @@ import {
   ArrowDown,
   Check,
   LogOut,
-  Lightbulb,
+  HelpCircle,
 } from "lucide-react";
 
 const buttons = [
@@ -34,10 +34,10 @@ const buttons = [
   {
     id: "HINT",
     label: "Hint",
-    icon: Lightbulb,
+    icon: HelpCircle,
     variant: "outline",
     className:
-      "bg-warning hover:bg-warning/90 hover:text-warning-foreground text-warning-foreground border-none",
+      "bg-warning hover:bg-warning/90 hover:text-warning-foreground dark:bg-warning/90 dark:hover:bg-warning/90 dark:hover:text-warning-foreground text-warning-foreground border-none",
   },
 ];
 
