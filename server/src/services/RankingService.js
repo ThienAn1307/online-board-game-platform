@@ -220,43 +220,6 @@ class RankingService {
         };
     }
 
-    /**
-     * Get personal ranking history
-     */
-    static async getPersonalRankingHistory(userId, period = '30d') {
-        // For now, return current ranking with placeholder history
-        // In a real implementation, you'd have a ranking_history table
-        const current = await this.getGlobalRanking(userId);
-
-        // Calculate date range
-        const days = parseInt(period) || 30;
-        const startDate = new Date();
-        startDate.setDate(startDate.getDate() - days);
-
-        // Get game count history as a proxy for progress
-        const history = await knex('scores')
-            .where('user_id', userId)
-            .where('created_at', '>=', startDate)
-            .select(
-                knex.raw("DATE(created_at) as date"),
-                knex.raw("COUNT(*) as games_played"),
-                knex.raw("AVG(score)::int as avg_score")
-            )
-            .groupByRaw("DATE(created_at)")
-            .orderBy('date', 'asc');
-
-        return {
-            user_id: userId,
-            current_rank: current.global_rank,
-            current_elo: current.elo_rating,
-            period: period,
-            history: history.map(h => ({
-                date: h.date,
-                games_played: parseInt(h.games_played),
-                avg_score: h.avg_score
-            }))
-        };
-    }
 
     /**
      * Get personal best records for a user
