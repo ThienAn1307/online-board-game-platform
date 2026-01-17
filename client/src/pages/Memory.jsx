@@ -274,7 +274,6 @@ export default function Memory() {
             timeLeft: Math.max(0, (prev.timeLeft || 0) - 1),
           };
           if (next.timeLeft === 0) {
-            toast(`Time's up! Score: ${next.score || 0}`);
             setRunning(false);
           }
           return next;
@@ -462,10 +461,15 @@ export default function Memory() {
         </div>
 
         {/* The Controller */}
-        {state.revealedPieces === state.rows * state.cols ? (
+        {state.revealedPieces === state.rows * state.cols ||
+        state.timeLeft === 0 ? (
           <GameOverCard
-            title="Victory!"
-            description="You found all matches! 🎉"
+            title={state.timeLeft === 0 ? "Time's Up!" : "Victory!"}
+            description={
+              state.timeLeft === 0
+                ? `Score: ${state.score || 0}`
+                : "You found all matches! 🎉"
+            }
             onRestart={handleRestart}
             onExit={handleExit}
           />
