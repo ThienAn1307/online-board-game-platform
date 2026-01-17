@@ -2,7 +2,11 @@ import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
 import { useGameController } from "@/hooks/useGameController";
-import { memoryControllerAction, initMemoryGame, pieceRevealedDurationMilisecs } from "@/lib/games/memory";
+import {
+  memoryControllerAction,
+  initMemoryGame,
+  pieceRevealedDurationMilisecs,
+} from "@/lib/games/memory";
 import { toast, Toaster } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -14,12 +18,31 @@ import {
 import { gameControls } from "@/lib/games/game-menu";
 import { GameOverDialog } from "@/components/game/GameOverDialog";
 import { useNavigate } from "react-router-dom";
+import { GameInfoCard } from "@/components/game/GameInfoCard";
+import {
+  MatrixMenuCell,
+  MENU_OPTIONS,
+  getMenuPosition,
+} from "@/components/game/matrix/MatrixMenuCell";
+import {
+  MatrixSlotCell,
+  getSlotPosition,
+} from "@/components/game/matrix/MatrixSlotCell";
+import { saveGame, loadGame } from "@/lib/gameService";
 
 export default function Memory() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const rows = parseInt(searchParams.get("rows") || "3");
   const cols = parseInt(searchParams.get("cols") || "4");
+
+  /* -------------------------------------------------------------------------- */
+  /*                                    STATE                                   */
+  /* -------------------------------------------------------------------------- */
+  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  const [menuCursor, setMenuCursor] = useState(0);
+  const [slotCursor, setSlotCursor] = useState(0);
+  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
 
   const [state, setState] = useState(() => initMemoryGame(rows, cols));
   const [running, setRunning] = useState(false);
@@ -29,17 +52,98 @@ export default function Memory() {
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
     setRunning(false);
+    setUiState("PLAYING");
   }, [rows, cols]);
+
+  /* -------------------------------------------------------------------------- */
+  /*                                  HANDLERS                                  */
+  /* -------------------------------------------------------------------------- */
 
   const handleRestart = () => {
     setState(initMemoryGame(rows, cols));
+    setRunning(false);
+    setUiState("PLAYING");
   };
 
   const handleExit = () => {
     navigate("/game");
   };
 
-  const controllerAction = (action) => {
+  const fetchSaves = async () => {
+    try {
+      // Use unique key based on board size
+      const gameKey = `memory${rows}x${cols}`;
+      const data = await loadGame(gameKey);
+      if (data && data.state_data && data.state_data.slots) {
+        setServerSaveData(data.state_data);
+      } else {
+        setServerSaveData({ slots: {} });
+      }
+    } catch (err) {
+      console.error("Failed to fetch saves", err);
+      setServerSaveData({ slots: {} });
+    }
+  };
+
+  const handleSaveToSlot = async (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Saving coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleLoadFromSlot = (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Loading coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleMenuAction = async (action) => {
+    if (action === "LEFT") {
+      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+    } else if (action === "RIGHT") {
+      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+    } else if (action === "ENTER") {
+      const selected = MENU_OPTIONS[menuCursor];
+      if (selected.action === "RESUME") setUiState("PLAYING");
+      else if (selected.action === "EXIT") handleExit();
+      else if (selected.action === "SAVE") {
+        await fetchSaves();
+        setUiState("SAVE_SELECT");
+        setSlotCursor(0);
+      } else if (selected.action === "LOAD") {
+        await fetchSaves();
+        setUiState("LOAD_SELECT");
+        setSlotCursor(0);
+      }
+    } else if (action === "BACK") {
+      setUiState("PLAYING");
+    }
+  };
+
+  const handleSlotAction = (action) => {
+    if (action === "BACK") {
+      setUiState("MENU");
+      return;
+    }
+
+    if (action === "UP") {
+      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
+    } else if (action === "DOWN") {
+      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
+    } else if (action === "LEFT") {
+      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
+    } else if (action === "RIGHT") {
+      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
+    } else if (action === "ENTER") {
+      if (uiState === "SAVE_SELECT") {
+        handleSaveToSlot(slotCursor);
+      } else if (uiState === "LOAD_SELECT") {
+        handleLoadFromSlot(slotCursor);
+      }
+    }
+  };
+
+  const gameControllerAction = (action) => {
     // Use functional setState so memoryControllerAction always receives latest state
     try {
       setState((prev) => {
@@ -51,20 +155,31 @@ export default function Memory() {
           setTimeout(() => {
             setState((p) => {
               const grid = { ...p.gridData };
-              if (firstPos && Object.prototype.hasOwnProperty.call(grid, firstPos)) {
+              if (
+                firstPos &&
+                Object.prototype.hasOwnProperty.call(grid, firstPos)
+              ) {
                 grid[firstPos] = { ...grid[firstPos], isRevealed: false };
               }
-              if (secondPos && Object.prototype.hasOwnProperty.call(grid, secondPos)) {
+              if (
+                secondPos &&
+                Object.prototype.hasOwnProperty.call(grid, secondPos)
+              ) {
                 grid[secondPos] = { ...grid[secondPos], isRevealed: false };
               }
-              return { ...p, gridData: grid, isHiding: false, pendingHide: null };
+              return {
+                ...p,
+                gridData: grid,
+                isHiding: false,
+                pendingHide: null,
+              };
             });
           }, pieceRevealedDurationMilisecs);
         }
 
         // Check win condition
         if (newState.matchedPieces === newState.rows * newState.cols) {
-          toast.success(`Đã tìm tất cả các cặp! Điểm: ${newState.score || 0}`);
+          toast.success(`Whoo! All pairs found! Score: ${newState.score || 0}`);
           setRunning(false);
         }
 
@@ -77,12 +192,28 @@ export default function Memory() {
 
   // Keyboard/gamepad handler using shared hook
   const { handleAction } = useGameController((action) => {
-    if (action === "BACK") {
-      // Restart the game
-      setState(initMemoryGame(rows, cols));
-      setRunning(false);
+    // 1. Menu Routing
+    if (uiState === "MENU") {
+      handleMenuAction(action);
       return;
     }
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      handleSlotAction(action);
+      return;
+    }
+
+    // 2. Play Mode - Global Back
+    if (action === "BACK") {
+      if (uiState === "PLAYING") {
+        setUiState("MENU");
+        setRunning(false); // Pause timer when entering menu
+        setMenuCursor(0);
+        return;
+      }
+    }
+
+    // 3. Play Mode - Game Logic
+    if (uiState !== "PLAYING") return;
 
     // If not running, only ENTER starts the timer/game
     if (!running) {
@@ -96,25 +227,29 @@ export default function Memory() {
 
     if ((state.timeLeft || 0) <= 0) return;
 
-    controllerAction(action);
+    gameControllerAction(action);
   });
 
   // Timer effect
   useEffect(() => {
-    if (running) {
+    if (running && uiState === "PLAYING") {
       if (intervalRef.current) return;
       intervalRef.current = setInterval(() => {
         setState((prev) => {
           if (!prev || (prev.timeLeft || 0) <= 0) return prev;
-          const next = { ...prev, timeLeft: Math.max(0, (prev.timeLeft || 0) - 1) };
+          const next = {
+            ...prev,
+            timeLeft: Math.max(0, (prev.timeLeft || 0) - 1),
+          };
           if (next.timeLeft === 0) {
-            toast(`Hết giờ! Điểm đạt được: ${next.score || 0}`);
+            toast(`Time's up! Score: ${next.score || 0}`);
             setRunning(false);
           }
           return next;
         });
       }, 1000);
     } else {
+      // Pause timer if not running or not in playing state
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -127,44 +262,92 @@ export default function Memory() {
         intervalRef.current = null;
       }
     };
-  }, [running]);
+  }, [running, uiState]);
 
-  const renderCell = (cell) => {
-    const { data } = cell;
-    if (!data) return null;
+  /* -------------------------------------------------------------------------- */
+  /*                                  RENDERING                                 */
+  /* -------------------------------------------------------------------------- */
 
-    return (
-      <div className="relative w-full h-full flex items-center justify-center text-xl perspective-1000">
-        {/* Emoji Face (Front) */}
-        <span
-          className={`absolute inset-0 flex items-center justify-center select-none transition-all duration-500 backface-hidden ${
-            data.isRevealed
-              ? "opacity-100 rotate-0 scale-100"
-              : "opacity-0 rotate-180 scale-50"
-          }`}
-        >
-          {data.piece}
-        </span>
+  const renderCell = ({ data, row, col }) => {
+    // 1. Render Menu Items
+    if (uiState === "MENU") {
+      const menuCell = { data: null, row, col };
+      const menuNode = MatrixMenuCell({
+        cell: menuCell,
+        rows,
+        cols,
+        menuCursor,
+      });
+      if (menuNode) return menuNode;
+    }
 
-        {/* Card Back (Back) */}
-        <div
-          className={`absolute inset-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-500 backface-hidden ${
-            data.isRevealed
-              ? "opacity-0 -rotate-180 scale-50"
-              : "opacity-100 rotate-0 scale-100"
-          }`}
-        />
-      </div>
-    );
+    // 2. Render Slot Items
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      const slotCell = { data: null, row, col };
+      const slotNode = MatrixSlotCell({
+        cell: slotCell,
+        slotCursor,
+        serverSaveData,
+      });
+      if (slotNode) return slotNode;
+      return null;
+    }
+
+    // 3. Render Game Items
+    if (uiState === "PLAYING") {
+      if (!data) return null;
+      return (
+        <div className="relative w-full h-full flex items-center justify-center text-xl perspective-1000">
+          {/* Emoji Face (Front) */}
+          <span
+            className={`absolute inset-0 flex items-center justify-center select-none transition-all duration-500 backface-hidden ${
+              data.isRevealed
+                ? "opacity-100 rotate-0 scale-100"
+                : "opacity-0 rotate-180 scale-50"
+            }`}
+          >
+            {data.piece}
+          </span>
+
+          {/* Card Back (Back) */}
+          <div
+            className={`absolute inset-0 rounded-full bg-slate-300 dark:bg-slate-700 transition-all duration-500 backface-hidden ${
+              data.isRevealed
+                ? "opacity-0 -rotate-180 scale-50"
+                : "opacity-100 rotate-0 scale-100"
+            }`}
+          />
+        </div>
+      );
+    }
+
+    return null;
   };
+
+  // Calculate active cursor
+  const activeCursor =
+    uiState === "MENU"
+      ? getMenuPosition(menuCursor, rows, cols)
+      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
+      ? getSlotPosition(slotCursor)
+      : state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
       <Toaster position="top-center" />
 
-      <div className="flex flex-col justify-center items-center">
-        <h1 className="text-3xl font-bold mb-4">Memory Game</h1>
+      <div className="flex flex-col justify-center items-center gap-2">
+        <h1 className="text-3xl font-bold">Memory Game</h1>
         <div className="text-sm text-slate-500">Find all matching pairs!</div>
+        {uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+            {uiState === "MENU"
+              ? "MENU MODE"
+              : uiState === "SAVE_SELECT"
+              ? "SELECT SLOT TO SAVE"
+              : "SELECT SLOT TO LOAD"}
+          </div>
+        )}
       </div>
 
       <GameOverDialog
@@ -178,7 +361,7 @@ export default function Memory() {
       <Dialog
         open={state.showControls}
         onOpenChange={(open) => {
-          if (!open) controllerAction("HINT");
+          if (!open) gameControllerAction("HINT");
         }}
       >
         <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
@@ -206,23 +389,79 @@ export default function Memory() {
       </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center grow">
-        {/* The Board */}
-        <MatrixBoard
-          rows={state.rows}
-          cols={state.cols}
-          cursorPosition={state.cursor}
-          gridData={state.gridData}
-          renderCell={renderCell}
-        />
+        <div className="flex flex-col gap-8">
+          {/* The Board */}
+          <MatrixBoard
+            rows={state.rows}
+            cols={state.cols}
+            cursorPosition={activeCursor}
+            gridData={state.gridData}
+            renderCell={renderCell}
+          />
+
+          {/* Info Card - Only visible in non-PLAYING states */}
+          <GameInfoCard
+            visible={uiState !== "PLAYING"}
+            title={
+              uiState === "MENU"
+                ? MENU_OPTIONS[menuCursor]?.label
+                : uiState === "SAVE_SELECT"
+                ? `Save to Slot ${slotCursor + 1}`
+                : uiState === "LOAD_SELECT"
+                ? `Load from Slot ${slotCursor + 1}`
+                : "Game Menu"
+            }
+            description={
+              uiState === "MENU" ? (
+                "Select an option using basic controls."
+              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[slotCursor] ? (
+                  <>
+                    <div className="font-semibold">
+                      {new Date(
+                        serverSaveData.slots[slotCursor].timestamp
+                      ).toLocaleTimeString()}
+                    </div>
+                    <div className="text-sm mt-1">
+                      {serverSaveData.slots[slotCursor].preview}
+                    </div>
+                  </>
+                ) : (
+                  "Empty Slot"
+                )
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
 
         {/* The Controller */}
         <MoveEnterControlPanel
           onAction={(action) => {
+            if (uiState === "MENU") {
+              handleMenuAction(action);
+              return;
+            }
+            if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+              handleSlotAction(action);
+              return;
+            }
+
             if (action === "BACK") {
+              if (uiState === "PLAYING") {
+                setUiState("MENU");
+                setRunning(false);
+                setMenuCursor(0);
+                return;
+              }
               setState(initMemoryGame(rows, cols));
               setRunning(false);
               return;
             }
+
+            // Game Logic
+            if (uiState !== "PLAYING") return;
 
             // If not running, only ENTER starts the timer/game
             if (!running) {
@@ -236,7 +475,7 @@ export default function Memory() {
 
             if ((state.timeLeft || 0) <= 0) return;
 
-            controllerAction(action);
+            gameControllerAction(action);
           }}
         />
       </div>
@@ -244,7 +483,10 @@ export default function Memory() {
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
         Score: {state.score || 0}
         <div>Time: {state.timeLeft ?? 0}s</div>
-        <div>Matches Found: {(state.matchedPieces || 0) / 2} / {(state.rows * state.cols) / 2}</div>
+        <div>
+          Matches Found: {(state.matchedPieces || 0) / 2} /{" "}
+          {(state.rows * state.cols) / 2}
+        </div>
       </div>
     </div>
   );
