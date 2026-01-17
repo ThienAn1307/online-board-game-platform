@@ -263,11 +263,11 @@ export default function Gomoku() {
       : gameState.cursor;
 
   return (
-    <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+    <div className="h-full w-full flex flex-col items-center px-8 py-2 space-y-4">
       <Toaster position="top-center" />
 
       <div className="flex flex-col justify-center items-center">
-        <h1 className="text-3xl font-bold mb-4">Gomoku</h1>
+        <h1 className="text-3xl font-bold mb-2">Gomoku</h1>
         <div className="text-sm text-slate-500">
           Make {gameState.winCondition} in a row to win!
         </div>

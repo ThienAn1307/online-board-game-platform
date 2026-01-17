@@ -296,7 +296,7 @@ export default function Snake() {
       : { row: -1, col: -1 };
 
   return (
-    <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+    <div className="h-full w-full flex flex-col items-center px-8 py-2 space-y-4">
       <Toaster position="top-center" />
 
       <div className="flex flex-col justify-center items-center gap-2">
