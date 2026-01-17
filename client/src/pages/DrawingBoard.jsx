@@ -1,6 +1,7 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useRef, useEffect } from "react";
+import { useGameController } from "@/hooks/useGameController";
 import { drawingControllerAction } from "@/lib/games/drawing";
 import {
   Dialog,
@@ -190,6 +191,8 @@ export default function DrawingBoard() {
     const newState = drawingControllerAction(state, action);
     setState(newState);
   };
+
+  useGameController(controllerAction);
 
   const renderCell = ({ data, row, col }) => {
     if (uiState === "MENU" || uiState === "START_SCREEN") {
