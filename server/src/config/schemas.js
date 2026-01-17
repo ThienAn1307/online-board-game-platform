@@ -150,7 +150,7 @@
  *         password:
  *           type: string
  *           minLength: 6
- *           example: password123
+ *           example: password123!
  * 
  *     AuthResponse:
  *       type: object
