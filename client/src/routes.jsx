@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, redirect } from "react-router-dom";
 import Layout from "./components/Layout";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
@@ -29,32 +29,52 @@ export const routes = {
 
 export const router = createBrowserRouter([
   {
-    path: routes.game,
-    element: <Layout />,
+    path: routes.root,
+    id: "root",
+    loader: () => {
+      if (!localStorage.getItem("token")) {
+        return redirect(routes.login);
+      }
+      return null;
+    },
     children: [
       {
         index: true,
-        element: <GameMenu />,
+        loader: () => redirect(routes.game),
       },
       {
-        path: routes.gomoku,
-        element: <Gomoku />,
+        path: routes.game,
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <GameMenu />,
+          },
+          {
+            path: routes.gomoku,
+            element: <Gomoku />,
+          },
+          {
+            path: routes.drawing,
+            element: <DrawingBoard />,
+          },
+          {
+            path: routes.match3,
+            element: <Match3 />,
+          },
+          {
+            path: routes.memory,
+            element: <Memory />,
+          },
+          {
+            path: routes.snake,
+            element: <Snake />,
+          },
+        ],
       },
       {
-        path: routes.drawing,
-        element: <DrawingBoard />,
-      },
-      {
-        path: routes.match3,
-        element: <Match3 />,
-      },
-      {
-        path: routes.memory,
-        element: <Memory />,
-      },
-      {
-        path: routes.snake,
-        element: <Snake />,
+        path: routes.admin,
+        element: <AdminDashboard />,
       },
     ],
   },
@@ -65,9 +85,5 @@ export const router = createBrowserRouter([
   {
     path: routes.register,
     element: <Register />,
-  },
-  {
-    path: routes.admin,
-    element: <AdminDashboard />,
   },
 ]);
