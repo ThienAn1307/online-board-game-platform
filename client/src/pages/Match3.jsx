@@ -319,7 +319,7 @@ export default function Match3() {
       : state.cursor;
 
   return (
-    <div className="h-full w-full flex flex-col items-center px-8 py-2 space-y-4">
+    <div className="h-full w-full flex flex-col items-center space-y-4">
       <div className="flex flex-col justify-center items-center">
         <h1 className="text-3xl font-bold mb-2">Match 3 Game</h1>
         <div className="text-sm text-slate-500">

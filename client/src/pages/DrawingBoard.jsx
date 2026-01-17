@@ -242,7 +242,7 @@ export default function DrawingBoard() {
       : state.cursor;
 
   return (
-    <div className="h-full w-full flex flex-col items-center px-8 py-2 space-y-4">
+    <div className="h-full w-full flex flex-col items-center space-y-4">
       <Toaster position="top-center" />
       <div className="flex flex-col justify-center items-center gap-2">
         <h1 className="text-3xl font-bold">Drawing Board</h1>
