@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { Gamepad2, Moon, LogOut } from "lucide-react";
+import { Gamepad2, Moon, Sun, LogOut } from "lucide-react";
 import { routes } from "@/paths";
+import { useTheme } from "@/components/theme-provider";
 import HeaderNav from "./HeaderNav";
 import { Button } from "./ui/button";
 import {
@@ -22,6 +23,8 @@ const navLinks = [
 const Header = () => {
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
+  const { theme, setTheme } = useTheme();
+
   return (
     <header className="container mx-auto mt-4 px-4">
       <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
@@ -37,8 +40,17 @@ const Header = () => {
         <HeaderNav links={navLinks} />
 
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" className="rounded-full">
-            <Moon className="h-5 w-5" />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? (
+              <Sun className="h-5 w-5" />
+            ) : (
+              <Moon className="h-5 w-5" />
+            )}
           </Button>
 
           <DropdownMenu>
