@@ -1,5 +1,7 @@
 import GameState from "../models/GameState.js";
 import SystemSetting from "../models/SystemSetting.js";
+import GameReview from "../models/GameReview.js";
+import db from "../db/connection.js";
 
 /**
  * Save game state
@@ -81,6 +83,65 @@ export async function getGameTypes(req, res, next) {
         res.json({
             game_types: gameTypes,
             default_board_size: settings.default_board_size || { width: 10, height: 10 },
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Get game details by ID with rating and reviews
+ */
+export async function getGameById(req, res, next) {
+    try {
+        const { id } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        // Get game info
+        const game = await db("games")
+            .where({ id })
+            .first();
+
+        if (!game) {
+            return res.status(404).json({ error: "Game not found" });
+        }
+
+        // Get rating summary
+        const ratingSummary = await GameReview.getGameRatingSummary(id);
+
+        // Get reviews with pagination
+        const reviews = await GameReview.getGameReviews(id, {
+            limit,
+            offset,
+            sortBy: req.query.sortBy || 'newest'
+        });
+
+        const totalReviews = await GameReview.getGameReviewsCount(id);
+
+        res.json({
+            game: {
+                id: game.id,
+                name: game.name,
+                type: game.type,
+                category: game.category,
+                description: game.description,
+                icon_url: game.icon_url,
+                is_active: game.is_active,
+                created_at: game.created_at,
+                updated_at: game.updated_at,
+            },
+            rating: ratingSummary,
+            reviews: {
+                data: reviews,
+                pagination: {
+                    page,
+                    limit,
+                    total: totalReviews,
+                    total_pages: Math.ceil(totalReviews / limit),
+                },
+            },
         });
     } catch (error) {
         next(error);
