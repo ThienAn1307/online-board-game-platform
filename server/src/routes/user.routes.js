@@ -189,15 +189,8 @@ router.get("/:id/stats", userController.getUserStats);
  *                 type: string
  *                 maxLength: 100
  *                 example: John Smith
- *               email:
- *                 type: string
- *                 format: email
- *                 example: john.smith@example.com
- *               password:
- *                 type: string
- *                 minLength: 6
- *                 description: New password (optional)
- *                 example: newpassword123
+
+
  *     responses:
  *       200:
  *         description: User updated successfully
@@ -357,5 +350,217 @@ router.put("/:id/status", requireAdmin, userController.toggleUserStatus);
  *               $ref: '#/components/schemas/Error'
  */
 router.delete("/:id", requireAdmin, userController.deleteUser);
+
+/**
+ * @openapi
+ * /users/{id}/change-password:
+ *   post:
+ *     summary: Change user password
+ *     description: Change password for the authenticated user. Requires old password verification.
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID (must be authenticated user's ID)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - old_password
+ *               - new_password
+ *               - confirm_password
+ *             properties:
+ *               old_password:
+ *                 type: string
+ *                 example: oldpass123!
+ *               new_password:
+ *                 type: string
+ *                 minLength: 6
+ *                 example: newpass456!
+ *                 description: Must be at least 6 characters with special character
+ *               confirm_password:
+ *                 type: string
+ *                 example: newpass456!
+ *     responses:
+ *       200:
+ *         description: Password changed successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Password changed successfully
+ *       400:
+ *         description: Invalid input or passwords don't match
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Current password is incorrect
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - Can only change own password
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post("/:id/change-password", userController.changePassword);
+
+/**
+ * @openapi
+ * /users/{id}/request-email-change:
+ *   post:
+ *     summary: Request email change
+ *     description: Request to change user email. Sends OTP to new email address.
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID (must be authenticated user's ID)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - new_email
+ *               - password
+ *             properties:
+ *               new_email:
+ *                 type: string
+ *                 format: email
+ *                 example: newemail@example.com
+ *                 description: New email address to change to
+ *               password:
+ *                 type: string
+ *                 example: currentpassword123!
+ *                 description: Current password for identity verification
+ *     responses:
+ *       200:
+ *         description: OTP sent successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: OTP sent to new email address. Please check your email.
+ *                 expires_in_minutes:
+ *                   type: integer
+ *                   example: 15
+ *       400:
+ *         description: Invalid input or email already in use
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Incorrect password
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - Can only change own email
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: User not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post("/:id/request-email-change", userController.requestEmailChange);
+
+/**
+ * @openapi
+ * /users/{id}/verify-email-change:
+ *   post:
+ *     summary: Verify email change with OTP
+ *     description: Verify OTP code and complete email change process.
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID (must be authenticated user's ID)
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - otp_code
+ *             properties:
+ *               otp_code:
+ *                 type: string
+ *                 example: "123456"
+ *                 description: 6-digit OTP code sent to new email
+ *     responses:
+ *       200:
+ *         description: Email updated successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Email updated successfully
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Invalid or expired OTP
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - OTP does not belong to user
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.post("/:id/verify-email-change", userController.verifyEmailChange);
 
 export default router;
