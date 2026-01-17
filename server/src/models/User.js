@@ -118,8 +118,10 @@ class User extends BaseRepository {
     /**
      * Get user's favorite games
      */
-    async getFavoriteGames(userId) {
-        const favorites = await this.db('user_favorite_games')
+    async getFavoriteGames(userId, options = {}) {
+        const { limit, offset } = options;
+
+        let query = this.db('user_favorite_games')
             .join('games', 'user_favorite_games.game_id', 'games.id')
             .where('user_favorite_games.user_id', userId)
             .select(
@@ -132,7 +134,26 @@ class User extends BaseRepository {
             )
             .orderBy('user_favorite_games.added_at', 'desc');
 
-        return favorites;
+        if (limit) {
+            query = query.limit(limit);
+        }
+        if (offset) {
+            query = query.offset(offset);
+        }
+
+        return await query;
+    }
+
+    /**
+     * Get count of user's favorite games
+     */
+    async getFavoriteGamesCount(userId) {
+        const result = await this.db('user_favorite_games')
+            .where('user_id', userId)
+            .count('* as count')
+            .first();
+
+        return parseInt(result.count);
     }
 
     /**
@@ -175,13 +196,34 @@ class User extends BaseRepository {
     /**
      * Get user's current games (from view)
      */
-    async getCurrentGames(userId) {
-        const current = await this.db('user_current_games')
+    async getCurrentGames(userId, options = {}) {
+        const { limit, offset } = options;
+
+        let query = this.db('user_current_games')
             .where('user_id', userId)
             .select('*')
             .orderBy('last_played', 'desc');
 
-        return current;
+        if (limit) {
+            query = query.limit(limit);
+        }
+        if (offset) {
+            query = query.offset(offset);
+        }
+
+        return await query;
+    }
+
+    /**
+     * Get count of user's current games
+     */
+    async getCurrentGamesCount(userId) {
+        const result = await this.db('user_current_games')
+            .where('user_id', userId)
+            .count('* as count')
+            .first();
+
+        return parseInt(result.count);
     }
 
     /**

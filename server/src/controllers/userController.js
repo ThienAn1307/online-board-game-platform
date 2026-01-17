@@ -382,8 +382,22 @@ export async function verifyEmailChange(req, res, next) {
 export async function getFavoriteGames(req, res, next) {
     try {
         const { id } = req.params;
-        const favorites = await User.getFavoriteGames(id);
-        res.json({ favorites });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        const favorites = await User.getFavoriteGames(id, { limit, offset });
+        const totalCount = await User.getFavoriteGamesCount(id);
+
+        res.json({
+            favorites,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }
@@ -442,8 +456,22 @@ export async function removeFavoriteGame(req, res, next) {
 export async function getCurrentGames(req, res, next) {
     try {
         const { id } = req.params;
-        const games = await User.getCurrentGames(id);
-        res.json({ games });
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 10;
+        const offset = (page - 1) * limit;
+
+        const games = await User.getCurrentGames(id, { limit, offset });
+        const totalCount = await User.getCurrentGamesCount(id);
+
+        res.json({
+            games,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }
