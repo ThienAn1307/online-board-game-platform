@@ -25,7 +25,7 @@ const router = express.Router();
  *                 gameTypes:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/GameType'
+ *                     $ref: '#/components/schemas/Game'
  *       500:
  *         description: Server error
  *         content:

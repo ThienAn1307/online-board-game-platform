@@ -737,7 +737,7 @@ router.get("/:id/games-playing", userController.getCurrentGames);
  *                 achievements:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/AchievementDisplay'
+ *                     $ref: '#/components/schemas/Achievement'
  */
 router.get("/:id/achievements", achievementController.getUserAchievements);
 
