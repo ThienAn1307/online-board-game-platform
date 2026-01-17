@@ -27,16 +27,30 @@ export const routes = {
   admin: "/admin",
 };
 
+const requireAuth = () => {
+  if (!localStorage.getItem("token")) {
+    return redirect(routes.login);
+  }
+  return null;
+};
+
+const requireAdmin = () => {
+  const auth = requireAuth();
+  if (auth) return auth;
+
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  if (!user.is_admin) {
+    // Redirect non-admins to game menu
+    return redirect(routes.game);
+  }
+  return null;
+};
+
 export const router = createBrowserRouter([
   {
     path: routes.root,
     id: "root",
-    loader: () => {
-      if (!localStorage.getItem("token")) {
-        return redirect(routes.login);
-      }
-      return null;
-    },
+    loader: requireAuth,
     children: [
       {
         index: true,
@@ -75,6 +89,7 @@ export const router = createBrowserRouter([
       {
         path: routes.admin,
         element: <AdminDashboard />,
+        loader: requireAdmin,
       },
     ],
   },
