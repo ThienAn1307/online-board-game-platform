@@ -9,14 +9,46 @@ class Score extends BaseRepository {
      * Submit a new score
      */
     async submitScore(userId, gameType, scoreData) {
-        return await this.create({
+        const payload = {
             user_id: userId,
             game_type: gameType,
             score: scoreData.score,
             time_elapsed: scoreData.time_elapsed || 0,
             moves_count: scoreData.moves_count || 0,
-            difficulty: scoreData.difficulty || "medium",
-        });
+        };
+
+        try {
+            const hasDifficulty = await this.db.schema.hasColumn(this.tableName, "difficulty");
+            if (hasDifficulty) {
+                payload.difficulty = scoreData.difficulty || "medium";
+            }
+        } catch (e) {
+            console.warn("Could not inspect scores table schema, proceeding without optional fields", e);
+        }
+
+        try {
+            return await this.create(payload);
+        } catch (err) {
+            // If insert failed due to unknown column (e.g., difficulty doesn't exist),
+            // remove optional keys and retry once.
+            const pgErrorCode = err && err.code;
+            const msg = (err && err.message) || "";
+            if (pgErrorCode === '42703' || /column \".*\" of relation \"scores\" does not exist/i.test(msg)) {
+                // Remove optional keys if present
+                const retryPayload = { ...payload };
+                delete retryPayload.difficulty;
+
+                try {
+                    return await this.create(retryPayload);
+                } catch (retryErr) {
+                    console.error("Retry insert without optional fields failed", retryErr);
+                    throw retryErr;
+                }
+            }
+
+            // Other errors: rethrow
+            throw err;
+        }
     }
 
     /**
