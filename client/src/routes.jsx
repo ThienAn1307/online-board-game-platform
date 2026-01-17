@@ -1,6 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
 
-import GamePlayground from "./pages/GamePlayground";
 import Gomoku from "./pages/Gomoku";
 import DrawingBoard from "./pages/DrawingBoard";
 import Memory from "./pages/Memory";
@@ -19,6 +18,7 @@ export const routes = {
   gomoku: "/game/gomoku",
   drawing: "/game/drawing",
   memory: "/game/memory",
+  match3: "/game/match3",
   snake: "/game/snake",
 
   login: "/auth/login",
@@ -43,6 +43,10 @@ export const router = createBrowserRouter([
       {
         path: routes.drawing,
         element: <DrawingBoard />,
+      },
+      {
+        path: routes.match3,
+        element: <Match3 />,
       },
       {
         path: routes.memory,
