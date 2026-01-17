@@ -11,11 +11,19 @@ import { toast, Toaster } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { gameControls } from "@/lib/games/game-menu";
+import {
   MatrixMenuCell,
   MENU_OPTIONS,
   START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
+
 import {
   MatrixSlotCell,
   getSlotPosition,
@@ -34,6 +42,7 @@ export default function Match3() {
 
   const [state, setState] = useState(() => initMatch3Game());
   const [running, setRunning] = useState(false);
+  const [showControls, setShowControls] = useState(false);
 
   const handleExit = () => {
     navigate("/game");
@@ -112,7 +121,9 @@ export default function Match3() {
       if (selected.action === "START") handleRestart();
       else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE") {
+      else if (selected.action === "HELP") {
+        setShowControls(true);
+      } else if (selected.action === "SAVE") {
         await fetchSaves();
         setUiState("SAVE_SELECT");
         setSlotCursor(0);
@@ -179,6 +190,10 @@ export default function Match3() {
   };
 
   const controllerAction = (action) => {
+    if (action === "HINT") {
+      setShowControls((prev) => !prev);
+      return;
+    }
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -249,6 +264,7 @@ export default function Match3() {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
+
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows: state.rows,
@@ -331,6 +347,31 @@ export default function Match3() {
           </div>
         )}
       </div>
+
+      <Dialog open={showControls} onOpenChange={setShowControls}>
+        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
+          <DialogHeader className="items-center space-y-6 pb-4">
+            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
+              Match 3 Controls
+            </DialogTitle>
+            <div className="w-full">
+              <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
+                {gameControls["match3"]?.map((control, index) => (
+                  <li
+                    key={index}
+                    className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
+                      {index + 1}
+                    </span>
+                    <span>{control}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">

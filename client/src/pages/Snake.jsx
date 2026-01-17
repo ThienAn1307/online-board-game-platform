@@ -24,6 +24,7 @@ import {
   START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
+
 import {
   MatrixSlotCell,
   getSlotPosition,
@@ -138,7 +139,9 @@ export default function Snake() {
       if (selected.action === "START") handleRestart();
       else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE") {
+      else if (selected.action === "HELP") {
+        setState((prev) => ({ ...prev, showControls: true }));
+      } else if (selected.action === "SAVE") {
         await fetchSaves();
         setUiState("SAVE_SELECT");
         setSlotCursor(0);
@@ -198,6 +201,11 @@ export default function Snake() {
   };
 
   const controllerAction = (action) => {
+    if (action === "HINT") {
+      setState((prev) => ({ ...prev, showControls: !prev.showControls }));
+      return;
+    }
+
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
     } else if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
@@ -229,6 +237,7 @@ export default function Snake() {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
+
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows,
@@ -276,6 +285,7 @@ export default function Snake() {
 
   // Calculate cursor for MatrixBoard
   // Note: Snake doesn't really use a "cursor" in the traditional sense, but we need one for Menu/Slot.
+
   const options =
     uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
@@ -354,6 +364,7 @@ export default function Snake() {
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
           {/* Board */}
+
           <MatrixBoard
             rows={rows}
             cols={cols}

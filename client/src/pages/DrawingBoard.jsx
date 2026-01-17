@@ -18,6 +18,7 @@ import {
   START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
+
 import {
   MatrixSlotCell,
   getSlotPosition,
@@ -122,7 +123,9 @@ export default function DrawingBoard() {
       if (selected.action === "START") handleRestart();
       else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE") {
+      else if (selected.action === "HELP") {
+        setState((prev) => ({ ...prev, showControls: true }));
+      } else if (selected.action === "SAVE") {
         await fetchSaves();
         setUiState("SAVE_SELECT");
         setSlotCursor(0);
@@ -162,6 +165,11 @@ export default function DrawingBoard() {
   };
 
   const controllerAction = (action) => {
+    if (action === "HINT") {
+      setState((prev) => ({ ...prev, showControls: !prev.showControls }));
+      return;
+    }
+
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -188,6 +196,7 @@ export default function DrawingBoard() {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
+
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows: state.rows,
@@ -287,6 +296,7 @@ export default function DrawingBoard() {
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
           {/* The Board */}
+
           <MatrixBoard
             rows={state.rows}
             cols={state.cols}

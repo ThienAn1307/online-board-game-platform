@@ -25,6 +25,7 @@ import {
   START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
+
 import {
   MatrixSlotCell,
   getSlotPosition,
@@ -34,8 +35,8 @@ import { saveGame, loadGame } from "@/lib/gameService";
 export default function Memory() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const rows = parseInt(searchParams.get("rows") || "3");
-  const cols = parseInt(searchParams.get("cols") || "4");
+  const rows = parseInt(searchParams.get("rows") || "4");
+  const cols = parseInt(searchParams.get("cols") || "8");
 
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
@@ -131,7 +132,10 @@ export default function Memory() {
       if (selected.action === "START") handleRestart();
       else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE") {
+      else if (selected.action === "HELP") {
+        // Toggle help dialog
+        gameControllerAction("HINT");
+      } else if (selected.action === "SAVE") {
         await fetchSaves();
         setUiState("SAVE_SELECT");
         setSlotCursor(0);
@@ -219,6 +223,10 @@ export default function Memory() {
 
   // Keyboard/gamepad handler using shared hook
   const { handleAction } = useGameController((action) => {
+    if (action === "HINT") {
+      gameControllerAction("HINT");
+      return;
+    }
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -293,6 +301,7 @@ export default function Memory() {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
+
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows,
@@ -414,6 +423,7 @@ export default function Memory() {
       <div className="flex flex-col md:flex-row gap-12 items-center grow">
         <div className="flex flex-col gap-8">
           {/* The Board */}
+
           <MatrixBoard
             rows={state.rows}
             cols={state.cols}

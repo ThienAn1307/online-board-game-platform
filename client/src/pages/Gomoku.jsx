@@ -63,7 +63,7 @@ export default function Gomoku() {
       }
     } catch (err) {
       console.error("Failed to fetch saves", err);
-      console.error("Failed to fetch saves", err);
+
       setServerSaveData({ slots: {} });
     }
   };
@@ -136,7 +136,9 @@ export default function Gomoku() {
       if (selected.action === "START") handleRestart();
       else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "SAVE") {
+      else if (selected.action === "HELP") {
+        setGameState((prev) => ({ ...prev, showControls: true }));
+      } else if (selected.action === "SAVE") {
         await fetchSaves();
         setUiState("SAVE_SELECT");
         setSlotCursor(0);
@@ -177,6 +179,11 @@ export default function Gomoku() {
 
   const controllerAction = (action) => {
     try {
+      if (action === "HINT") {
+        setGameState((prev) => ({ ...prev, showControls: !prev.showControls }));
+        return;
+      }
+
       if (uiState === "MENU" || uiState === "START_SCREEN") {
         handleMenuAction(action);
         return;
@@ -245,6 +252,7 @@ export default function Gomoku() {
   };
 
   // Calculate cursor for MatrixBoard
+
   const options =
     uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
@@ -317,6 +325,7 @@ export default function Gomoku() {
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
           {/* The Board */}
+
           <MatrixBoard
             rows={gameState.rows}
             cols={gameState.cols}
