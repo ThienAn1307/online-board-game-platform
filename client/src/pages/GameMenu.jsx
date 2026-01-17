@@ -3,6 +3,15 @@ import { MatrixBoard } from "@/components/game/MatrixBoard";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { useState } from "react";
 import {
+  Gem,
+  Brain,
+  Palette,
+  Grid3x3,
+  LayoutGrid,
+  Hash,
+  Worm,
+} from "lucide-react";
+import {
   gameMenuControllerAction,
   gameMenuInitialState,
   gameHints,
@@ -27,34 +36,36 @@ export default function GameMenu() {
   const [state, setState] = useState(gameMenuInitialState);
   const navigate = useNavigate();
 
+  const GAME_ICONS = {
+    gomoku5: { icon: Grid3x3, color: "text-red-500" },
+    gomoku4: { icon: LayoutGrid, color: "text-red-400" },
+    gomoku3: { icon: Hash, color: "text-red-300" },
+    snake: { icon: Worm, color: "text-green-500" },
+    match3: { icon: Gem, color: "text-amber-500" },
+    memory: { icon: Brain, color: "text-blue-500" },
+    drawing: { icon: Palette, color: "text-pink-500" },
+  };
+
   const renderCell = (cell) => {
-    return cell.data ? (
+    if (!cell.data) return null;
+
+    const gameConfig = GAME_ICONS[cell.data];
+    if (!gameConfig) return null;
+
+    const Icon = gameConfig.icon;
+    const isSelected = state.hoveringGame === cell.data;
+
+    return (
       <div
         className={cn(
-          "w-full h-full rounded-full transition-colors duration-200",
-          cell.data == "gomoku5"
-            ? "bg-red-500 dark:bg-red-900"
-            : cell.data == "gomoku4"
-            ? "bg-red-400 dark:bg-red-800"
-            : cell.data == "gomoku3"
-            ? "bg-red-300 dark:bg-red-700"
-            : cell.data == "snake"
-            ? "bg-green-500 dark:bg-green-900"
-            : cell.data == "match3"
-            ? "bg-yellow-500 dark:bg-yellow-900"
-            : cell.data == "memory"
-            ? "bg-blue-500 dark:bg-blue-900"
-            : cell.data == "drawing"
-            ? "bg-pink-500 dark:bg-pink-900"
-            : "bg-transparent"
+          "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
+          isSelected
+            ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
+            : "scale-75 text-slate-300 dark:text-slate-700 opacity-50"
         )}
-      />
-    ) : (
-      <div
-        className={cn(
-          "w-full h-full rounded-full transition-colors duration-200 bg-transparent"
-        )}
-      />
+      >
+        <Icon className="w-6 h-6 md:w-8 md:h-8" />
+      </div>
     );
   };
 
