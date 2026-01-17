@@ -737,7 +737,7 @@ router.get("/:id/games-playing", userController.getCurrentGames);
  *                 achievements:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/Achievement'
+ *                     $ref: '#/components/schemas/AchievementDisplay'
  */
 router.get("/:id/achievements", achievementController.getUserAchievements);
 
@@ -821,9 +821,9 @@ router.delete("/:id/achievements/:achievementId/hidden", achievementController.u
  *         name: type
  *         schema:
  *           type: string
- *           enum: [global, game, friends]
+ *           enum: [global, game, friends, personal]
  *           default: global
- *         description: Ranking type
+ *         description: Ranking type (global=server-wide, game=specific game, friends=among friends, personal=personal records)
  *       - in: query
  *         name: gameType
  *         schema:
@@ -831,22 +831,103 @@ router.delete("/:id/achievements/:achievementId/hidden", achievementController.u
  *         description: Game type (required for type=game)
  *     responses:
  *       200:
- *         description: Ranking data
+ *         description: Ranking data (structure varies by type)
  *         content:
  *           application/json:
  *             schema:
- *               type: object
- *               properties:
- *                 user_id:
- *                   type: integer
- *                 global_rank:
- *                   type: integer
- *                 tier:
- *                   type: string
- *                 leaderboard_nearby:
- *                   type: array
- *                   items:
- *                     type: object
+ *               oneOf:
+ *                 - type: object
+ *                   description: Global ranking response
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                     global_rank:
+ *                       type: integer
+ *                     elo_rating:
+ *                       type: integer
+ *                     tier:
+ *                       type: string
+ *                       enum: [Master, Diamond, Platinum, Gold, Silver, Bronze]
+ *                     leaderboard_nearby:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                 - type: object
+ *                   description: Game-specific ranking response
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                     game_type:
+ *                       type: string
+ *                     game_rank:
+ *                       type: integer
+ *                     game_rating:
+ *                       type: integer
+ *                     win_rate:
+ *                       type: number
+ *                     tier:
+ *                       type: string
+ *                 - type: object
+ *                   description: Friends ranking response
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                     rank_among_friends:
+ *                       type: integer
+ *                     friend_leaderboard:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                 - type: object
+ *                   description: Personal best records response
+ *                   properties:
+ *                     user_id:
+ *                       type: integer
+ *                     total_games_played:
+ *                       type: integer
+ *                       example: 250
+ *                     overall_win_rate:
+ *                       type: number
+ *                       example: 0.65
+ *                     highest_score_ever:
+ *                       type: integer
+ *                       example: 3500
+ *                     current_win_streak:
+ *                       type: integer
+ *                       example: 5
+ *                     best_by_game:
+ *                       type: array
+ *                       description: Best performance for each game type
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           game_type:
+ *                             type: string
+ *                           game_name:
+ *                             type: string
+ *                           best_score:
+ *                             type: integer
+ *                           fastest_time:
+ *                             type: integer
+ *                           games_played:
+ *                             type: integer
+ *                           avg_score:
+ *                             type: integer
+ *                     top_10_scores:
+ *                       type: array
+ *                       description: Top 10 best scores across all games
+ *                       items:
+ *                         type: object
+ *                         properties:
+ *                           game_type:
+ *                             type: string
+ *                           score:
+ *                             type: integer
+ *                           time_elapsed:
+ *                             type: integer
+ *                           date:
+ *                             type: string
+ *                             format: date-time
  *       400:
  *         description: Invalid parameters
  */
