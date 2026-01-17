@@ -261,3 +261,48 @@ export async function deleteReplyAdmin(req, res, next) {
         next(error);
     }
 }
+
+/**
+ * Delete any review (admin)
+ * DELETE /api/reviews/admin/reviews/:reviewId
+ */
+export async function deleteReviewAdmin(req, res, next) {
+    try {
+        const { reviewId } = req.params;
+
+        await GameReview.deleteReviewAdmin(reviewId);
+
+        res.json({ message: "Review deleted successfully" });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Get all reviews for a specific game (admin)
+ * GET /api/reviews/admin/games/:gameId/reviews
+ */
+export async function getGameReviewsAdmin(req, res, next) {
+    try {
+        const { gameId } = req.params;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const sort = req.query.sort || 'newest';
+        const offset = (page - 1) * limit;
+
+        const reviews = await GameReview.getGameReviews(gameId, { limit, offset, sort });
+        const total = await GameReview.getGameReviewsCount(gameId);
+
+        res.json({
+            reviews,
+            pagination: {
+                page,
+                limit,
+                total,
+                total_pages: Math.ceil(total / limit),
+            },
+        });
+    } catch (error) {
+        next(error);
+    }
+}

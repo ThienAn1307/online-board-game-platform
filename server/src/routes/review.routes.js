@@ -258,7 +258,6 @@ router.delete("/:reviewId/replies/:replyId", authenticate, reviewController.dele
  *     description: Retrieve all game reviews across all games with pagination. Admin access required.
  *     tags:
  *       - Admin
- *       - Review Management
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -366,7 +365,6 @@ router.get("/admin/reviews", authenticate, requireAdmin, reviewController.getAll
  *     description: Delete any user's reply to a review. Admin access required.
  *     tags:
  *       - Admin
- *       - Review Management
  *     security:
  *       - BearerAuth: []
  *     parameters:
@@ -414,5 +412,190 @@ router.get("/admin/reviews", authenticate, requireAdmin, reviewController.getAll
  *               $ref: '#/components/schemas/Error'
  */
 router.delete("/admin/replies/:replyId", authenticate, requireAdmin, reviewController.deleteReplyAdmin);
+
+/**
+ * @openapi
+ * /reviews/admin/reviews/{reviewId}:
+ *   delete:
+ *     summary: Delete any review (Admin only)
+ *     description: Delete any user's game review. Admin access required.
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: reviewId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Review ID
+ *         example: 15
+ *     responses:
+ *       200:
+ *         description: Review deleted successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Review deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - Admin access required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       404:
+ *         description: Review not found
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.delete("/admin/reviews/:reviewId", authenticate, requireAdmin, reviewController.deleteReviewAdmin);
+
+/**
+ * @openapi
+ * /reviews/admin/games/{gameId}/reviews:
+ *   get:
+ *     summary: Get all reviews for a specific game (Admin only)
+ *     description: Retrieve all reviews for a specific game with pagination and sorting. Admin access required.
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: gameId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Game ID
+ *         example: 1
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Reviews per page
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [newest, oldest, highest, lowest]
+ *           default: newest
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: Reviews retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 reviews:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 15
+ *                       game_id:
+ *                         type: integer
+ *                         example: 1
+ *                       user_id:
+ *                         type: integer
+ *                         example: 5
+ *                       user:
+ *                         type: object
+ *                         properties:
+ *                           id:
+ *                             type: integer
+ *                           username:
+ *                             type: string
+ *                           display_name:
+ *                             type: string
+ *                           avatar_url:
+ *                             type: string
+ *                       rating:
+ *                         type: integer
+ *                         example: 4
+ *                       title:
+ *                         type: string
+ *                         example: Great game!
+ *                       comment:
+ *                         type: string
+ *                       playtime_hours:
+ *                         type: number
+ *                         example: 25.5
+ *                       is_recommended:
+ *                         type: boolean
+ *                         example: true
+ *                       reply_count:
+ *                         type: integer
+ *                         example: 3
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                       updated_at:
+ *                         type: string
+ *                         format: date-time
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                       example: 1
+ *                     limit:
+ *                       type: integer
+ *                       example: 20
+ *                     total:
+ *                       type: integer
+ *                       example: 50
+ *                     total_pages:
+ *                       type: integer
+ *                       example: 3
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - Admin access required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get("/admin/games/:gameId/reviews", authenticate, requireAdmin, reviewController.getGameReviewsAdmin);
 
 export default router;

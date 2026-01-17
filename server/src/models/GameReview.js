@@ -313,6 +313,19 @@ class GameReview extends BaseRepository {
 
         return parseInt(result.count);
     }
+
+    /**
+     * Delete any review (admin only)
+     */
+    async deleteReviewAdmin(reviewId) {
+        const review = await this.findById(reviewId);
+
+        if (!review) {
+            throw new Error("Review not found");
+        }
+
+        return await this.delete(reviewId);
+    }
 }
 
 export default new GameReview();
