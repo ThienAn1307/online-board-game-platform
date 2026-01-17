@@ -332,10 +332,6 @@
  *         moves_count:
  *           type: integer
  *           example: 42
- *         difficulty:
- *           type: string
- *           enum: [easy, medium, hard]
- *           example: medium
  *         created_at:
  *           type: string
  *           format: date-time
@@ -368,9 +364,6 @@
  *         moves_count:
  *           type: integer
  *           example: 35
- *         difficulty:
- *           type: string
- *           example: hard
  *         created_at:
  *           type: string
  *           format: date-time
@@ -394,11 +387,6 @@
  *         moves_count:
  *           type: integer
  *           example: 42
- *         difficulty:
- *           type: string
- *           enum: [easy, medium, hard]
- *           default: medium
- *           example: medium
  * 
  *     SubmitScoreResponse:
  *       type: object
@@ -680,7 +668,47 @@
  *           description: Number of items per page
  *           example: 10
  * 
- *   securitySchemes:
+ *     # ==================== Phase 5 & 6 Schemas ====================
+    FavoriteGame:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: "Connect 5"
+        type:
+          type: string
+          example: "connect5"
+        category:
+          type: string
+          example: "Strategy"
+        icon_url:
+          type: string
+          nullable: true
+          example: "/icons/connect5.png"
+        added_at:
+          type: string
+          format: date-time
+
+    CurrentGame:
+      type: object
+      properties:
+        game_name:
+          type: string
+          example: "Chess"
+        game_type:
+          type: string
+          example: "chess"
+        last_played:
+          type: string
+          format: date-time
+        total_score:
+          type: integer
+          example: 1500
+
+  securitySchemes:
  *     BearerAuth:
  *       type: http
  *       scheme: bearer

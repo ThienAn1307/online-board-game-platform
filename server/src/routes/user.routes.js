@@ -189,6 +189,23 @@ router.get("/:id/stats", userController.getUserStats);
  *                 type: string
  *                 maxLength: 100
  *                 example: John Smith
+              avatar_url:
+                type: string
+                example: https://example.com/avatar.jpg
+              bio:
+                type: string
+                maxLength: 500
+                example: Gamer since 1990
+              location:
+                type: string
+                example: Ho Chi Minh City
+              phone:
+                type: string
+                example: +84987654321
+              birth_date:
+                type: string
+                format: date
+                example: 1995-01-01
 
 
  *     responses:
@@ -562,5 +579,133 @@ router.post("/:id/request-email-change", userController.requestEmailChange);
  *               $ref: '#/components/schemas/Error'
  */
 router.post("/:id/verify-email-change", userController.verifyEmailChange);
+
+/**
+ * @openapi
+ * /users/{id}/favorite-games:
+ *   get:
+ *     summary: Get favorite games
+ *     description: Retrieve user's list of favorite games
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: List of favorite games
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 favorites:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/FavoriteGame'
+ *   post:
+ *     summary: Add favorite game
+ *     description: Add a game to favorites (max 5)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - game_id
+ *             properties:
+ *               game_id:
+ *                 type: integer
+ *     responses:
+ *       201:
+ *         description: Game added successfully
+ *       400:
+ *         description: Bad request (e.g. max 5 games reached or already in favorites)
+ *       403:
+ *         description: Unauthorized
+ */
+router.get("/:id/favorite-games", userController.getFavoriteGames);
+router.post("/:id/favorite-games", userController.addFavoriteGame);
+
+/**
+ * @openapi
+ * /users/{id}/favorite-games/{gameId}:
+ *   delete:
+ *     summary: Remove favorite game
+ *     description: Remove a game from favorites
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *       - in: path
+ *         name: gameId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Game ID
+ *     responses:
+ *       200:
+ *         description: Game removed successfully
+ *       403:
+ *         description: Unauthorized
+ */
+router.delete("/:id/favorite-games/:gameId", userController.removeFavoriteGame);
+
+/**
+ * @openapi
+ * /users/{id}/games-playing:
+ *   get:
+ *     summary: Get current games playing
+ *     description: Retrieve list of games user is currently playing (from view)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: List of current games
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 games:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/CurrentGame'
+ */
+router.get("/:id/games-playing", userController.getCurrentGames);
 
 export default router;

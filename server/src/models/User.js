@@ -136,6 +136,43 @@ class User extends BaseRepository {
     }
 
     /**
+     * Add a game to favorites
+     */
+    async addFavoriteGame(userId, gameId) {
+        // Check if already exists
+        const existing = await this.db('user_favorite_games')
+            .where({ user_id: userId, game_id: gameId })
+            .first();
+
+        if (existing) {
+            throw new Error('Game is already in favorites');
+        }
+
+        // Check count
+        const [{ count }] = await this.db('user_favorite_games')
+            .where({ user_id: userId })
+            .count('* as count');
+
+        if (parseInt(count) >= 5) {
+            throw new Error('Maximum 5 favorite games allowed');
+        }
+
+        return await this.db('user_favorite_games').insert({
+            user_id: userId,
+            game_id: gameId
+        });
+    }
+
+    /**
+     * Remove a game from favorites
+     */
+    async removeFavoriteGame(userId, gameId) {
+        return await this.db('user_favorite_games')
+            .where({ user_id: userId, game_id: gameId })
+            .del();
+    }
+
+    /**
      * Get user's current games (from view)
      */
     async getCurrentGames(userId) {
