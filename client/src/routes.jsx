@@ -14,6 +14,8 @@ import Register from "./pages/Register";
 import { requireAuth, requireAdmin } from "./loaders";
 import { routes } from "./paths";
 
+export { routes };
+
 export const router = createBrowserRouter([
   {
     path: routes.root,
