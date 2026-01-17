@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
+  START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
 import {
@@ -31,7 +32,8 @@ export default function DrawingBoard() {
   /* -------------------------------------------------------------------------- */
   /*                                    STATE                                   */
   /* -------------------------------------------------------------------------- */
-  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
+  const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
@@ -49,6 +51,20 @@ export default function DrawingBoard() {
   /* -------------------------------------------------------------------------- */
   const handleExit = () => {
     navigate("/game");
+  };
+
+  const handleRestart = () => {
+    // For Drawing Board, restart mostly means clearing grid?
+    // Or just staying as is but in PLAYING mode.
+    // Let's reset grid if it's "New Game"
+    setState({
+      cursor: { row: 0, col: 0 },
+      gridData: {},
+      rows: 15,
+      cols: 15,
+      showControls: false,
+    });
+    setUiState("PLAYING");
   };
 
   const fetchSaves = async () => {
@@ -99,13 +115,22 @@ export default function DrawingBoard() {
   };
 
   const handleMenuAction = async (action) => {
+    const currentOptions =
+      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
+
     if (action === "LEFT") {
-      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+      setMenuCursor((prev) =>
+        prev > 0 ? prev - 1 : currentOptions.length - 1
+      );
     } else if (action === "RIGHT") {
-      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+      setMenuCursor((prev) =>
+        prev < currentOptions.length - 1 ? prev + 1 : 0
+      );
     } else if (action === "ENTER") {
-      const selected = MENU_OPTIONS[menuCursor];
-      if (selected.action === "RESUME") setUiState("PLAYING");
+      const selected = currentOptions[menuCursor];
+
+      if (selected.action === "START") handleRestart();
+      else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
       else if (selected.action === "SAVE") {
         await fetchSaves();
@@ -117,13 +142,16 @@ export default function DrawingBoard() {
         setSlotCursor(0);
       }
     } else if (action === "BACK") {
-      setUiState("PLAYING");
+      if (uiState === "MENU") setUiState("PLAYING");
+      if (uiState === "START_SCREEN") handleExit();
     }
   };
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      setUiState("MENU");
+      // Check if grid has any data
+      const hasStarted = Object.keys(state.gridData).length > 0;
+      setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
     }
 
@@ -146,7 +174,7 @@ export default function DrawingBoard() {
 
   const controllerAction = (action) => {
     // 1. Menu Routing
-    if (uiState === "MENU") {
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
     }
@@ -175,13 +203,16 @@ export default function DrawingBoard() {
 
   const renderCell = ({ data, row, col }) => {
     // 1. Render Menu Items
-    if (uiState === "MENU") {
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
+      const options =
+        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows: state.rows,
         cols: state.cols,
         menuCursor,
+        options,
       });
       if (menuNode) return menuNode;
     }
@@ -213,9 +244,11 @@ export default function DrawingBoard() {
     return null;
   };
 
+  const options =
+    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
-    uiState === "MENU"
-      ? getMenuPosition(menuCursor, state.rows, state.cols)
+    uiState === "MENU" || uiState === "START_SCREEN"
+      ? getMenuPosition(menuCursor, state.rows, state.cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
       ? getSlotPosition(slotCursor)
       : state.cursor;
@@ -231,8 +264,10 @@ export default function DrawingBoard() {
         </div>
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "MENU"
-              ? "MENU MODE"
+            {uiState === "START_SCREEN"
+              ? "START MENU"
+              : uiState === "MENU"
+              ? "PAUSE MENU"
               : uiState === "SAVE_SELECT"
               ? "SELECT SLOT TO SAVE"
               : "SELECT SLOT TO LOAD"}
@@ -284,8 +319,8 @@ export default function DrawingBoard() {
           <GameInfoCard
             visible={uiState !== "PLAYING"}
             title={
-              uiState === "MENU"
-                ? MENU_OPTIONS[menuCursor]?.label
+              uiState === "MENU" || uiState === "START_SCREEN"
+                ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
                 ? `Save to Slot ${slotCursor + 1}`
                 : uiState === "LOAD_SELECT"
@@ -293,7 +328,7 @@ export default function DrawingBoard() {
                 : "Game Menu"
             }
             description={
-              uiState === "MENU" ? (
+              uiState === "MENU" || uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
               ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
                 serverSaveData.slots[slotCursor] ? (

@@ -21,6 +21,7 @@ import { toast, Toaster } from "sonner";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
+  START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
 import {
@@ -37,7 +38,8 @@ export default function Snake() {
   /* -------------------------------------------------------------------------- */
   /*                                    STATE                                   */
   /* -------------------------------------------------------------------------- */
-  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
+  const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
@@ -135,13 +137,22 @@ export default function Snake() {
   };
 
   const handleMenuAction = async (action) => {
+    const currentOptions =
+      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
+
     if (action === "LEFT") {
-      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+      setMenuCursor((prev) =>
+        prev > 0 ? prev - 1 : currentOptions.length - 1
+      );
     } else if (action === "RIGHT") {
-      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+      setMenuCursor((prev) =>
+        prev < currentOptions.length - 1 ? prev + 1 : 0
+      );
     } else if (action === "ENTER") {
-      const selected = MENU_OPTIONS[menuCursor];
-      if (selected.action === "RESUME") setUiState("PLAYING");
+      const selected = currentOptions[menuCursor];
+
+      if (selected.action === "START") handleRestart();
+      else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
       else if (selected.action === "SAVE") {
         await fetchSaves();
@@ -153,13 +164,19 @@ export default function Snake() {
         setSlotCursor(0);
       }
     } else if (action === "BACK") {
-      setUiState("PLAYING");
+      if (uiState === "MENU") setUiState("PLAYING");
+      if (uiState === "START_SCREEN") handleExit();
     }
   };
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      setUiState("MENU");
+      // Snake tracks direction: if it's undefined/null, we technically haven't moved,
+      // but initSnakeGame sets direction to null and snake at center.
+      // Easiest is to check if we can go back to MENU. If logic requires START_SCREEN, handled here.
+      // Let's assume MENU for consistency or START_SCREEN if score is 0 and no direction?
+      const hasStarted = state.direction || state.score > 0;
+      setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
     }
 
@@ -205,7 +222,7 @@ export default function Snake() {
 
   // Main Controller Routing
   const controllerAction = (action) => {
-    if (uiState === "MENU") {
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
     } else if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
       handleSlotAction(action);
@@ -239,14 +256,16 @@ export default function Snake() {
 
   const renderCell = ({ data, row, col }) => {
     // 1. Render Menu Items
-    if (uiState === "MENU") {
-      // Create a cell object compatible with MatrixMenuCell
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
+      const options =
+        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows,
         cols,
         menuCursor,
+        options,
       });
       if (menuNode) return menuNode;
     }
@@ -291,9 +310,11 @@ export default function Snake() {
 
   // Calculate cursor for MatrixBoard
   // Note: Snake doesn't really use a "cursor" in the traditional sense, but we need one for Menu/Slot.
+  const options =
+    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
-    uiState === "MENU"
-      ? getMenuPosition(menuCursor, rows, cols)
+    uiState === "MENU" || uiState === "START_SCREEN"
+      ? getMenuPosition(menuCursor, rows, cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
       ? getSlotPosition(slotCursor)
       : { row: -1, col: -1 }; // Hide cursor when playing snake
@@ -315,8 +336,10 @@ export default function Snake() {
         )}
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "MENU"
-              ? "MENU MODE"
+            {uiState === "START_SCREEN"
+              ? "START MENU"
+              : uiState === "MENU"
+              ? "PAUSE MENU"
               : uiState === "SAVE_SELECT"
               ? "SELECT SLOT TO SAVE"
               : "SELECT SLOT TO LOAD"}
@@ -378,8 +401,8 @@ export default function Snake() {
           <GameInfoCard
             visible={uiState !== "PLAYING"}
             title={
-              uiState === "MENU"
-                ? MENU_OPTIONS[menuCursor]?.label
+              uiState === "MENU" || uiState === "START_SCREEN"
+                ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
                 ? `Save to Slot ${slotCursor + 1}`
                 : uiState === "LOAD_SELECT"
@@ -387,7 +410,7 @@ export default function Snake() {
                 : "Game Menu"
             }
             description={
-              uiState === "MENU" ? (
+              uiState === "MENU" || uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
               ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
                 serverSaveData.slots[slotCursor] ? (

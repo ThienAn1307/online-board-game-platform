@@ -13,23 +13,38 @@ export const MENU_OPTIONS = [
   { label: "Exit", action: "EXIT", icon: LogOut, color: "text-red-500" },
 ];
 
-export const getMenuPosition = (index, rows, cols) => {
+export const START_MENU_OPTIONS = [
+  { label: "Start Game", action: "START", icon: Play, color: "text-green-500" },
+  {
+    label: "Load Game",
+    action: "LOAD",
+    icon: FolderOpen,
+    color: "text-orange-500",
+  },
+  { label: "Exit", action: "EXIT", icon: LogOut, color: "text-red-500" },
+];
+
+export const getMenuPosition = (index, rows, cols, options = MENU_OPTIONS) => {
   // Center horizontally with spacing
-  // Total width needed: 4 items * 2 spacing = 8 (roughly)
-  // For 10 cols: start at 1 or 2.
   const spacing = 2;
-  const startCol = Math.floor((cols - MENU_OPTIONS.length * spacing) / 2) + 1;
+  const startCol = Math.floor((cols - options.length * spacing) / 2) + 1;
   return { row: Math.floor(rows / 2), col: startCol + index * spacing };
 };
 
-export function MatrixMenuCell({ cell, rows, cols, menuCursor }) {
-  const menuIndex = MENU_OPTIONS.findIndex((_, idx) => {
-    const pos = getMenuPosition(idx, rows, cols);
+export function MatrixMenuCell({
+  cell,
+  rows,
+  cols,
+  menuCursor,
+  options = MENU_OPTIONS,
+}) {
+  const menuIndex = options.findIndex((_, idx) => {
+    const pos = getMenuPosition(idx, rows, cols, options);
     return pos.row === cell.row && pos.col === cell.col;
   });
 
   if (menuIndex !== -1) {
-    const option = MENU_OPTIONS[menuIndex];
+    const option = options[menuIndex];
     const isSelected = menuCursor === menuIndex;
     const Icon = option.icon;
 

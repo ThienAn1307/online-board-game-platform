@@ -22,6 +22,7 @@ import { GameInfoCard } from "@/components/game/GameInfoCard";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
+  START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
 import {
@@ -39,7 +40,8 @@ export default function Memory() {
   /* -------------------------------------------------------------------------- */
   /*                                    STATE                                   */
   /* -------------------------------------------------------------------------- */
-  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
+  const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
@@ -52,7 +54,7 @@ export default function Memory() {
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
     setRunning(false);
-    setUiState("PLAYING");
+    setUiState("START_SCREEN");
   }, [rows, cols]);
 
   /* -------------------------------------------------------------------------- */
@@ -121,13 +123,22 @@ export default function Memory() {
   };
 
   const handleMenuAction = async (action) => {
+    const currentOptions =
+      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
+
     if (action === "LEFT") {
-      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+      setMenuCursor((prev) =>
+        prev > 0 ? prev - 1 : currentOptions.length - 1
+      );
     } else if (action === "RIGHT") {
-      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+      setMenuCursor((prev) =>
+        prev < currentOptions.length - 1 ? prev + 1 : 0
+      );
     } else if (action === "ENTER") {
-      const selected = MENU_OPTIONS[menuCursor];
-      if (selected.action === "RESUME") setUiState("PLAYING");
+      const selected = currentOptions[menuCursor];
+
+      if (selected.action === "START") handleRestart();
+      else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
       else if (selected.action === "SAVE") {
         await fetchSaves();
@@ -139,13 +150,15 @@ export default function Memory() {
         setSlotCursor(0);
       }
     } else if (action === "BACK") {
-      setUiState("PLAYING");
+      if (uiState === "MENU") setUiState("PLAYING");
+      if (uiState === "START_SCREEN") handleExit();
     }
   };
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      setUiState("MENU");
+      const hasStarted = state.revealedPieces > 0 || state.score > 0;
+      setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
     }
 
@@ -216,7 +229,7 @@ export default function Memory() {
   // Keyboard/gamepad handler using shared hook
   const { handleAction } = useGameController((action) => {
     // 1. Menu Routing
-    if (uiState === "MENU") {
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
     }
@@ -293,13 +306,16 @@ export default function Memory() {
 
   const renderCell = ({ data, row, col }) => {
     // 1. Render Menu Items
-    if (uiState === "MENU") {
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
+      const options =
+        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuCell = { data: null, row, col };
       const menuNode = MatrixMenuCell({
         cell: menuCell,
         rows,
         cols,
         menuCursor,
+        options,
       });
       if (menuNode) return menuNode;
     }
@@ -348,9 +364,11 @@ export default function Memory() {
   };
 
   // Calculate active cursor
+  const options =
+    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
-    uiState === "MENU"
-      ? getMenuPosition(menuCursor, rows, cols)
+    uiState === "MENU" || uiState === "START_SCREEN"
+      ? getMenuPosition(menuCursor, rows, cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
       ? getSlotPosition(slotCursor)
       : state.cursor;
@@ -364,8 +382,10 @@ export default function Memory() {
         <div className="text-sm text-slate-500">Find all matching pairs!</div>
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "MENU"
-              ? "MENU MODE"
+            {uiState === "START_SCREEN"
+              ? "START MENU"
+              : uiState === "MENU"
+              ? "PAUSE MENU"
               : uiState === "SAVE_SELECT"
               ? "SELECT SLOT TO SAVE"
               : "SELECT SLOT TO LOAD"}
@@ -426,8 +446,8 @@ export default function Memory() {
           <GameInfoCard
             visible={uiState !== "PLAYING"}
             title={
-              uiState === "MENU"
-                ? MENU_OPTIONS[menuCursor]?.label
+              uiState === "MENU" || uiState === "START_SCREEN"
+                ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
                 ? `Save to Slot ${slotCursor + 1}`
                 : uiState === "LOAD_SELECT"
@@ -435,7 +455,7 @@ export default function Memory() {
                 : "Game Menu"
             }
             description={
-              uiState === "MENU" ? (
+              uiState === "MENU" || uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
               ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
                 serverSaveData.slots[slotCursor] ? (
@@ -462,7 +482,7 @@ export default function Memory() {
         {/* The Controller */}
         <MoveEnterControlPanel
           onAction={(action) => {
-            if (uiState === "MENU") {
+            if (uiState === "MENU" || uiState === "START_SCREEN") {
               handleMenuAction(action);
               return;
             }

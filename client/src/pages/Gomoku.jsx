@@ -21,6 +21,7 @@ import { useNavigate } from "react-router-dom";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
+  START_MENU_OPTIONS,
   getMenuPosition,
 } from "@/components/game/matrix/MatrixMenuCell";
 import {
@@ -36,7 +37,8 @@ export default function Gomoku() {
   /* -------------------------------------------------------------------------- */
   /*                                    STATE                                   */
   /* -------------------------------------------------------------------------- */
-  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
+  const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
@@ -126,13 +128,23 @@ export default function Gomoku() {
   };
 
   const handleMenuAction = async (action) => {
+    // Determine which options we are navigating
+    const currentOptions =
+      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
+
     if (action === "LEFT") {
-      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+      setMenuCursor((prev) =>
+        prev > 0 ? prev - 1 : currentOptions.length - 1
+      );
     } else if (action === "RIGHT") {
-      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+      setMenuCursor((prev) =>
+        prev < currentOptions.length - 1 ? prev + 1 : 0
+      );
     } else if (action === "ENTER") {
-      const selected = MENU_OPTIONS[menuCursor];
-      if (selected.action === "RESUME") setUiState("PLAYING");
+      const selected = currentOptions[menuCursor];
+
+      if (selected.action === "START") handleRestart();
+      else if (selected.action === "RESUME") setUiState("PLAYING");
       else if (selected.action === "EXIT") handleExit();
       else if (selected.action === "SAVE") {
         await fetchSaves();
@@ -144,13 +156,31 @@ export default function Gomoku() {
         setSlotCursor(0);
       }
     } else if (action === "BACK") {
-      setUiState("PLAYING");
+      if (uiState === "MENU") setUiState("PLAYING");
+      // If START_SCREEN, BACK might exit to main menu?
+      if (uiState === "START_SCREEN") handleExit();
     }
   };
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      setUiState("MENU");
+      // Return to the appropriate menu state
+      // We can infer this: if gameState is fresh/empty/null we might want START_SCREEN
+      // But simpler: just go to MENU. If logic requires START_SCREEN, user can hit Exit to go there?
+      // Actually, let's check if we are pre-game.
+      // Gomoku always initializes with default state, so hard to tell.
+      // We can track `previousState` but that adds complexity.
+      // For now, default to MENU. The user can navigate to Exit or Resume (if game started).
+      // Correction: If we were in START_SCREEN, we don't want to go to MENU (Resume/Save/Load) because Save is valid only if playing.
+      // Let's assume if we loaded, we go to PLAYING. If we cancelled load, we go back to...
+      // Start Screen makes sense if we haven't played yet.
+      // Let's just go to START_SCREEN if history is empty? Gomoku doesn't track history here.
+      // Let's stick to MENU for now, or START_SCREEN if we can detect.
+      // Actually, let's just go back to "MENU" generally, but if we really want to be polished...
+      // Let's fallback to START_SCREEN if the game hasn't "started".
+      // For Gomoku, "Started" means pieces on board? `Object.keys(gridData).length > 0`.
+      const hasStarted = Object.keys(gameState.gridData).length > 0;
+      setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
     }
 
@@ -173,7 +203,7 @@ export default function Gomoku() {
 
   const controllerAction = (action) => {
     try {
-      if (uiState === "MENU") {
+      if (uiState === "MENU" || uiState === "START_SCREEN") {
         handleMenuAction(action);
         return;
       }
@@ -209,16 +239,18 @@ export default function Gomoku() {
   /* -------------------------------------------------------------------------- */
 
   const renderCell = (cell) => {
-    // 1. Render Menu Items
-    if (uiState === "MENU") {
+    // 1. Render Menu Items (Start Screen or In-Game Menu)
+    if (uiState === "MENU" || uiState === "START_SCREEN") {
+      const options =
+        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
       const menuNode = MatrixMenuCell({
         cell,
         rows: gameState.rows,
         cols: gameState.cols,
         menuCursor,
+        options,
       });
       if (menuNode) return menuNode;
-      // return null to hide game pieces? logic maintained
     }
 
     // 2. Render Slot Items
@@ -234,7 +266,8 @@ export default function Gomoku() {
     }
 
     // 3. Render Game Pieces
-    if (uiState === "PLAYING" && cell.data) {
+    // Show pieces even in MENU, but maybe not START_SCREEN (it's empty anyway)
+    if ((uiState === "PLAYING" || uiState === "MENU") && cell.data) {
       return (
         <div className="w-full h-full flex items-center justify-center">
           {cell.data == "X" ? (
@@ -250,9 +283,11 @@ export default function Gomoku() {
   };
 
   // Calculate cursor for MatrixBoard
+  const options =
+    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
-    uiState === "MENU"
-      ? getMenuPosition(menuCursor, gameState.rows, gameState.cols)
+    uiState === "MENU" || uiState === "START_SCREEN"
+      ? getMenuPosition(menuCursor, gameState.rows, gameState.cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
       ? getSlotPosition(slotCursor)
       : gameState.cursor;
@@ -268,8 +303,10 @@ export default function Gomoku() {
         </div>
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "MENU"
-              ? "MENU MODE"
+            {uiState === "START_SCREEN"
+              ? "START MENU"
+              : uiState === "MENU"
+              ? "PAUSE MENU"
               : uiState === "SAVE_SELECT"
               ? "SELECT SLOT TO SAVE"
               : "SELECT SLOT TO LOAD"}
@@ -331,8 +368,8 @@ export default function Gomoku() {
           <GameInfoCard
             visible={uiState !== "PLAYING"}
             title={
-              uiState === "MENU"
-                ? MENU_OPTIONS[menuCursor]?.label
+              uiState === "MENU" || uiState === "START_SCREEN"
+                ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
                 ? `Save to Slot ${slotCursor + 1}`
                 : uiState === "LOAD_SELECT"
@@ -340,7 +377,7 @@ export default function Gomoku() {
                 : "Game Menu"
             }
             description={
-              uiState === "MENU" ? (
+              uiState === "MENU" || uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
               ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
                 serverSaveData.slots[slotCursor] ? (
