@@ -11,10 +11,11 @@
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export function drawingControllerAction(state, action) {
-  const { gridData, cursor, rows, cols } = state;
+  const { gridData, cursor, rows, cols, showControls } = state;
 
   let newCursor = { ...cursor };
   let newGridData = { ...gridData };
+  let newShowControls = showControls;
 
   const COLORS = ["black", "red", "blue", "green", "yellow", null]; // null is eraser
 
@@ -45,6 +46,9 @@ export function drawingControllerAction(state, action) {
       }
       break;
     }
+    case "HINT":
+      newShowControls = !showControls;
+      break;
   }
 
   return {
@@ -52,5 +56,6 @@ export function drawingControllerAction(state, action) {
     gridData: newGridData,
     rows,
     cols,
+    showControls: newShowControls,
   };
 }

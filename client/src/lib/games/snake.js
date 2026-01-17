@@ -14,34 +14,43 @@
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export function snakeControllerAction(state, action) {
-  const { snake, food, direction, rows, cols, gameOver, score } = state;
+  const { snake, food, direction, rows, cols, gameOver, score, showControls } =
+    state;
 
-  // Game Over - only BACK action allowed
-  if (gameOver && action !== 'BACK') {
+  // Toggle hints - allowed anytime
+  if (action === "HINT") {
+    return {
+      ...state,
+      showControls: !showControls,
+    };
+  }
+
+  // Game Over - only BACK action allowed (and HINT handled above)
+  if (gameOver && action !== "BACK") {
     return state;
   }
 
   // Reset game when BACK is pressed
-  if (action === 'BACK') {
+  if (action === "BACK") {
     return initSnakeGame(rows, cols);
   }
 
   // Change direction
   let newDirection = direction;
   switch (action) {
-    case 'UP':
-      if (direction !== 'DOWN') newDirection = 'UP';
+    case "UP":
+      if (direction !== "DOWN") newDirection = "UP";
       break;
-    case 'DOWN':
-      if (direction !== 'UP') newDirection = 'DOWN';
+    case "DOWN":
+      if (direction !== "UP") newDirection = "DOWN";
       break;
-    case 'LEFT':
-      if (direction !== 'RIGHT') newDirection = 'LEFT';
+    case "LEFT":
+      if (direction !== "RIGHT") newDirection = "LEFT";
       break;
-    case 'RIGHT':
-      if (direction !== 'LEFT') newDirection = 'RIGHT';
+    case "RIGHT":
+      if (direction !== "LEFT") newDirection = "RIGHT";
       break;
-    case 'ENTER':
+    case "ENTER":
       // ENTER does nothing in snake game
       return state;
     default:
@@ -80,9 +89,9 @@ function initSnake(rows, cols) {
 function generateFood(rows, cols, excludedCells = []) {
   // Create Set with excluded positions for fast lookup
   const excludedPositions = new Set(
-    excludedCells.map(cell => `${cell.row}-${cell.col}`)
+    excludedCells.map((cell) => `${cell.row}-${cell.col}`)
   );
-  
+
   // Find all empty cells where food can be placed
   const availableCells = [];
   for (let row = 0; row < rows; row++) {
@@ -93,12 +102,12 @@ function generateFood(rows, cols, excludedCells = []) {
       }
     }
   }
-  
+
   // No empty cells left
   if (availableCells.length === 0) {
     return null;
   }
-  
+
   // Randomly select one empty cell
   const randomIndex = Math.floor(Math.random() * availableCells.length);
   return availableCells[randomIndex];
@@ -122,9 +131,9 @@ export function initSnakeGame(rows, cols) {
     score: 0,
     rows,
     cols,
+    showControls: false,
   };
 }
-
 
 /**
  * Move snake in the given direction
@@ -140,41 +149,46 @@ export function initSnakeGame(rows, cols) {
 function moveSnake(snake, direction, rows, cols, food, score) {
   // Get current head position
   const head = snake[0];
-  
+
   // Calculate new head position based on direction
   let newHead = { ...head };
-  
+
   switch (direction) {
-    case 'UP':
+    case "UP":
       newHead.row = head.row - 1;
       break;
-    case 'DOWN':
+    case "DOWN":
       newHead.row = head.row + 1;
       break;
-    case 'LEFT':
+    case "LEFT":
       newHead.col = head.col - 1;
       break;
-    case 'RIGHT':
+    case "RIGHT":
       newHead.col = head.col + 1;
       break;
     default:
       return { snake, food, score, gameOver: false };
   }
-  
+
   // Check wall collision
-  if (newHead.row < 0 || newHead.row >= rows || newHead.col < 0 || newHead.col >= cols) {
+  if (
+    newHead.row < 0 ||
+    newHead.row >= rows ||
+    newHead.col < 0 ||
+    newHead.col >= cols
+  ) {
     return { snake, food, score, gameOver: true };
   }
-  
+
   // Check self collision
   const hitSelf = snake.some(
-    segment => segment.row === newHead.row && segment.col === newHead.col
+    (segment) => segment.row === newHead.row && segment.col === newHead.col
   );
-  
+
   if (hitSelf) {
     return { snake, food, score, gameOver: true };
   }
-  
+
   // Create new snake with new head
   const newSnake = [newHead, ...snake];
 
@@ -191,12 +205,12 @@ function moveSnake(snake, direction, rows, cols, food, score) {
     // Remove tail to maintain length
     newSnake.pop();
   }
-  
-  return { 
-    snake: newSnake, 
-    food: newFood, 
-    score: newScore, 
-    gameOver: false 
+
+  return {
+    snake: newSnake,
+    food: newFood,
+    score: newScore,
+    gameOver: false,
   };
 }
 
@@ -208,15 +222,15 @@ function moveSnake(snake, direction, rows, cols, food, score) {
  */
 export function updateGameState(currentState) {
   const { snake, direction, food, rows, cols, gameOver, score } = currentState;
-  
+
   // If game is over or no direction set, do nothing
   if (gameOver || !direction) {
     return currentState;
   }
-  
+
   // Move snake in current direction
   const result = moveSnake(snake, direction, rows, cols, food, score);
-  
+
   // Game over
   if (result.gameOver) {
     return {
@@ -224,7 +238,7 @@ export function updateGameState(currentState) {
       gameOver: true,
     };
   }
-  
+
   // Normal movement
   return {
     ...currentState,

@@ -18,6 +18,7 @@ export function MatrixBoard({
   gridData = {},
   renderCell,
   cursorPosition = { row: 0, col: 0 },
+  showLines = true,
 }) {
   return (
     <div
@@ -48,10 +49,10 @@ export function MatrixBoard({
                 key={`${rowIndex}-${colIndex}`}
                 className="relative flex items-center justify-center w-[40px] h-[40px]"
               >
-                {hasRightLine && (
+                {showLines && hasRightLine && (
                   <div className="absolute top-1/2 left-1/2 w-full h-[2px] bg-slate-300 -z-10 dark:bg-slate-700" />
                 )}
-                {hasBottomLine && (
+                {showLines && hasBottomLine && (
                   <div className="absolute top-1/2 left-1/2 h-full w-[2px] bg-slate-300 -z-10 dark:bg-slate-700" />
                 )}
 
