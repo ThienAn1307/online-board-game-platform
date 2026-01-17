@@ -271,7 +271,164 @@ class User extends BaseRepository {
 
         return await this.update(userId, filteredUpdates);
     }
+
+    /**
+     * Admin: Find all users with filters, search, and pagination
+     */
+    async findAllWithFilters(filters = {}, options = {}) {
+        const { search, is_active, is_admin } = filters;
+        const { page = 1, limit = 20, sort_by = 'created_at', sort_order = 'desc' } = options;
+
+        let query = this.db(this.tableName).select('*');
+
+        // Apply search filter
+        if (search) {
+            const searchPattern = `%${search}%`;
+            query = query.where((builder) => {
+                builder
+                    .where('username', 'LIKE', searchPattern)
+                    .orWhere('display_name', 'LIKE', searchPattern)
+                    .orWhere('email', 'LIKE', searchPattern);
+            });
+        }
+
+        // Apply is_active filter
+        if (is_active !== undefined) {
+            query = query.where('is_active', is_active);
+        }
+
+        // Apply is_admin filter
+        if (is_admin !== undefined) {
+            query = query.where('is_admin', is_admin);
+        }
+
+        // Apply sorting
+        query = query.orderBy(sort_by, sort_order);
+
+        // Apply pagination
+        const offset = (page - 1) * limit;
+        query = query.limit(limit).offset(offset);
+
+        const users = await query;
+        return users.map(user => this.sanitizeUser(user));
+    }
+
+    /**
+     * Admin: Count users with filters
+     */
+    async countWithFilters(filters = {}) {
+        const { search, is_active, is_admin } = filters;
+
+        let query = this.db(this.tableName);
+
+        // Apply search filter
+        if (search) {
+            const searchPattern = `%${search}%`;
+            query = query.where((builder) => {
+                builder
+                    .where('username', 'LIKE', searchPattern)
+                    .orWhere('display_name', 'LIKE', searchPattern)
+                    .orWhere('email', 'LIKE', searchPattern);
+            });
+        }
+
+        // Apply is_active filter
+        if (is_active !== undefined) {
+            query = query.where('is_active', is_active);
+        }
+
+        // Apply is_admin filter
+        if (is_admin !== undefined) {
+            query = query.where('is_admin', is_admin);
+        }
+
+        const [{ count }] = await query.count('* as count');
+        return parseInt(count);
+    }
+
+    /**
+     * Admin: Update user (allows more fields than regular update)
+     */
+    async updateUserAdmin(userId, updates) {
+        const allowedFields = [
+            'display_name',
+            'bio',
+            'location',
+            'phone',
+            'birth_date',
+            'avatar_url'
+        ];
+
+        const filteredUpdates = {};
+        for (const field of allowedFields) {
+            if (updates[field] !== undefined) {
+                filteredUpdates[field] = updates[field];
+            }
+        }
+
+        if (Object.keys(filteredUpdates).length === 0) {
+            throw new Error('No valid fields to update');
+        }
+
+        // Validation
+        if (filteredUpdates.bio && filteredUpdates.bio.length > 500) {
+            throw new Error('Bio must be 500 characters or less');
+        }
+
+        if (filteredUpdates.phone && !/^\+?[\d\s-()]+$/.test(filteredUpdates.phone)) {
+            throw new Error('Invalid phone number format');
+        }
+
+        return await this.update(userId, filteredUpdates);
+    }
+
+    /**
+     * Admin: Toggle user active status
+     */
+    async toggleActive(userId, isActive) {
+        return await this.update(userId, { is_active: isActive });
+    }
+
+    /**
+     * Admin: Change user admin role
+     */
+    async changeRole(userId, isAdmin) {
+        return await this.update(userId, { is_admin: isAdmin });
+    }
+
+    /**
+     * Admin: Delete user and all related data
+     */
+    async deleteUser(userId) {
+        // Use transaction to ensure all deletes succeed or none do
+        return await this.db.transaction(async (trx) => {
+            // Delete related data first (foreign key constraints)
+            await trx('user_hidden_achievements').where('user_id', userId).del();
+            await trx('user_favorite_games').where('user_id', userId).del();
+            await trx('privacy_settings').where('user_id', userId).del();
+            await trx('achievements').where('user_id', userId).del();
+            await trx('scores').where('user_id', userId).del();
+            await trx('game_states').where('user_id', userId).del();
+
+            // Delete friendships (both sides)
+            await trx('friendships').where('user_id', userId).del();
+            await trx('friendships').where('friend_id', userId).del();
+
+            // Delete messages (both sent and received)
+            await trx('messages').where('sender_id', userId).del();
+            await trx('messages').where('receiver_id', userId).del();
+
+            // Delete reviews
+            await trx('game_reviews').where('user_id', userId).del();
+
+            // Finally delete the user
+            await trx(this.tableName).where('id', userId).del();
+
+            return { deleted: true, user_id: userId };
+        });
+    }
 }
+
 
 export default new User();
 
