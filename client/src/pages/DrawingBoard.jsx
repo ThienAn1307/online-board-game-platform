@@ -1,6 +1,6 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { drawingControllerAction } from "@/lib/games/drawing";
 import {
   Dialog,
@@ -9,8 +9,33 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { gameControls } from "@/lib/games/game-menu";
+import { GameInfoCard } from "@/components/game/GameInfoCard";
+import { toast, Toaster } from "sonner";
+import { useNavigate } from "react-router-dom";
+import {
+  MatrixMenuCell,
+  MENU_OPTIONS,
+  getMenuPosition,
+} from "@/components/game/matrix/MatrixMenuCell";
+import {
+  MatrixSlotCell,
+  getSlotPosition,
+} from "@/components/game/matrix/MatrixSlotCell";
+import { saveGame, loadGame } from "@/lib/gameService";
 
 export default function DrawingBoard() {
+  const navigate = useNavigate();
+  const rows = 15;
+  const cols = 15;
+
+  /* -------------------------------------------------------------------------- */
+  /*                                    STATE                                   */
+  /* -------------------------------------------------------------------------- */
+  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  const [menuCursor, setMenuCursor] = useState(0);
+  const [slotCursor, setSlotCursor] = useState(0);
+  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+
   const [state, setState] = useState({
     cursor: { row: 0, col: 0 },
     gridData: {},
@@ -19,31 +44,180 @@ export default function DrawingBoard() {
     showControls: false,
   });
 
+  /* -------------------------------------------------------------------------- */
+  /*                                  HANDLERS                                  */
+  /* -------------------------------------------------------------------------- */
+  const handleExit = () => {
+    navigate("/game");
+  };
+
+  const fetchSaves = async () => {
+    try {
+      const gameKey = "drawing";
+      const data = await loadGame(gameKey);
+      if (data && data.state_data && data.state_data.slots) {
+        setServerSaveData(data.state_data);
+      } else {
+        setServerSaveData({ slots: {} });
+      }
+    } catch (err) {
+      console.error("Failed to fetch saves", err);
+      setServerSaveData({ slots: {} });
+    }
+  };
+
+  const handleSaveToSlot = async (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Saving coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleLoadFromSlot = (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Loading coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleMenuAction = async (action) => {
+    if (action === "LEFT") {
+      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+    } else if (action === "RIGHT") {
+      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+    } else if (action === "ENTER") {
+      const selected = MENU_OPTIONS[menuCursor];
+      if (selected.action === "RESUME") setUiState("PLAYING");
+      else if (selected.action === "EXIT") handleExit();
+      else if (selected.action === "SAVE") {
+        await fetchSaves();
+        setUiState("SAVE_SELECT");
+        setSlotCursor(0);
+      } else if (selected.action === "LOAD") {
+        await fetchSaves();
+        setUiState("LOAD_SELECT");
+        setSlotCursor(0);
+      }
+    } else if (action === "BACK") {
+      setUiState("PLAYING");
+    }
+  };
+
+  const handleSlotAction = (action) => {
+    if (action === "BACK") {
+      setUiState("MENU");
+      return;
+    }
+
+    if (action === "UP") {
+      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
+    } else if (action === "DOWN") {
+      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
+    } else if (action === "LEFT") {
+      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
+    } else if (action === "RIGHT") {
+      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
+    } else if (action === "ENTER") {
+      if (uiState === "SAVE_SELECT") {
+        handleSaveToSlot(slotCursor);
+      } else if (uiState === "LOAD_SELECT") {
+        handleLoadFromSlot(slotCursor);
+      }
+    }
+  };
+
   const controllerAction = (action) => {
+    // 1. Menu Routing
+    if (uiState === "MENU") {
+      handleMenuAction(action);
+      return;
+    }
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      handleSlotAction(action);
+      return;
+    }
+
+    // 2. Play Mode - Global Back
+    if (action === "BACK" && uiState === "PLAYING") {
+      setUiState("MENU");
+      setMenuCursor(0);
+      return;
+    }
+
+    // 3. Play Mode - Game Logic
+    if (uiState !== "PLAYING") return;
+
     const newState = drawingControllerAction(state, action);
     setState(newState);
   };
 
-  const renderCell = (cell) => {
-    return (
-      <div
-        className="w-full h-full rounded-full transition-colors duration-200"
-        style={{
-          backgroundColor: cell.data || "transparent",
-          opacity: cell.data ? 0.8 : 0,
-        }}
-      />
-    );
+  /* -------------------------------------------------------------------------- */
+  /*                                  RENDERING                                 */
+  /* -------------------------------------------------------------------------- */
+
+  const renderCell = ({ data, row, col }) => {
+    // 1. Render Menu Items
+    if (uiState === "MENU") {
+      const menuCell = { data: null, row, col };
+      const menuNode = MatrixMenuCell({
+        cell: menuCell,
+        rows: state.rows,
+        cols: state.cols,
+        menuCursor,
+      });
+      if (menuNode) return menuNode;
+    }
+
+    // 2. Render Slot Items
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      const slotCell = { data: null, row, col };
+      const slotNode = MatrixSlotCell({
+        cell: slotCell,
+        slotCursor,
+        serverSaveData,
+      });
+      if (slotNode) return slotNode;
+      return null;
+    }
+
+    // 3. Game Items
+    if (uiState === "PLAYING") {
+      return (
+        <div
+          className="w-full h-full rounded-full transition-colors duration-200"
+          style={{
+            backgroundColor: data || "transparent",
+            opacity: data ? 0.8 : 0,
+          }}
+        />
+      );
+    }
+    return null;
   };
+
+  const activeCursor =
+    uiState === "MENU"
+      ? getMenuPosition(menuCursor, state.rows, state.cols)
+      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
+      ? getSlotPosition(slotCursor)
+      : state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
-      <div className="flex flex-col justify-center items-center">
-        <h1 className="text-3xl font-bold mb-4">Drawing Board</h1>
+      <Toaster position="top-center" />
+      <div className="flex flex-col justify-center items-center gap-2">
+        <h1 className="text-3xl font-bold">Drawing Board</h1>
         <div className="text-sm text-slate-500">
           Press ENTER to cycle colors (Black &rarr; Red &rarr; Blue &rarr; Green
           &rarr; Yellow &rarr; Erase)
         </div>
+        {uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+            {uiState === "MENU"
+              ? "MENU MODE"
+              : uiState === "SAVE_SELECT"
+              ? "SELECT SLOT TO SAVE"
+              : "SELECT SLOT TO LOAD"}
+          </div>
+        )}
       </div>
 
       <Dialog
@@ -77,14 +251,51 @@ export default function DrawingBoard() {
       </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
-        {/* The Board */}
-        <MatrixBoard
-          rows={state.rows}
-          cols={state.cols}
-          cursorPosition={state.cursor}
-          gridData={state.gridData}
-          renderCell={renderCell}
-        />
+        <div className="flex flex-col gap-8">
+          {/* The Board */}
+          <MatrixBoard
+            rows={state.rows}
+            cols={state.cols}
+            cursorPosition={activeCursor}
+            gridData={state.gridData}
+            renderCell={renderCell}
+          />
+          {/* Info Card */}
+          <GameInfoCard
+            visible={uiState !== "PLAYING"}
+            title={
+              uiState === "MENU"
+                ? MENU_OPTIONS[menuCursor]?.label
+                : uiState === "SAVE_SELECT"
+                ? `Save to Slot ${slotCursor + 1}`
+                : uiState === "LOAD_SELECT"
+                ? `Load from Slot ${slotCursor + 1}`
+                : "Game Menu"
+            }
+            description={
+              uiState === "MENU" ? (
+                "Select an option using basic controls."
+              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[slotCursor] ? (
+                  <>
+                    <div className="font-semibold">
+                      {new Date(
+                        serverSaveData.slots[slotCursor].timestamp
+                      ).toLocaleTimeString()}
+                    </div>
+                    <div className="text-sm mt-1">
+                      {serverSaveData.slots[slotCursor].preview}
+                    </div>
+                  </>
+                ) : (
+                  "Empty Slot"
+                )
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
 
         {/* The Controller */}
         <MoveEnterControlPanel onAction={controllerAction} />
