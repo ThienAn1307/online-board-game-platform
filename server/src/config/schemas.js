@@ -35,6 +35,12 @@
  *         is_active:
  *           type: boolean
  *           example: true
+ *         verified_at:
+ *           type: string
+ *           format: date-time
+ *           nullable: true
+ *           example: 2026-01-16T12:00:00Z
+ *           description: 'Thời điểm verify email (null nếu chưa verify)'
  *         created_at:
  *           type: string
  *           format: date-time
@@ -101,24 +107,35 @@
  *         - username
  *         - email
  *         - password
+ *         - password_confirmation
  *       properties:
  *         username:
  *           type: string
  *           minLength: 3
  *           maxLength: 50
+ *           pattern: '^[a-zA-Z0-9_-]+$'
  *           example: johndoe
+ *           description: 'Username (chỉ chữ, số, _, -)'
  *         email:
  *           type: string
  *           format: email
  *           example: john@example.com
+ *           description: 'Email hợp lệ'
  *         password:
  *           type: string
- *           minLength: 6
- *           example: password123
+ *           minLength: 8
+ *           pattern: '^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])'
+ *           example: MyP@ssw0rd123
+ *           description: 'Password (8+ ký tự, có chữ hoa, chữ thường, số, ký tự đặc biệt @$!%*?&)'
+ *         password_confirmation:
+ *           type: string
+ *           example: MyP@ssw0rd123
+ *           description: 'Xác nhận password (phải khớp với password)'
  *         display_name:
  *           type: string
  *           maxLength: 100
  *           example: John Doe
+
  * 
  *     LoginRequest:
  *       type: object
