@@ -15,7 +15,6 @@ class Score extends BaseRepository {
             score: scoreData.score,
             time_elapsed: scoreData.time_elapsed || 0,
             moves_count: scoreData.moves_count || 0,
-            difficulty: scoreData.difficulty || "medium",
         });
     }
 

@@ -47,7 +47,7 @@ export async function getFriendsScores(req, res, next) {
 export async function submitScore(req, res, next) {
     try {
         const userId = req.user.id;
-        const { game_type, score, time_elapsed, moves_count, difficulty } = req.body;
+        const { game_type, score, time_elapsed, moves_count } = req.body;
 
         if (!game_type || score === undefined) {
             return res.status(400).json({ error: "game_type and score are required" });
@@ -57,7 +57,6 @@ export async function submitScore(req, res, next) {
             score,
             time_elapsed,
             moves_count,
-            difficulty,
         });
 
         res.status(201).json({
@@ -126,7 +125,6 @@ export async function getMatchHistory(req, res, next) {
                 "scores.score",
                 "scores.time_elapsed",
                 "scores.moves_count",
-                "scores.difficulty",
                 "scores.created_at",
                 "users.username",
                 "users.display_name",
