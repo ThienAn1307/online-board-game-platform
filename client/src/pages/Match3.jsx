@@ -1,17 +1,131 @@
-import { useState, useEffect, useRef } from 'react';
-import { MatrixBoard } from '../components/game/MatrixBoard';
-import MoveEnterControlPanel from '@/components/game/MoveEnterControlPanel';
-import { useGameController } from '@/hooks/useGameController';
-import { initMatch3Game, match3ControllerAction, handleCellClick } from '../lib/games/match3';
-import { toast, Toaster } from 'sonner';
+import { useState, useEffect, useRef } from "react";
+import { MatrixBoard } from "../components/game/MatrixBoard";
+import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
+import { useGameController } from "@/hooks/useGameController";
+import {
+  initMatch3Game,
+  match3ControllerAction,
+  handleCellClick,
+} from "../lib/games/match3";
+import { toast, Toaster } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { GameInfoCard } from "@/components/game/GameInfoCard";
+import {
+  MatrixMenuCell,
+  MENU_OPTIONS,
+  getMenuPosition,
+} from "@/components/game/matrix/MatrixMenuCell";
+import {
+  MatrixSlotCell,
+  getSlotPosition,
+} from "@/components/game/matrix/MatrixSlotCell";
+import { saveGame, loadGame } from "@/lib/gameService";
 
 export default function Match3() {
+  const navigate = useNavigate();
+  const rows = 8;
+  const cols = 8;
+
+  /* -------------------------------------------------------------------------- */
+  /*                                    STATE                                   */
+  /* -------------------------------------------------------------------------- */
+  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  const [menuCursor, setMenuCursor] = useState(0);
+  const [slotCursor, setSlotCursor] = useState(0);
+  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+
   const [state, setState] = useState(() => initMatch3Game());
   const [running, setRunning] = useState(false);
 
-  const handleAction = (action) => {
-    // Nhấn Back để khởi động lại trò chơi
-    if (action === 'BACK') {
+  /* -------------------------------------------------------------------------- */
+  /*                                  HANDLERS                                  */
+  /* -------------------------------------------------------------------------- */
+  const handleExit = () => {
+    navigate("/game");
+  };
+
+  const fetchSaves = async () => {
+    try {
+      const gameKey = "match3";
+      const data = await loadGame(gameKey);
+      if (data && data.state_data && data.state_data.slots) {
+        setServerSaveData(data.state_data);
+      } else {
+        setServerSaveData({ slots: {} });
+      }
+    } catch (err) {
+      console.error("Failed to fetch saves", err);
+      setServerSaveData({ slots: {} });
+    }
+  };
+
+  const handleSaveToSlot = async (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Saving coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleLoadFromSlot = (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Loading coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleMenuAction = async (action) => {
+    if (action === "LEFT") {
+      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+    } else if (action === "RIGHT") {
+      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+    } else if (action === "ENTER") {
+      const selected = MENU_OPTIONS[menuCursor];
+      if (selected.action === "RESUME") setUiState("PLAYING");
+      else if (selected.action === "EXIT") handleExit();
+      else if (selected.action === "SAVE") {
+        await fetchSaves();
+        setUiState("SAVE_SELECT");
+        setSlotCursor(0);
+      } else if (selected.action === "LOAD") {
+        await fetchSaves();
+        setUiState("LOAD_SELECT");
+        setSlotCursor(0);
+      }
+    } else if (action === "BACK") {
+      setUiState("PLAYING");
+    }
+  };
+
+  const handleSlotAction = (action) => {
+    if (action === "BACK") {
+      setUiState("MENU");
+      return;
+    }
+
+    if (action === "UP") {
+      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
+    } else if (action === "DOWN") {
+      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
+    } else if (action === "LEFT") {
+      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
+    } else if (action === "RIGHT") {
+      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
+    } else if (action === "ENTER") {
+      if (uiState === "SAVE_SELECT") {
+        handleSaveToSlot(slotCursor);
+      } else if (uiState === "LOAD_SELECT") {
+        handleLoadFromSlot(slotCursor);
+      }
+    }
+  };
+
+  const handleGameAction = (action) => {
+    // Global toggle for menu (BACK button in PLAYING mode)
+    if (action === "BACK") {
+      if (uiState === "PLAYING") {
+        setUiState("MENU");
+        setRunning(false);
+        setMenuCursor(0);
+        return;
+      }
       const newGame = initMatch3Game();
       setState(newGame);
       setRunning(false); // Init game không chạy ngay lập tức
@@ -20,7 +134,7 @@ export default function Match3() {
 
     // Nếu trò chơi chưa chạy, chỉ cho phép nhấn Enter để bắt đầu
     if (!running) {
-      if (action === 'ENTER') {
+      if (action === "ENTER") {
         if (state.timeLeft && state.timeLeft > 0) {
           setRunning(true);
         }
@@ -33,18 +147,32 @@ export default function Match3() {
     setState(newState);
   };
 
-  const { handleAction: controllerAction } = useGameController(handleAction);
+  const controllerAction = (action) => {
+    // 1. Menu Routing
+    if (uiState === "MENU") {
+      handleMenuAction(action);
+      return;
+    }
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      handleSlotAction(action);
+      return;
+    }
+
+    handleGameAction(action);
+  };
+
+  const { handleAction: _unused } = useGameController(controllerAction);
 
   const getCandyStyle = (color) => {
     const colorMap = {
-      red: '#EF4444',
-      blue: '#3B82F6',
-      green: '#10B981',
-      yellow: '#F59E0B',
-      purple: '#A855F7',
-      orange: '#F97316'
+      red: "#EF4444",
+      blue: "#3B82F6",
+      green: "#10B981",
+      yellow: "#F59E0B",
+      purple: "#A855F7",
+      orange: "#F97316",
     };
-    return { backgroundColor: colorMap[color] || '#000' };
+    return { backgroundColor: colorMap[color] || "#000" };
   };
 
   const onCellClick = (row, col) => {
@@ -56,12 +184,15 @@ export default function Match3() {
   // Timer đếm ngược
   const intervalRef = useRef(null);
   useEffect(() => {
-    if (running) {
+    if (running && uiState === "PLAYING") {
       if (intervalRef.current) return;
       intervalRef.current = setInterval(() => {
-        setState(prev => {
+        setState((prev) => {
           if (!prev || (prev.timeLeft || 0) <= 0) return prev;
-          const next = { ...prev, timeLeft: Math.max(0, (prev.timeLeft || 0) - 1) };
+          const next = {
+            ...prev,
+            timeLeft: Math.max(0, (prev.timeLeft || 0) - 1),
+          };
           if (next.timeLeft === 0) {
             toast(`Hết giờ! Điểm đạt được: ${next.score || 0}`);
             setRunning(false);
@@ -82,27 +213,68 @@ export default function Match3() {
         intervalRef.current = null;
       }
     };
-  }, [running]);
+  }, [running, uiState]);
 
-  const renderCell = (cell) => {
-    const { data, row, col } = cell;
-    if (!data) return null;
+  /* -------------------------------------------------------------------------- */
+  /*                                  RENDERING                                 */
+  /* -------------------------------------------------------------------------- */
 
-    const isSelected = state.selectedCell?.row === row && state.selectedCell?.col === col;
+  const renderCell = ({ data, row, col }) => {
+    // 1. Render Menu Items
+    if (uiState === "MENU") {
+      const menuCell = { data: null, row, col };
+      const menuNode = MatrixMenuCell({
+        cell: menuCell,
+        rows: state.rows,
+        cols: state.cols,
+        menuCursor,
+      });
+      if (menuNode) return menuNode;
+    }
 
-    return (
-      <div
-        className={`w-full h-full rounded-lg transition-all cursor-pointer ${
-          isSelected ? 'ring-2 ring-yellow-400 scale-125 shadow-lg' : ''
-        }`}
-        style={getCandyStyle(data)}
-        onClick={(e) => {
-          e.stopPropagation();
-          onCellClick(row, col);
-        }}
-      />
-    );
+    // 2. Render Slot Items
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      const slotCell = { data: null, row, col };
+      const slotNode = MatrixSlotCell({
+        cell: slotCell,
+        slotCursor,
+        serverSaveData,
+      });
+      if (slotNode) return slotNode;
+      return null;
+    }
+
+    // 3. Render Game Items
+    if (uiState === "PLAYING") {
+      if (!data) return null;
+
+      const isSelected =
+        state.selectedCell?.row === row && state.selectedCell?.col === col;
+
+      return (
+        <div
+          className={`w-full h-full rounded-lg transition-all cursor-pointer ${
+            isSelected ? "ring-2 ring-yellow-400 scale-125 shadow-lg" : ""
+          }`}
+          style={getCandyStyle(data)}
+          onClick={(e) => {
+            e.stopPropagation();
+            onCellClick(row, col);
+          }}
+        />
+      );
+    }
+
+    return null;
   };
+
+  // Calculate active cursor
+  const activeCursor =
+    uiState === "MENU"
+      ? getMenuPosition(menuCursor, state.rows, state.cols)
+      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
+      ? getSlotPosition(slotCursor)
+      : state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
@@ -110,25 +282,73 @@ export default function Match3() {
         <h1 className="text-3xl font-bold mb-4">Match 3 Game</h1>
         <div className="text-sm text-slate-500">
           {!running ? (
-            (state.timeLeft && state.timeLeft > 0) ? (
+            state.timeLeft && state.timeLeft > 0 ? (
               <span>Nhấn Enter để bắt đầu</span>
             ) : (
               <span>Nhấn Back/Space để chơi lại</span>
             )
           ) : (
-            <span>Sử dụng các phím mũi tên để di chuyển, Enter để chọn/hoán đổi</span>
+            <span>
+              Sử dụng các phím mũi tên để di chuyển, Enter để chọn/hoán đổi
+            </span>
           )}
         </div>
+        {uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+            {uiState === "MENU"
+              ? "MENU MODE"
+              : uiState === "SAVE_SELECT"
+              ? "SELECT SLOT TO SAVE"
+              : "SELECT SLOT TO LOAD"}
+          </div>
+        )}
       </div>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
-        <MatrixBoard
-          rows={state.rows}
-          cols={state.cols}
-          cursorPosition={state.cursor}
-          gridData={state.gridData}
-          renderCell={renderCell}
-        />
+        <div className="flex flex-col gap-8">
+          <MatrixBoard
+            rows={state.rows}
+            cols={state.cols}
+            cursorPosition={activeCursor}
+            gridData={state.gridData}
+            renderCell={renderCell}
+          />
+          {/* Info Card */}
+          <GameInfoCard
+            visible={uiState !== "PLAYING"}
+            title={
+              uiState === "MENU"
+                ? MENU_OPTIONS[menuCursor]?.label
+                : uiState === "SAVE_SELECT"
+                ? `Save to Slot ${slotCursor + 1}`
+                : uiState === "LOAD_SELECT"
+                ? `Load from Slot ${slotCursor + 1}`
+                : "Game Menu"
+            }
+            description={
+              uiState === "MENU" ? (
+                "Select an option using basic controls."
+              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[slotCursor] ? (
+                  <>
+                    <div className="font-semibold">
+                      {new Date(
+                        serverSaveData.slots[slotCursor].timestamp
+                      ).toLocaleTimeString()}
+                    </div>
+                    <div className="text-sm mt-1">
+                      {serverSaveData.slots[slotCursor].preview}
+                    </div>
+                  </>
+                ) : (
+                  "Empty Slot"
+                )
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
 
         <MoveEnterControlPanel onAction={controllerAction} />
       </div>
@@ -137,7 +357,9 @@ export default function Match3() {
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
         Score: {state.score || 0}
         <div>Time: {state.timeLeft ?? 0}s</div>
-        <div>Current Cursor: {state.cursor.row}, {state.cursor.col}</div>
+        <div>
+          Current Cursor: {state.cursor.row}, {state.cursor.col}
+        </div>
         {state.selectedCell && (
           <div className="mt-1">
             Selected: {state.selectedCell.row}, {state.selectedCell.col}
