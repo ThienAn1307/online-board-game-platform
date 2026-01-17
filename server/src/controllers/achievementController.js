@@ -1,4 +1,6 @@
 import Achievement from "../models/Achievement.js";
+import User from "../models/User.js";
+import knex from "../db/connection.js";
 
 /**
  * Get current user's achievements
@@ -8,46 +10,148 @@ export async function getMyAchievements(req, res, next) {
         const userId = req.user.id;
         const achievements = await Achievement.getUserAchievements(userId);
 
-        res.json({ achievements });
+        // Get hidden achievements to mark them
+        const hiddenIds = await User.getHiddenAchievementIds(userId);
+        const hiddenSet = new Set(hiddenIds);
+
+        const mappedAchievements = achievements.map(ach => ({
+            ...ach,
+            is_hidden: hiddenSet.has(ach.id)
+        }));
+
+        res.json({
+            achievements: mappedAchievements,
+            total: mappedAchievements.length
+        });
     } catch (error) {
         next(error);
     }
 }
 
 /**
- * Get specific user's achievements
+ * Get user achievements respecting privacy settings
  */
 export async function getUserAchievements(req, res, next) {
     try {
-        const { userId } = req.params;
-        const achievements = await Achievement.getUserAchievements(userId);
+        const { id } = req.params;
+        const viewerId = req.user ? req.user.id : null;
+        const targetUserId = parseInt(id);
 
-        res.json({ achievements });
+        // 1. Check global privacy
+        const PrivacyService = (await import("../services/PrivacyService.js")).default;
+        const canView = await PrivacyService.canViewField(targetUserId, 'achievements', viewerId);
+
+        if (!canView) {
+            // If private, return empty or limit info?
+            // Usually returns empty list or 403.
+            // But if profile is public but achievements are private, we might return empty list.
+            return res.json({ achievements: [] });
+        }
+
+        // 2. Get all achievements
+        const achievements = await Achievement.getUserAchievements(targetUserId);
+
+        // 3. Get hidden achievements
+        const hiddenIds = await User.getHiddenAchievementIds(targetUserId);
+        const hiddenSet = new Set(hiddenIds);
+
+        // 4. Filter or mark hidden
+        // If viewer is owner, show all but mark hidden
+        // If viewer is not owner, filter out hidden
+        const isOwner = viewerId === targetUserId;
+
+        const visibleAchievements = achievements.filter(ach => {
+            if (isOwner) return true;
+            return !hiddenSet.has(ach.id);
+        }).map(ach => ({
+            ...ach,
+            is_hidden: hiddenSet.has(ach.id)
+        }));
+
+        res.json({ achievements: visibleAchievements });
     } catch (error) {
         next(error);
     }
 }
 
 /**
- * Check and award achievements after game completion
+ * Hide an achievement
+ */
+export async function hideAchievement(req, res, next) {
+    try {
+        const { id, achievementId } = req.params;
+        const userId = parseInt(id);
+
+        if (req.user.id !== userId) {
+            return res.status(403).json({ error: "Unauthorized" });
+        }
+
+        // Verify achievement belongs to user
+        const achievement = await knex('achievements')
+            .where({ id: achievementId, user_id: userId })
+            .first();
+
+        if (!achievement) {
+            return res.status(404).json({ error: "Achievement not found" });
+        }
+
+        // Insert into hidden
+        await knex('user_hidden_achievements')
+            .insert({
+                user_id: userId,
+                achievement_id: achievementId
+            })
+            .onConflict(['user_id', 'achievement_id'])
+            .ignore();
+
+        res.json({ message: "Achievement hidden successfully" });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Unhide an achievement
+ */
+export async function unhideAchievement(req, res, next) {
+    try {
+        const { id, achievementId } = req.params;
+        const userId = parseInt(id);
+
+        if (req.user.id !== userId) {
+            return res.status(403).json({ error: "Unauthorized" });
+        }
+
+        await knex('user_hidden_achievements')
+            .where({
+                user_id: userId,
+                achievement_id: achievementId
+            })
+            .del();
+
+        res.json({ message: "Achievement unhidden successfully" });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Check and award achievements
  */
 export async function checkAchievements(req, res, next) {
     try {
         const userId = req.user.id;
-        const { game_type, won, time_elapsed } = req.body;
+        const { gameType, result } = req.body;
 
-        if (!game_type) {
-            return res.status(400).json({ error: "game_type is required" });
+        if (!gameType || !result) {
+            return res.status(400).json({ error: "Missing gameType or result" });
         }
 
-        const awarded = await Achievement.checkAndAwardAchievements(userId, game_type, {
-            won,
-            time_elapsed,
-        });
+        const newAchievements = await Achievement.checkAndAwardAchievements(userId, gameType, result);
 
         res.json({
-            message: awarded.length > 0 ? "New achievements unlocked!" : "No new achievements",
-            awarded,
+            message: "Achievements checked",
+            newAchievements
         });
     } catch (error) {
         next(error);
