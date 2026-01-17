@@ -68,8 +68,16 @@ const options = {
                 description: 'Messaging and chat functionality',
             },
             {
+                name: 'Game Reviews',
+                description: 'Games reviews and rating - Submit ratings, write reviews, and read player feedback',
+            },
+            {
+                name: 'Review Replies',
+                description: 'Review comments and reply management',
+            },
+            {
                 name: 'Admin',
-                description: 'Administrative operations (admin only)',
+                description: 'Administrative operations - User management, reviews moderation, and system settings (admin only)',
             },
         ],
     },

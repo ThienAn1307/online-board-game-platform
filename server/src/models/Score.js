@@ -15,7 +15,6 @@ class Score extends BaseRepository {
             score: scoreData.score,
             time_elapsed: scoreData.time_elapsed || 0,
             moves_count: scoreData.moves_count || 0,
-            difficulty: scoreData.difficulty || "medium",
         });
     }
 
@@ -52,14 +51,39 @@ class Score extends BaseRepository {
     /**
      * Get user's scores for a game type
      */
-    async getUserScores(userId, gameType = null) {
+    async getUserScores(userId, gameType = null, options = {}) {
+        const { limit, offset } = options;
+
         let query = this.db(this.tableName).where({ user_id: userId });
 
         if (gameType) {
             query = query.where({ game_type: gameType });
         }
 
-        return await query.orderBy("created_at", "desc");
+        query = query.orderBy("created_at", "desc");
+
+        if (limit) {
+            query = query.limit(limit);
+        }
+        if (offset) {
+            query = query.offset(offset);
+        }
+
+        return await query;
+    }
+
+    /**
+     * Get count of user's scores
+     */
+    async getUserScoresCount(userId, gameType = null) {
+        let query = this.db(this.tableName).where({ user_id: userId });
+
+        if (gameType) {
+            query = query.where({ game_type: gameType });
+        }
+
+        const result = await query.count('* as count').first();
+        return parseInt(result.count);
     }
 
     /**

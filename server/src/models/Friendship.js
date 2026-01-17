@@ -46,11 +46,23 @@ class Friendship extends BaseRepository {
     /**
      * Get user's friends
      */
-    async getUserFriends(userId) {
-        const friends = await this.db(this.tableName)
+    async getUserFriends(userId, options = {}) {
+        const { limit, offset } = options;
+
+        let query = this.db(this.tableName)
             .where({ user_id: userId, status: "accepted" })
             .orWhere({ friend_id: userId, status: "accepted" })
             .select("*");
+
+        // Apply pagination if provided
+        if (limit) {
+            query = query.limit(limit);
+        }
+        if (offset) {
+            query = query.offset(offset);
+        }
+
+        const friends = await query;
 
         // Get friend user details
         const friendDetails = await Promise.all(
@@ -75,12 +87,39 @@ class Friendship extends BaseRepository {
     }
 
     /**
+     * Get total count of user's friends
+     */
+    async getUserFriendsCount(userId) {
+        const result = await this.db(this.tableName)
+            .where(function () {
+                this.where({ user_id: userId, status: "accepted" })
+                    .orWhere({ friend_id: userId, status: "accepted" });
+            })
+            .count("* as count")
+            .first();
+
+        return parseInt(result.count);
+    }
+
+    /**
      * Get pending friend requests for user
      */
-    async getPendingRequests(userId) {
-        const requests = await this.db(this.tableName)
+    async getPendingRequests(userId, options = {}) {
+        const { limit, offset } = options;
+
+        let query = this.db(this.tableName)
             .where({ friend_id: userId, status: "pending" })
             .select("*");
+
+        // Apply pagination if provided
+        if (limit) {
+            query = query.limit(limit);
+        }
+        if (offset) {
+            query = query.offset(offset);
+        }
+
+        const requests = await query;
 
         // Get requester details
         const requestDetails = await Promise.all(
@@ -98,6 +137,18 @@ class Friendship extends BaseRepository {
         );
 
         return requestDetails;
+    }
+
+    /**
+     * Get total count of pending friend requests for user
+     */
+    async getPendingRequestsCount(userId) {
+        const result = await this.db(this.tableName)
+            .where({ friend_id: userId, status: "pending" })
+            .count("* as count")
+            .first();
+
+        return parseInt(result.count);
     }
 }
 

@@ -75,7 +75,7 @@ router.get("/", achievementController.getMyAchievements);
  *                 achievements:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/UserAchievement'
+ *                     $ref: '#/components/schemas/Achievement'
  *       401:
  *         description: Unauthorized
  *         content:

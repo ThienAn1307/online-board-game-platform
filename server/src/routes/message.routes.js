@@ -41,7 +41,7 @@ router.use(authenticate);
  *                 messages:
  *                   type: array
  *                   items:
- *                     $ref: '#/components/schemas/MessageWithUsername'
+ *                     $ref: '#/components/schemas/Message'
  *                 total:
  *                   type: integer
  *                   example: 50

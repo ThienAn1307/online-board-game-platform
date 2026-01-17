@@ -10,10 +10,11 @@ class VerificationToken extends BaseRepository {
      * @param {number} userId - User ID
      * @param {string} token - Verification token
      * @param {string} type - Token type (default: 'email_verification')
-     * @param {number} expiresInHours - Hours until expiration (default: 24)
+     * @param {number} expiresInHours - Hours until expiration (default: 1)
+     * @param {Object} metadata - Additional data to store (optional)
      * @returns {Promise<Object>} Created token record
      */
-    async createToken(userId, token, type = 'email_verification', expiresInHours = 24) {
+    async createToken(userId, token, type = 'email_verification', expiresInHours = 1, metadata = null) {
         const expiresAt = new Date();
         expiresAt.setHours(expiresAt.getHours() + expiresInHours);
 
@@ -23,6 +24,7 @@ class VerificationToken extends BaseRepository {
             type,
             expires_at: expiresAt,
             is_used: false,
+            metadata: metadata ? JSON.stringify(metadata) : null,
         });
     }
 
@@ -42,6 +44,15 @@ class VerificationToken extends BaseRepository {
         // Check expiration
         if (new Date(tokenRecord.expires_at) < new Date()) {
             return null; // Token expired
+        }
+
+        // Parse metadata if exists
+        if (tokenRecord.metadata) {
+            try {
+                tokenRecord.metadata = JSON.parse(tokenRecord.metadata);
+            } catch (e) {
+                tokenRecord.metadata = null;
+            }
         }
 
         return tokenRecord;
