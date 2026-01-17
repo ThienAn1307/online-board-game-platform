@@ -1,22 +1,41 @@
 {
   "name": "wad-final-project-server",
   "version": "1.0.0",
-  "description": "",
+  "description": "Board Game Platform API Server",
   "main": "src/server.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon -e js,env --exec node --env-file .env.local src/server.js",
-    "start": "node --env-file .env.local src/server.js"
+    "dev": "nodemon -e js,env --env-file .env src/server.js",
+    "start": "node --env-file .env src/server.js",
+    "migrate": "cd src/db && npx knex migrate:latest --knexfile ./knexfile.js",
+    "migrate:rollback": "cd src/db && npx knex migrate:rollback --knexfile ./knexfile.js",
+    "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js",
+    "seed": "node src/db/seeds/seed_data.js"
   },
-  "keywords": [],
+  "keywords": [
+    "board-game",
+    "api",
+    "express",
+    "postgresql"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "express": "^4.21.1",
+    "@supabase/supabase-js": "^2.89.0",
+    "bcrypt": "^6.0.0",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express": "^4.22.1",
+    "jsonwebtoken": "^9.0.3",
     "knex": "^3.1.0",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.1",
+    "yamljs": "^0.3.0"
   },
   "devDependencies": {
+    "axios": "^1.13.2",
     "nodemon": "^3.1.7"
   }
 }
