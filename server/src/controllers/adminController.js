@@ -4,26 +4,67 @@ import Message from "../models/Message.js";
 import GameState from "../models/GameState.js";
 import SystemSetting from "../models/SystemSetting.js";
 import GameReview from "../models/GameReview.js";
+import { getDateRange, applyDateFilter, isValidPeriod, getPeriodLabel } from "../utils/dateHelpers.js";
 
 /**
- * Get system statistics
+ * Get system statistics with time-based filtering
  */
 export async function getStats(req, res, next) {
     try {
+        // Get period from query params (default: 'all')
+        const period = req.query.period || 'all';
+
+        // Validate period
+        if (!isValidPeriod(period)) {
+            return res.status(400).json({
+                error: "Invalid period. Must be one of: week, month, year, all"
+            });
+        }
+
+        const { startDate, endDate } = getDateRange(period);
+
+        // Total users (all time for context)
         const totalUsers = await User.count();
         const activeUsers = await User.count({ is_active: true });
-        const totalScores = await Score.count();
 
-        // Get recent users
+        // New users in period
+        let newUsersQuery = User.db("users").count("* as count");
+        if (startDate) {
+            newUsersQuery = applyDateFilter(newUsersQuery, "created_at", startDate, endDate);
+        }
+        const [{ count: newUsers }] = await newUsersQuery;
+
+        // Total scores in period
+        let scoresQuery = Score.db("scores").count("* as count");
+        if (startDate) {
+            scoresQuery = applyDateFilter(scoresQuery, "created_at", startDate, endDate);
+        }
+        const [{ count: totalScores }] = await scoresQuery;
+
+        // Total games played in period
+        let gamesPlayedQuery = Score.db("scores")
+            .countDistinct("game_type as count");
+        if (startDate) {
+            gamesPlayedQuery = applyDateFilter(gamesPlayedQuery, "created_at", startDate, endDate);
+        }
+        const [{ count: gamesPlayed }] = await gamesPlayedQuery;
+
+        // Get recent users (always show latest regardless of period)
         const recentUsers = await User.findAll({
             limit: 5,
             orderBy: [{ column: "created_at", order: "desc" }],
         });
 
-        // Get hot games (top 10 games by current active players)
-        const hotGames = await GameState.db("game_states")
+        // Get hot games (top 10 games by active players in period)
+        let hotGamesQuery = GameState.db("game_states")
             .join("games", "game_states.game_type", "games.type")
-            .where("game_states.is_completed", false)
+            .where("game_states.is_completed", false);
+
+        if (startDate) {
+            hotGamesQuery = applyDateFilter(hotGamesQuery, "game_states.created_at", startDate, endDate);
+        }
+
+        const hotGames = await hotGamesQuery
             .select(
                 "games.id",
                 "games.name",
@@ -42,9 +83,15 @@ export async function getStats(req, res, next) {
             .orderBy("active_players", "desc")
             .limit(10);
 
-        // Get best-rated games (top 10 by average rating)
-        const bestRatedGamesRaw = await GameReview.db("game_reviews")
-            .join("games", "game_reviews.game_id", "games.id")
+        // Get best-rated games (top 10 by average rating in period)
+        let bestRatedGamesQuery = GameReview.db("game_reviews")
+            .join("games", "game_reviews.game_id", "games.id");
+
+        if (startDate) {
+            bestRatedGamesQuery = applyDateFilter(bestRatedGamesQuery, "game_reviews.created_at", startDate, endDate);
+        }
+
+        const bestRatedGamesRaw = await bestRatedGamesQuery
             .select(
                 "games.id",
                 "games.name",
@@ -61,7 +108,7 @@ export async function getStats(req, res, next) {
                 "games.category",
                 "games.icon_url"
             )
-            .having("review_count", ">=", 1) // At least 1 review
+            .having("review_count", ">=", 1)
             .orderBy("avg_rating", "desc")
             .orderBy("review_count", "desc")
             .limit(10);
@@ -79,24 +126,45 @@ export async function getStats(req, res, next) {
 
         const gamesWithStats = await Promise.all(
             allGames.map(async (game) => {
-                // Count plays (total scores for this game)
-                const [{ play_count }] = await Score.db("scores")
+                // Count plays (scores for this game in period)
+                let playsQuery = Score.db("scores")
                     .where("game_type", game.type)
                     .count("* as play_count");
 
-                // Count favorites
-                const [{ favorite_count }] = await User.db("user_favorite_games")
+                if (startDate) {
+                    playsQuery = applyDateFilter(playsQuery, "created_at", startDate, endDate);
+                }
+                const [{ play_count }] = await playsQuery;
+
+                // Count favorites (in period)
+                let favoritesQuery = User.db("user_favorite_games")
                     .where("game_id", game.id)
                     .count("* as favorite_count");
 
-                // Count reviews (comments)
-                const [{ review_count }] = await GameReview.db("game_reviews")
+                if (startDate) {
+                    favoritesQuery = applyDateFilter(favoritesQuery, "created_at", startDate, endDate);
+                }
+                const [{ favorite_count }] = await favoritesQuery;
+
+                // Count reviews (in period)
+                let reviewsQuery = GameReview.db("game_reviews")
                     .where("game_id", game.id)
                     .count("* as review_count");
 
-                // Get average rating
-                const ratingResult = await GameReview.db("game_reviews")
-                    .where("game_id", game.id)
+                if (startDate) {
+                    reviewsQuery = applyDateFilter(reviewsQuery, "created_at", startDate, endDate);
+                }
+                const [{ review_count }] = await reviewsQuery;
+
+                // Get average rating (in period)
+                let ratingQuery = GameReview.db("game_reviews")
+                    .where("game_id", game.id);
+
+                if (startDate) {
+                    ratingQuery = applyDateFilter(ratingQuery, "created_at", startDate, endDate);
+                }
+
+                const ratingResult = await ratingQuery
                     .avg("rating as avg_rating")
                     .first();
 
@@ -122,10 +190,18 @@ export async function getStats(req, res, next) {
         );
 
         res.json({
+            period: {
+                type: period,
+                label: getPeriodLabel(period),
+                start_date: startDate,
+                end_date: endDate,
+            },
             stats: {
                 total_users: totalUsers,
                 active_users: activeUsers,
-                total_scores: totalScores,
+                new_users: parseInt(newUsers),
+                total_scores: parseInt(totalScores),
+                games_played: parseInt(gamesPlayed),
             },
             recent_users: recentUsers.map((u) => User.sanitizeUser(u)),
             hot_games: hotGames.map((g) => ({
@@ -134,6 +210,106 @@ export async function getStats(req, res, next) {
             })),
             best_rated_games: bestRatedGames,
             games_with_interactions: gamesWithStats,
+        });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
+ * Get time-series statistics for charts
+ */
+export async function getTimeSeriesStats(req, res, next) {
+    try {
+        const period = req.query.period || 'month';
+        const metric = req.query.metric || 'users'; // users, scores, games
+
+        if (!isValidPeriod(period)) {
+            return res.status(400).json({
+                error: "Invalid period. Must be one of: week, month, year, all"
+            });
+        }
+
+        const { startDate, endDate } = getDateRange(period);
+
+        // Determine grouping format based on period
+        let dateFormat;
+        let groupByFormat;
+
+        if (period === 'week') {
+            dateFormat = '%Y-%m-%d';
+            groupByFormat = 'day';
+        } else if (period === 'month') {
+            dateFormat = '%Y-%m-%d';
+            groupByFormat = 'day';
+        } else if (period === 'year') {
+            dateFormat = '%Y-%m';
+            groupByFormat = 'month';
+        } else {
+            dateFormat = '%Y-%m';
+            groupByFormat = 'month';
+        }
+
+        let data = [];
+
+        // Get data based on metric type
+        if (metric === 'users') {
+            let query = User.db('users')
+                .select(User.db.raw(`DATE_FORMAT(created_at, '${dateFormat}') as date`))
+                .count('* as count');
+
+            if (startDate) {
+                query = applyDateFilter(query, 'created_at', startDate, endDate);
+            }
+
+            data = await query
+                .groupBy(User.db.raw(`DATE_FORMAT(created_at, '${dateFormat}')`))
+                .orderBy('date', 'asc');
+
+        } else if (metric === 'scores') {
+            let query = Score.db('scores')
+                .select(Score.db.raw(`DATE_FORMAT(created_at, '${dateFormat}') as date`))
+                .count('* as count');
+
+            if (startDate) {
+                query = applyDateFilter(query, 'created_at', startDate, endDate);
+            }
+
+            data = await query
+                .groupBy(Score.db.raw(`DATE_FORMAT(created_at, '${dateFormat}')`))
+                .orderBy('date', 'asc');
+
+        } else if (metric === 'games') {
+            let query = Score.db('scores')
+                .select(Score.db.raw(`DATE_FORMAT(created_at, '${dateFormat}') as date`))
+                .countDistinct('game_type as count');
+
+            if (startDate) {
+                query = applyDateFilter(query, 'created_at', startDate, endDate);
+            }
+
+            data = await query
+                .groupBy(Score.db.raw(`DATE_FORMAT(created_at, '${dateFormat}')`))
+                .orderBy('date', 'asc');
+        } else {
+            return res.status(400).json({
+                error: "Invalid metric. Must be one of: users, scores, games"
+            });
+        }
+
+        res.json({
+            period: {
+                type: period,
+                label: getPeriodLabel(period),
+                start_date: startDate,
+                end_date: endDate,
+            },
+            metric,
+            group_by: groupByFormat,
+            data: data.map(d => ({
+                date: d.date,
+                count: parseInt(d.count)
+            }))
         });
     } catch (error) {
         next(error);
