@@ -406,7 +406,6 @@ router.get("/settings", adminController.getSettings);
  *       content:
  *         application/json:
  *           schema:
- *           schema:
  *             type: object
  *             required:
  *               - key
