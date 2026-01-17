@@ -75,10 +75,22 @@ export async function getUserScores(req, res, next) {
     try {
         const { userId } = req.params;
         const { gameType } = req.query;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
 
-        const scores = await Score.getUserScores(userId, gameType);
+        const scores = await Score.getUserScores(userId, gameType, { limit, offset });
+        const totalCount = await Score.getUserScoresCount(userId, gameType);
 
-        res.json({ scores });
+        res.json({
+            scores,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }
