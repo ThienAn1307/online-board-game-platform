@@ -46,6 +46,42 @@ router.get("/", friendController.getFriends);
 
 /**
  * @openapi
+ * /friends/user/{id}:
+ *   get:
+ *     summary: Get another user's friends
+ *     description: Retrieve friend list of another user (subject to privacy settings)
+ *     tags:
+ *       - Friends
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: Friends retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 friends:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Friendship'
+ *       404:
+ *         description: User not found
+ *       500:
+ *         description: Server error
+ */
+router.get("/user/:id", friendController.getUserFriends);
+
+/**
+ * @openapi
  * /friends/requests:
  *   get:
  *     summary: Get pending friend requests

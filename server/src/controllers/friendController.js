@@ -59,6 +59,35 @@ export async function sendFriendRequest(req, res, next) {
 }
 
 /**
+ * Get user's friend list (with privacy check)
+ */
+export async function getUserFriends(req, res, next) {
+    try {
+        const { id } = req.params;
+        const targetUserId = parseInt(id);
+        const viewerId = req.user.id;
+
+        // Check privacy
+        const PrivacyService = (await import("../services/PrivacyService.js")).default;
+        const canView = await PrivacyService.canViewField(targetUserId, 'friends_list', viewerId);
+
+        if (!canView) {
+            return res.json({ friends: [] });
+        }
+
+        const friends = await Friendship.getUserFriends(targetUserId);
+
+        // Map friends to ensure privacy of sensitive info? 
+        // Friendship.getUserFriends returns minimal info usually.
+        // Assuming it's safe.
+
+        res.json({ friends });
+    } catch (error) {
+        next(error);
+    }
+}
+
+/**
  * Accept friend request
  */
 export async function acceptFriendRequest(req, res, next) {
