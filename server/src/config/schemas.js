@@ -669,46 +669,69 @@
  *           example: 10
  * 
  *     # ==================== Phase 5 & 6 Schemas ====================
-    FavoriteGame:
-      type: object
-      properties:
-        id:
-          type: integer
-          example: 1
-        name:
-          type: string
-          example: "Connect 5"
-        type:
-          type: string
-          example: "connect5"
-        category:
-          type: string
-          example: "Strategy"
-        icon_url:
-          type: string
-          nullable: true
-          example: "/icons/connect5.png"
-        added_at:
-          type: string
-          format: date-time
-
-    CurrentGame:
-      type: object
-      properties:
-        game_name:
-          type: string
-          example: "Chess"
-        game_type:
-          type: string
-          example: "chess"
-        last_played:
-          type: string
-          format: date-time
-        total_score:
-          type: integer
-          example: 1500
-
-  securitySchemes:
+ *     FavoriteGame:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: integer
+ *           example: 1
+ *         name:
+ *           type: string
+ *           example: "Connect 5"
+ *         type:
+ *           type: string
+ *           example: "connect5"
+ *         category:
+ *           type: string
+ *           example: "Strategy"
+ *         icon_url:
+ *           type: string
+ *           nullable: true
+ *           example: "/icons/connect5.png"
+ *         added_at:
+ *           type: string
+ *           format: date-time
+ * 
+ *     CurrentGame:
+ *       type: object
+ *       properties:
+ *         game_name:
+ *           type: string
+ *           example: "Chess"
+ *         game_type:
+ *           type: string
+ *           example: "chess"
+ *         last_played:
+ *           type: string
+ *           format: date-time
+ *         total_score:
+ *           type: integer
+ *           example: 1500
+ * 
+ *     AchievementDisplay:
+ *       type: object
+ *       properties:
+ *         id:
+ *           type: integer
+ *           example: 10
+ *         user_id:
+ *           type: integer
+ *           example: 20
+ *         achievement_type:
+ *           type: string
+ *           example: "first_win"
+ *         game_type:
+ *           type: string
+ *           nullable: true
+ *           example: "chess"
+ *         earned_at:
+ *           type: string
+ *           format: date-time
+ *         is_hidden:
+ *           type: boolean
+ *           example: false
+ * 
+ *   securitySchemes:
  *     BearerAuth:
  *       type: http
  *       scheme: bearer

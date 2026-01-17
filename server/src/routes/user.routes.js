@@ -1,5 +1,6 @@
 import express from "express";
 import * as userController from "../controllers/userController.js";
+import * as achievementController from "../controllers/achievementController.js";
 import { authenticate } from "../middleware/auth.js";
 import { requireAdmin } from "../middleware/admin.js";
 
@@ -189,25 +190,23 @@ router.get("/:id/stats", userController.getUserStats);
  *                 type: string
  *                 maxLength: 100
  *                 example: John Smith
-              avatar_url:
-                type: string
-                example: https://example.com/avatar.jpg
-              bio:
-                type: string
-                maxLength: 500
-                example: Gamer since 1990
-              location:
-                type: string
-                example: Ho Chi Minh City
-              phone:
-                type: string
-                example: +84987654321
-              birth_date:
-                type: string
-                format: date
-                example: 1995-01-01
-
-
+ *               avatar_url:
+ *                 type: string
+ *                 example: https://example.com/avatar.jpg
+ *               bio:
+ *                 type: string
+ *                 maxLength: 500
+ *                 example: Gamer since 1990
+ *               location:
+ *                 type: string
+ *                 example: Ho Chi Minh City
+ *               phone:
+ *                 type: string
+ *                 example: +84987654321
+ *               birth_date:
+ *                 type: string
+ *                 format: date
+ *                 example: 1995-01-01
  *     responses:
  *       200:
  *         description: User updated successfully
@@ -707,5 +706,97 @@ router.delete("/:id/favorite-games/:gameId", userController.removeFavoriteGame);
  *                     $ref: '#/components/schemas/CurrentGame'
  */
 router.get("/:id/games-playing", userController.getCurrentGames);
+
+
+/**
+ * @openapi
+ * /users/{id}/achievements:
+ *   get:
+ *     summary: Get user achievements
+ *     description: Retrieve list of user achievements (respects privacy settings)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *     responses:
+ *       200:
+ *         description: List of achievements
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 achievements:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/Achievement'
+ */
+router.get("/:id/achievements", achievementController.getUserAchievements);
+
+/**
+ * @openapi
+ * /users/{id}/achievements/{achievementId}/hidden:
+ *   post:
+ *     summary: Hide an achievement
+ *     description: Hide a specific achievement from public view (Owner only)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *       - in: path
+ *         name: achievementId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Achievement ID
+ *     responses:
+ *       200:
+ *         description: Achievement hidden successfully
+ *       403:
+ *         description: Unauthorized
+ *       404:
+ *         description: Achievement not found
+ *   delete:
+ *     summary: Unhide an achievement
+ *     description: Make a hidden achievement visible again (Owner only)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *       - in: path
+ *         name: achievementId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Achievement ID
+ *     responses:
+ *       200:
+ *         description: Achievement unhidden successfully
+ *       403:
+ *         description: Unauthorized
+ */
+router.post("/:id/achievements/:achievementId/hidden", achievementController.hideAchievement);
+router.delete("/:id/achievements/:achievementId/hidden", achievementController.unhideAchievement);
 
 export default router;
