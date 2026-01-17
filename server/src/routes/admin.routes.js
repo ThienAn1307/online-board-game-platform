@@ -13,8 +13,14 @@ router.use(requireAdmin);
  * @openapi
  * /admin/stats:
  *   get:
- *     summary: Get system statistics (Admin only)
- *     description: Retrieve comprehensive system statistics including user count, game count, and activity metrics
+ *     summary: Get comprehensive system statistics (Admin only)
+ *     description: |
+ *       Retrieve comprehensive system statistics including:
+ *       - User and score statistics
+ *       - Recent users
+ *       - Hot games (top 10 by active players)
+ *       - Best-rated games (top 10 by average rating)
+ *       - All games with interaction metrics (plays, favorites, reviews, ratings)
  *     tags:
  *       - Admin
  *     security:
@@ -25,7 +31,135 @@ router.use(requireAdmin);
  *         content:
  *           application/json:
  *             schema:
- *               $ref: '#/components/schemas/SystemStats'
+ *               type: object
+ *               properties:
+ *                 stats:
+ *                   type: object
+ *                   properties:
+ *                     total_users:
+ *                       type: integer
+ *                       example: 150
+ *                     active_users:
+ *                       type: integer
+ *                       example: 142
+ *                     total_scores:
+ *                       type: integer
+ *                       example: 8920
+ *                 recent_users:
+ *                   type: array
+ *                   description: 5 most recently registered users
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       username:
+ *                         type: string
+ *                       email:
+ *                         type: string
+ *                       display_name:
+ *                         type: string
+ *                       is_admin:
+ *                         type: boolean
+ *                       is_active:
+ *                         type: boolean
+ *                       created_at:
+ *                         type: string
+ *                         format: date-time
+ *                 hot_games:
+ *                   type: array
+ *                   description: Top 10 games by current active players
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 1
+ *                       name:
+ *                         type: string
+ *                         example: Chess
+ *                       type:
+ *                         type: string
+ *                         example: chess
+ *                       category:
+ *                         type: string
+ *                         example: Strategy
+ *                       icon_url:
+ *                         type: string
+ *                         nullable: true
+ *                       active_players:
+ *                         type: integer
+ *                         description: Number of players currently playing
+ *                         example: 45
+ *                 best_rated_games:
+ *                   type: array
+ *                   description: Top 10 games by average rating (minimum 1 review)
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                         example: 2
+ *                       name:
+ *                         type: string
+ *                         example: Connect 5
+ *                       type:
+ *                         type: string
+ *                         example: connect5
+ *                       category:
+ *                         type: string
+ *                         example: Strategy
+ *                       icon_url:
+ *                         type: string
+ *                         nullable: true
+ *                       avg_rating:
+ *                         type: number
+ *                         format: float
+ *                         description: Average rating (1-5)
+ *                         example: 4.75
+ *                       review_count:
+ *                         type: integer
+ *                         description: Total number of reviews
+ *                         example: 120
+ *                 games_with_interactions:
+ *                   type: array
+ *                   description: All games with complete interaction statistics
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:
+ *                         type: integer
+ *                       name:
+ *                         type: string
+ *                       type:
+ *                         type: string
+ *                       category:
+ *                         type: string
+ *                       icon_url:
+ *                         type: string
+ *                         nullable: true
+ *                       is_active:
+ *                         type: boolean
+ *                       interactions:
+ *                         type: object
+ *                         properties:
+ *                           play_count:
+ *                             type: integer
+ *                             description: Total number of plays (scores submitted)
+ *                             example: 523
+ *                           favorite_count:
+ *                             type: integer
+ *                             description: Number of users who favorited this game
+ *                             example: 78
+ *                           review_count:
+ *                             type: integer
+ *                             description: Number of reviews/comments
+ *                             example: 45
+ *                           avg_rating:
+ *                             type: number
+ *                             format: float
+ *                             description: Average rating (0 if no reviews)
+ *                             example: 4.2
  *       401:
  *         description: Unauthorized
  *         content:
