@@ -247,10 +247,21 @@ class GameReview extends BaseRepository {
             ratingDistribution[item.rating] = parseInt(item.count);
         });
 
+        // Calculate recommended percentage
+        const recommendedCount = await this.db(this.tableName)
+            .where({ game_id: gameId, is_recommended: true })
+            .count('* as count')
+            .first();
+
+        const recommendedPercentage = total > 0
+            ? parseFloat(((parseInt(recommendedCount.count) / total) * 100).toFixed(1))
+            : 0;
+
         return {
             average_rating: parseFloat(average.toFixed(2)),
             total_reviews: total,
-            distribution: ratingDistribution,
+            rating_distribution: ratingDistribution,
+            recommended_percentage: recommendedPercentage,
         };
     }
 
