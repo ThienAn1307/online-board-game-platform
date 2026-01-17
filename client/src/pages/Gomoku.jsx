@@ -34,10 +34,6 @@ export default function Gomoku() {
   const [searchParams] = useSearchParams();
   const winCondition = parseInt(searchParams.get("k") || "5");
 
-  /* -------------------------------------------------------------------------- */
-  /*                                    STATE                                   */
-  /* -------------------------------------------------------------------------- */
-  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
@@ -56,10 +52,6 @@ export default function Gomoku() {
 
   const [error, setError] = useState(null);
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  HANDLERS                                  */
-  /* -------------------------------------------------------------------------- */
-
   const fetchSaves = async () => {
     try {
       const gameKey = `gomoku${winCondition}`;
@@ -67,12 +59,11 @@ export default function Gomoku() {
       if (data && data.state_data && data.state_data.slots) {
         setServerSaveData(data.state_data);
       } else {
-        // Initialize if empty
         setServerSaveData({ slots: {} });
       }
     } catch (err) {
       console.error("Failed to fetch saves", err);
-      // Fallback
+      console.error("Failed to fetch saves", err);
       setServerSaveData({ slots: {} });
     }
   };
@@ -128,7 +119,6 @@ export default function Gomoku() {
   };
 
   const handleMenuAction = async (action) => {
-    // Determine which options we are navigating
     const currentOptions =
       uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
 
@@ -157,28 +147,12 @@ export default function Gomoku() {
       }
     } else if (action === "BACK") {
       if (uiState === "MENU") setUiState("PLAYING");
-      // If START_SCREEN, BACK might exit to main menu?
       if (uiState === "START_SCREEN") handleExit();
     }
   };
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      // Return to the appropriate menu state
-      // We can infer this: if gameState is fresh/empty/null we might want START_SCREEN
-      // But simpler: just go to MENU. If logic requires START_SCREEN, user can hit Exit to go there?
-      // Actually, let's check if we are pre-game.
-      // Gomoku always initializes with default state, so hard to tell.
-      // We can track `previousState` but that adds complexity.
-      // For now, default to MENU. The user can navigate to Exit or Resume (if game started).
-      // Correction: If we were in START_SCREEN, we don't want to go to MENU (Resume/Save/Load) because Save is valid only if playing.
-      // Let's assume if we loaded, we go to PLAYING. If we cancelled load, we go back to...
-      // Start Screen makes sense if we haven't played yet.
-      // Let's just go to START_SCREEN if history is empty? Gomoku doesn't track history here.
-      // Let's stick to MENU for now, or START_SCREEN if we can detect.
-      // Actually, let's just go back to "MENU" generally, but if we really want to be polished...
-      // Let's fallback to START_SCREEN if the game hasn't "started".
-      // For Gomoku, "Started" means pieces on board? `Object.keys(gridData).length > 0`.
       const hasStarted = Object.keys(gameState.gridData).length > 0;
       setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
@@ -213,14 +187,12 @@ export default function Gomoku() {
         return;
       }
 
-      // Global toggle for menu (BACK button in PLAYING mode)
       if (action === "BACK" && uiState === "PLAYING") {
         setUiState("MENU");
         setMenuCursor(0);
         return;
       }
 
-      // Game Logic (Only when PLAYING)
       if (uiState === "PLAYING") {
         const newState = gomokuControllerAction(gameState, action);
         setGameState(newState);
@@ -234,12 +206,7 @@ export default function Gomoku() {
 
   const gameControlKey = `gomoku${gameState.winCondition}`;
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  RENDERING                                 */
-  /* -------------------------------------------------------------------------- */
-
   const renderCell = (cell) => {
-    // 1. Render Menu Items (Start Screen or In-Game Menu)
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
@@ -253,7 +220,6 @@ export default function Gomoku() {
       if (menuNode) return menuNode;
     }
 
-    // 2. Render Slot Items
     if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
       const slotNode = MatrixSlotCell({
         cell,
@@ -261,12 +227,8 @@ export default function Gomoku() {
         serverSaveData,
       });
       if (slotNode) return slotNode;
-      // Hide pieces in slot mode
       return null;
     }
-
-    // 3. Render Game Pieces
-    // Show pieces even in MENU, but maybe not START_SCREEN (it's empty anyway)
     if ((uiState === "PLAYING" || uiState === "MENU") && cell.data) {
       return (
         <div className="w-full h-full flex items-center justify-center">
@@ -361,7 +323,7 @@ export default function Gomoku() {
             cursorPosition={activeCursor}
             gridData={gameState.gridData}
             renderCell={renderCell}
-            showLines={uiState === "PLAYING"} // Hide lines in MENU mode for cleaner look
+            showLines={uiState === "PLAYING"}
           />
 
           {/* Info Card - Only visible in non-PLAYING states */}

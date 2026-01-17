@@ -29,10 +29,6 @@ export default function DrawingBoard() {
   const rows = 15;
   const cols = 15;
 
-  /* -------------------------------------------------------------------------- */
-  /*                                    STATE                                   */
-  /* -------------------------------------------------------------------------- */
-  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
@@ -46,17 +42,11 @@ export default function DrawingBoard() {
     showControls: false,
   });
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  HANDLERS                                  */
-  /* -------------------------------------------------------------------------- */
   const handleExit = () => {
     navigate("/game");
   };
 
   const handleRestart = () => {
-    // For Drawing Board, restart mostly means clearing grid?
-    // Or just staying as is but in PLAYING mode.
-    // Let's reset grid if it's "New Game"
     setState({
       cursor: { row: 0, col: 0 },
       gridData: {},
@@ -149,7 +139,6 @@ export default function DrawingBoard() {
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      // Check if grid has any data
       const hasStarted = Object.keys(state.gridData).length > 0;
       setUiState(hasStarted ? "MENU" : "START_SCREEN");
       return;
@@ -173,7 +162,6 @@ export default function DrawingBoard() {
   };
 
   const controllerAction = (action) => {
-    // 1. Menu Routing
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -183,26 +171,19 @@ export default function DrawingBoard() {
       return;
     }
 
-    // 2. Play Mode - Global Back
     if (action === "BACK" && uiState === "PLAYING") {
       setUiState("MENU");
       setMenuCursor(0);
       return;
     }
 
-    // 3. Play Mode - Game Logic
     if (uiState !== "PLAYING") return;
 
     const newState = drawingControllerAction(state, action);
     setState(newState);
   };
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  RENDERING                                 */
-  /* -------------------------------------------------------------------------- */
-
   const renderCell = ({ data, row, col }) => {
-    // 1. Render Menu Items
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
@@ -217,7 +198,6 @@ export default function DrawingBoard() {
       if (menuNode) return menuNode;
     }
 
-    // 2. Render Slot Items
     if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
       const slotCell = { data: null, row, col };
       const slotNode = MatrixSlotCell({
@@ -229,7 +209,6 @@ export default function DrawingBoard() {
       return null;
     }
 
-    // 3. Game Items
     if (uiState === "PLAYING") {
       return (
         <div

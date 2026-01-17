@@ -27,10 +27,6 @@ export default function Match3() {
   const rows = 8;
   const cols = 8;
 
-  /* -------------------------------------------------------------------------- */
-  /*                                    STATE                                   */
-  /* -------------------------------------------------------------------------- */
-  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
@@ -39,9 +35,6 @@ export default function Match3() {
   const [state, setState] = useState(() => initMatch3Game());
   const [running, setRunning] = useState(false);
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  HANDLERS                                  */
-  /* -------------------------------------------------------------------------- */
   const handleExit = () => {
     navigate("/game");
   };
@@ -136,13 +129,6 @@ export default function Match3() {
 
   const handleSlotAction = (action) => {
     if (action === "BACK") {
-      // Logic for Match3 is trickier because we check timeLeft/score to see if "started"
-      // Or just check if running?
-      const hasStarted = state.score > 0 || state.timeLeft < 100; // Assuming 100 is init?
-      // Actually Match3 init time?
-      // initMatch3Game has timeLeft?:
-      // Let's assume MENU if not sure. Or START_SCREEN.
-      // For now, let's default to MENU, unless we explicitly know we are fresh.
       setUiState("MENU"); // Safe default
       return;
     }
@@ -165,7 +151,6 @@ export default function Match3() {
   };
 
   const handleGameAction = (action) => {
-    // Global toggle for menu (BACK button in PLAYING mode)
     if (action === "BACK") {
       if (uiState === "PLAYING") {
         setUiState("MENU");
@@ -179,7 +164,6 @@ export default function Match3() {
       return newGame;
     }
 
-    // Nếu trò chơi chưa chạy, chỉ cho phép nhấn Enter để bắt đầu
     if (!running) {
       if (action === "ENTER") {
         if (state.timeLeft && state.timeLeft > 0) {
@@ -195,7 +179,6 @@ export default function Match3() {
   };
 
   const controllerAction = (action) => {
-    // 1. Menu Routing
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -228,7 +211,6 @@ export default function Match3() {
     setState(newState);
   };
 
-  // Timer đếm ngược
   const intervalRef = useRef(null);
   useEffect(() => {
     if (running && uiState === "PLAYING") {
@@ -262,12 +244,7 @@ export default function Match3() {
     };
   }, [running, uiState]);
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  RENDERING                                 */
-  /* -------------------------------------------------------------------------- */
-
   const renderCell = ({ data, row, col }) => {
-    // 1. Render Menu Items
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
@@ -282,7 +259,6 @@ export default function Match3() {
       if (menuNode) return menuNode;
     }
 
-    // 2. Render Slot Items
     if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
       const slotCell = { data: null, row, col };
       const slotNode = MatrixSlotCell({
@@ -294,7 +270,6 @@ export default function Match3() {
       return null;
     }
 
-    // 3. Render Game Items
     if (uiState === "PLAYING") {
       if (!data) return null;
 
@@ -318,7 +293,6 @@ export default function Match3() {
     return null;
   };
 
-  // Calculate active cursor
   const options =
     uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =

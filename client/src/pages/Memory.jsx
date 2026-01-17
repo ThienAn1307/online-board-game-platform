@@ -37,10 +37,6 @@ export default function Memory() {
   const rows = parseInt(searchParams.get("rows") || "3");
   const cols = parseInt(searchParams.get("cols") || "4");
 
-  /* -------------------------------------------------------------------------- */
-  /*                                    STATE                                   */
-  /* -------------------------------------------------------------------------- */
-  // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT, START_SCREEN
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
@@ -50,16 +46,11 @@ export default function Memory() {
   const [running, setRunning] = useState(false);
   const intervalRef = useRef(null);
 
-  // Reset game if rows/cols change
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
     setRunning(false);
     setUiState("START_SCREEN");
   }, [rows, cols]);
-
-  /* -------------------------------------------------------------------------- */
-  /*                                  HANDLERS                                  */
-  /* -------------------------------------------------------------------------- */
 
   const handleRestart = () => {
     setState(initMemoryGame(rows, cols));
@@ -228,7 +219,6 @@ export default function Memory() {
 
   // Keyboard/gamepad handler using shared hook
   const { handleAction } = useGameController((action) => {
-    // 1. Menu Routing
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       handleMenuAction(action);
       return;
@@ -238,7 +228,6 @@ export default function Memory() {
       return;
     }
 
-    // 2. Play Mode - Global Back
     if (action === "BACK") {
       if (uiState === "PLAYING") {
         setUiState("MENU");
@@ -248,7 +237,6 @@ export default function Memory() {
       }
     }
 
-    // 3. Play Mode - Game Logic
     if (uiState !== "PLAYING") return;
 
     // If not running, only ENTER starts the timer/game
@@ -300,12 +288,7 @@ export default function Memory() {
     };
   }, [running, uiState]);
 
-  /* -------------------------------------------------------------------------- */
-  /*                                  RENDERING                                 */
-  /* -------------------------------------------------------------------------- */
-
   const renderCell = ({ data, row, col }) => {
-    // 1. Render Menu Items
     if (uiState === "MENU" || uiState === "START_SCREEN") {
       const options =
         uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
@@ -320,7 +303,6 @@ export default function Memory() {
       if (menuNode) return menuNode;
     }
 
-    // 2. Render Slot Items
     if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
       const slotCell = { data: null, row, col };
       const slotNode = MatrixSlotCell({
@@ -332,7 +314,6 @@ export default function Memory() {
       return null;
     }
 
-    // 3. Render Game Items
     if (uiState === "PLAYING") {
       if (!data) return null;
       return (
@@ -363,7 +344,6 @@ export default function Memory() {
     return null;
   };
 
-  // Calculate active cursor
   const options =
     uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
   const activeCursor =
