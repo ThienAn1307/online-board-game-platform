@@ -7,6 +7,7 @@ import scoreRoutes from "./score.routes.js";
 import gameRoutes from "./game.routes.js";
 import achievementRoutes from "./achievement.routes.js";
 import adminRoutes from "./admin.routes.js";
+import privacyRoutes from "./privacy.routes.js";
 
 const router = express.Router();
 
@@ -19,6 +20,7 @@ router.use("/scores", scoreRoutes);
 router.use("/games", gameRoutes);
 router.use("/achievements", achievementRoutes);
 router.use("/admin", adminRoutes);
+router.use("/users", privacyRoutes);
 
 // Health check
 router.get("/health", (req, res) => {
