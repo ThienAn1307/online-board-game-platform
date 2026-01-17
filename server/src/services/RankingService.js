@@ -317,5 +317,5 @@ class RankingService {
             }))
         };
     }
-
+}
 export default RankingService;
