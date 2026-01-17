@@ -406,7 +406,23 @@ router.get("/settings", adminController.getSettings);
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/UpdateSettingRequest'
+ *           schema:
+ *             type: object
+ *             required:
+ *               - key
+ *               - value
+ *             properties:
+ *               key:
+ *                 type: string
+ *                 example: game_gomoku_enabled
+ *               value:
+ *                 description: Setting value (can be any type)
+ *                 oneOf:
+ *                   - type: boolean
+ *                   - type: string
+ *                   - type: number
+ *                   - type: object
+ *                 example: true
  *     responses:
  *       200:
  *         description: Settings updated successfully
@@ -464,7 +480,13 @@ router.put("/settings", adminController.updateSettings);
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/ToggleGameRequest'
+ *             type: object
+ *             required:
+ *               - is_enabled
+ *             properties:
+ *               is_enabled:
+ *                 type: boolean
+ *                 example: true
  *     responses:
  *       200:
  *         description: Game status toggled successfully
