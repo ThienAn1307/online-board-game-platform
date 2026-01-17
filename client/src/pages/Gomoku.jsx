@@ -2,6 +2,7 @@ import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState } from "react";
+import { useGameController } from "@/hooks/useGameController";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
 import { toast, Toaster } from "sonner";
@@ -210,6 +211,8 @@ export default function Gomoku() {
       toast.error(error.message);
     }
   };
+
+  useGameController(controllerAction);
 
   const gameControlKey = `gomoku${gameState.winCondition}`;
 
