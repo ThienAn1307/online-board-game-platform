@@ -8,7 +8,12 @@ import knex from "../db/connection.js";
 export async function getMyAchievements(req, res, next) {
     try {
         const userId = req.user.id;
-        const achievements = await Achievement.getUserAchievements(userId);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        const achievements = await Achievement.getUserAchievements(userId, { limit, offset });
+        const totalCount = await Achievement.getUserAchievementsCount(userId);
 
         // Get hidden achievements to mark them
         const hiddenIds = await User.getHiddenAchievementIds(userId);
@@ -21,7 +26,12 @@ export async function getMyAchievements(req, res, next) {
 
         res.json({
             achievements: mappedAchievements,
-            total: mappedAchievements.length
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
         });
     } catch (error) {
         next(error);
@@ -36,6 +46,9 @@ export async function getUserAchievements(req, res, next) {
         const { id } = req.params;
         const viewerId = req.user ? req.user.id : null;
         const targetUserId = parseInt(id);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
 
         // 1. Check global privacy
         const PrivacyService = (await import("../services/PrivacyService.js")).default;
@@ -45,11 +58,20 @@ export async function getUserAchievements(req, res, next) {
             // If private, return empty or limit info?
             // Usually returns empty list or 403.
             // But if profile is public but achievements are private, we might return empty list.
-            return res.json({ achievements: [] });
+            return res.json({
+                achievements: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
         }
 
         // 2. Get all achievements
-        const achievements = await Achievement.getUserAchievements(targetUserId);
+        const achievements = await Achievement.getUserAchievements(targetUserId, { limit, offset });
+        const totalCount = await Achievement.getUserAchievementsCount(targetUserId);
 
         // 3. Get hidden achievements
         const hiddenIds = await User.getHiddenAchievementIds(targetUserId);
@@ -68,7 +90,18 @@ export async function getUserAchievements(req, res, next) {
             is_hidden: hiddenSet.has(ach.id)
         }));
 
-        res.json({ achievements: visibleAchievements });
+        // Adjust total count if filtering hidden achievements
+        const visibleTotal = isOwner ? totalCount : totalCount - hiddenIds.length;
+
+        res.json({
+            achievements: visibleAchievements,
+            pagination: {
+                page,
+                limit,
+                total: visibleTotal,
+                totalPages: Math.ceil(visibleTotal / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }

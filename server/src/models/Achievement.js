@@ -27,11 +27,22 @@ class Achievement extends BaseRepository {
     /**
      * Get user's achievements
      */
-    async getUserAchievements(userId) {
+    async getUserAchievements(userId, options = {}) {
+        const { limit, offset } = options;
+
         return await this.findAll({
             where: { user_id: userId },
             orderBy: [{ column: "earned_at", order: "desc" }],
+            limit,
+            offset
         });
+    }
+
+    /**
+     * Get count of user's achievements
+     */
+    async getUserAchievementsCount(userId) {
+        return await this.count({ user_id: userId });
     }
 
     /**
