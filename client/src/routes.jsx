@@ -11,40 +11,8 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
-export const routes = {
-  root: "/",
-
-  game: "/game",
-  gomoku: "/game/gomoku",
-  drawing: "/game/drawing",
-  memory: "/game/memory",
-  match3: "/game/match3",
-  snake: "/game/snake",
-
-  login: "/auth/login",
-  register: "/auth/register",
-
-  admin: "/admin",
-};
-
-const requireAuth = () => {
-  if (!localStorage.getItem("token")) {
-    return redirect(routes.login);
-  }
-  return null;
-};
-
-const requireAdmin = () => {
-  const auth = requireAuth();
-  if (auth) return auth;
-
-  const user = JSON.parse(localStorage.getItem("user") || "{}");
-  if (!user.is_admin) {
-    // Redirect non-admins to game menu
-    return redirect(routes.game);
-  }
-  return null;
-};
+import { requireAuth, requireAdmin } from "./loaders";
+import { routes } from "./paths";
 
 export const router = createBrowserRouter([
   {
