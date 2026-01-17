@@ -71,6 +71,14 @@ const options = {
                 name: 'Admin',
                 description: 'Administrative operations (admin only)',
             },
+            {
+                name: 'Game Reviews',
+                description: 'Games reviews and rating - Submit ratings, write reviews, and read player feedback',
+            },
+            {
+                name: 'Review Replies',
+                description: 'Review comments and reply management',
+            },
         ],
     },
 
