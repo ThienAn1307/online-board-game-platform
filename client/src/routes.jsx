@@ -75,4 +75,8 @@ export const router = createBrowserRouter([
     path: routes.logout,
     loader: logoutLoader,
   },
+  {
+    path: "*",
+    loader: () => redirect(routes.game),
+  },
 ]);
