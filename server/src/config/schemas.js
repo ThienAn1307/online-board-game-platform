@@ -50,33 +50,7 @@
  *           format: date-time
  *           example: 2024-01-15T00:00:00Z
  * 
- *     UserProfile:
- *       type: object
- *       properties:
- *         id:
- *           type: integer
- *           example: 1
- *         username:
- *           type: string
- *           example: johndoe
- *         display_name:
- *           type: string
- *           nullable: true
- *           example: John Doe
- *         email:
- *           type: string
- *           example: john@example.com
- *         avatar_url:
- *           type: string
- *           nullable: true
- *           example: https://example.com/avatar.jpg
- *         is_admin:
- *           type: boolean
- *           example: false
- *         created_at:
- *           type: string
- *           format: date-time
- * 
+
  *     UserStats:
  *       type: object
  *       properties:
@@ -93,14 +67,7 @@
  *           type: integer
  *           example: 12
  * 
- *     UserWithStats:
- *       type: object
- *       properties:
- *         user:
- *           $ref: '#/components/schemas/User'
- *         stats:
- *           $ref: '#/components/schemas/UserStats'
- * 
+
  *     RegisterRequest:
  *       type: object
  *       required:
@@ -165,21 +132,40 @@
  *           $ref: '#/components/schemas/User'
  * 
  *     # ==================== Game Schemas ====================
- *     GameType:
+
+ *     Game:
  *       type: object
  *       properties:
- *         game_type:
- *           type: string
- *           example: chess
- *         display_name:
+ *         id:
+ *           type: integer
+ *           example: 1
+ *         name:
  *           type: string
  *           example: Chess
+ *         type:
+ *           type: string
+ *           example: chess
+ *         category:
+ *           type: string
+ *           nullable: true
+ *           example: Strategy
  *         description:
  *           type: string
+ *           nullable: true
  *           example: Classic chess game
- *         is_enabled:
+ *         icon_url:
+ *           type: string
+ *           nullable: true
+ *           example: /icons/chess.png
+ *         is_active:
  *           type: boolean
  *           example: true
+ *         created_at:
+ *           type: string
+ *           format: date-time
+ *         updated_at:
+ *           type: string
+ *           format: date-time
  * 
  *     GameState:
  *       type: object
@@ -260,6 +246,8 @@
  *           example: 1
  *         user_id:
  *           type: integer
+ *           nullable: true
+ *           description: User ID (nullable for general achievements)
  *           example: 1
  *         achievement_type:
  *           type: string
@@ -271,24 +259,13 @@
  *         earned_at:
  *           type: string
  *           format: date-time
- * 
- *     UserAchievement:
- *       type: object
- *       properties:
- *         id:
- *           type: integer
- *           example: 1
- *         achievement_type:
- *           type: string
- *           example: first_win
- *         game_type:
- *           type: string
+ *         is_hidden:
+ *           type: boolean
  *           nullable: true
- *           example: gomoku
- *         earned_at:
- *           type: string
- *           format: date-time
+ *           description: Privacy setting - whether this achievement is hidden from other users
+ *           example: false
  * 
+
  *     CheckAchievementRequest:
  *       type: object
  *       required:
@@ -421,40 +398,7 @@
  *           type: string
  *           format: date-time
  * 
- *     MessageWithUsername:
- *       type: object
- *       properties:
- *         id:
- *           type: integer
- *           example: 1
- *         sender_id:
- *           type: integer
- *           example: 5
- *         sender:
- *           type: object
- *           properties:
- *             id:
- *               type: integer
- *               example: 5
- *             username:
- *               type: string
- *               example: janedoe
- *             display_name:
- *               type: string
- *               example: Jane Doe
- *             avatar_url:
- *               type: string
- *               nullable: true
- *         content:
- *           type: string
- *           example: Hey, want to play a game?
- *         is_read:
- *           type: boolean
- *           example: false
- *         created_at:
- *           type: string
- *           format: date-time
- * 
+
  *     SendMessageRequest:
  *       type: object
  *       required:
@@ -544,16 +488,7 @@
  *           type: string
  *           format: date-time
  * 
- *     SendFriendRequestPayload:
- *       type: object
- *       required:
- *         - friend_id
- *       properties:
- *         friend_id:
- *           type: integer
- *           description: ID of the user to send friend request to
- *           example: 7
- * 
+
  *     # ==================== Admin Schemas ====================
  *     SystemStats:
  *       type: object
@@ -595,33 +530,8 @@
  *           type: string
  *           format: date-time
  * 
- *     UpdateSettingRequest:
- *       type: object
- *       required:
- *         - key
- *         - value
- *       properties:
- *         key:
- *           type: string
- *           example: game_gomoku_enabled
- *         value:
- *           description: Setting value (can be any type)
- *           oneOf:
- *             - type: boolean
- *             - type: string
- *             - type: number
- *             - type: object
- *           example: true
- * 
- *     ToggleGameRequest:
- *       type: object
- *       required:
- *         - is_enabled
- *       properties:
- *         is_enabled:
- *           type: boolean
- *           example: true
- * 
+
+
  *     # ==================== Common Schemas ====================
  *     Error:
  *       type: object
@@ -708,29 +618,7 @@
  *           type: integer
  *           example: 1500
  * 
- *     AchievementDisplay:
- *       type: object
- *       properties:
- *         id:
- *           type: integer
- *           example: 10
- *         user_id:
- *           type: integer
- *           example: 20
- *         achievement_type:
- *           type: string
- *           example: "first_win"
- *         game_type:
- *           type: string
- *           nullable: true
- *           example: "chess"
- *         earned_at:
- *           type: string
- *           format: date-time
- *         is_hidden:
- *           type: boolean
- *           example: false
- * 
+
  *   securitySchemes:
  *     BearerAuth:
  *       type: http

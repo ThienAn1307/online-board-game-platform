@@ -132,7 +132,7 @@ router.get("/requests", friendController.getPendingRequests);
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/SendFriendRequestPayload'
+ *             $ref: '#/components/schemas/FriendRequest'
  *     responses:
  *       201:
  *         description: Friend request sent successfully
