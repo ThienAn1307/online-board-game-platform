@@ -11,7 +11,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
-import { requireAuth, requireAdmin } from "./loaders";
+import { requireAuth, requireAdmin, logoutLoader } from "./loaders";
 import { routes } from "./paths";
 
 export { routes };
@@ -70,5 +70,9 @@ export const router = createBrowserRouter([
   {
     path: routes.register,
     element: <Register />,
+  },
+  {
+    path: routes.logout,
+    loader: logoutLoader,
   },
 ]);

@@ -19,3 +19,9 @@ export const requireAdmin = () => {
   }
   return null;
 };
+
+export const logoutLoader = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  return redirect(routes.login);
+};

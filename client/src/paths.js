@@ -10,6 +10,7 @@ export const routes = {
 
   login: "/auth/login",
   register: "/auth/register",
+  logout: "/auth/logout",
 
   admin: "/admin",
 };

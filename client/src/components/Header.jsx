@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Gamepad2, Moon, LogOut } from "lucide-react";
+import { routes } from "@/paths";
 import HeaderNav from "./HeaderNav";
 import { Button } from "./ui/button";
 import {
@@ -19,6 +20,8 @@ const navLinks = [
 ];
 
 const Header = () => {
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+
   return (
     <header className="container mx-auto mt-4 px-4">
       <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
@@ -46,27 +49,37 @@ const Header = () => {
               >
                 <Avatar className="h-10 w-10">
                   <AvatarImage
-                    src="https://github.com/shadcn.png"
-                    alt="@user"
+                    src={user.avatar_url || "https://github.com/shadcn.png"}
+                    alt={user.display_name}
                   />
-                  <AvatarFallback>JD</AvatarFallback>
+                  <AvatarFallback>
+                    {user.display_name
+                      ?.split(" ")
+                      .map((n) => n[0])
+                      .join("")
+                      .toUpperCase() || "U"}
+                  </AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <DropdownMenuLabel className="font-normal">
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">John Doe</p>
+                  <p className="text-sm font-medium leading-none">
+                    {user.display_name}
+                  </p>
                   <p className="text-xs leading-none text-muted-foreground">
-                    m@example.com
+                    {user.email}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem className="text-red-500 focus:bg-red-50 focus:text-red-600 dark:focus:bg-red-950/20">
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-              </DropdownMenuItem>
+              <Link to={routes.logout}>
+                <DropdownMenuItem className="text-red-500 focus:bg-red-50 focus:text-red-600 dark:focus:bg-red-950/20 cursor-pointer">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  <span>Log out</span>
+                </DropdownMenuItem>
+              </Link>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
