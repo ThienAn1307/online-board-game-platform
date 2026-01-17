@@ -13,18 +13,34 @@ router.use(requireAdmin);
  * @openapi
  * /admin/stats:
  *   get:
- *     summary: Get comprehensive system statistics (Admin only)
+ *     summary: Get comprehensive system statistics with time filtering (Admin only)
  *     description: |
  *       Retrieve comprehensive system statistics including:
- *       - User and score statistics
+ *       - User and score statistics (filtered by time period)
  *       - Recent users
- *       - Hot games (top 10 by active players)
- *       - Best-rated games (top 10 by average rating)
- *       - All games with interaction metrics (plays, favorites, reviews, ratings)
+ *       - Hot games (top 10 by active players in period)
+ *       - Best-rated games (top 10 by average rating in period)
+ *       - All games with interaction metrics (plays, favorites, reviews, ratings in period)
+ *       
+ *       **Time Periods:**
+ *       - `week`: Last 7 days
+ *       - `month`: Last 30 days
+ *       - `year`: Last 365 days
+ *       - `all`: All time (default)
  *     tags:
  *       - Admin
  *     security:
  *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: period
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [week, month, year, all]
+ *           default: all
+ *         description: Time period for statistics filtering
+ *         example: month
  *     responses:
  *       200:
  *         description: Statistics retrieved successfully
@@ -33,18 +49,48 @@ router.use(requireAdmin);
  *             schema:
  *               type: object
  *               properties:
+ *                 period:
+ *                   type: object
+ *                   properties:
+ *                     type:
+ *                       type: string
+ *                       enum: [week, month, year, all]
+ *                       example: month
+ *                     label:
+ *                       type: string
+ *                       example: Tháng này
+ *                     start_date:
+ *                       type: string
+ *                       format: date-time
+ *                       nullable: true
+ *                       example: 2025-12-17T00:00:00Z
+ *                     end_date:
+ *                       type: string
+ *                       format: date-time
+ *                       example: 2026-01-17T00:00:00Z
  *                 stats:
  *                   type: object
  *                   properties:
  *                     total_users:
  *                       type: integer
+ *                       description: Total users (all time)
  *                       example: 150
  *                     active_users:
  *                       type: integer
+ *                       description: Active users (all time)
  *                       example: 142
+ *                     new_users:
+ *                       type: integer
+ *                       description: New users in selected period
+ *                       example: 25
  *                     total_scores:
  *                       type: integer
- *                       example: 8920
+ *                       description: Scores submitted in selected period
+ *                       example: 1250
+ *                     games_played:
+ *                       type: integer
+ *                       description: Distinct games played in selected period
+ *                       example: 8
  *                 recent_users:
  *                   type: array
  *                   description: 5 most recently registered users
@@ -68,7 +114,7 @@ router.use(requireAdmin);
  *                         format: date-time
  *                 hot_games:
  *                   type: array
- *                   description: Top 10 games by current active players
+ *                   description: Top 10 games by active players in selected period
  *                   items:
  *                     type: object
  *                     properties:
@@ -89,11 +135,11 @@ router.use(requireAdmin);
  *                         nullable: true
  *                       active_players:
  *                         type: integer
- *                         description: Number of players currently playing
+ *                         description: Number of players in period
  *                         example: 45
  *                 best_rated_games:
  *                   type: array
- *                   description: Top 10 games by average rating (minimum 1 review)
+ *                   description: Top 10 games by average rating in selected period (minimum 1 review)
  *                   items:
  *                     type: object
  *                     properties:
@@ -115,15 +161,15 @@ router.use(requireAdmin);
  *                       avg_rating:
  *                         type: number
  *                         format: float
- *                         description: Average rating (1-5)
+ *                         description: Average rating (1-5) in period
  *                         example: 4.75
  *                       review_count:
  *                         type: integer
- *                         description: Total number of reviews
- *                         example: 120
+ *                         description: Total number of reviews in period
+ *                         example: 45
  *                 games_with_interactions:
  *                   type: array
- *                   description: All games with complete interaction statistics
+ *                   description: All games with complete interaction statistics in selected period
  *                   items:
  *                     type: object
  *                     properties:
@@ -145,21 +191,27 @@ router.use(requireAdmin);
  *                         properties:
  *                           play_count:
  *                             type: integer
- *                             description: Total number of plays (scores submitted)
- *                             example: 523
+ *                             description: Total plays in period
+ *                             example: 125
  *                           favorite_count:
  *                             type: integer
- *                             description: Number of users who favorited this game
- *                             example: 78
+ *                             description: Users who favorited in period
+ *                             example: 18
  *                           review_count:
  *                             type: integer
- *                             description: Number of reviews/comments
- *                             example: 45
+ *                             description: Reviews submitted in period
+ *                             example: 12
  *                           avg_rating:
  *                             type: number
  *                             format: float
- *                             description: Average rating (0 if no reviews)
+ *                             description: Average rating in period (0 if no reviews)
  *                             example: 4.2
+ *       400:
+ *         description: Invalid period parameter
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
  *       401:
  *         description: Unauthorized
  *         content:
@@ -180,6 +232,121 @@ router.use(requireAdmin);
  *               $ref: '#/components/schemas/Error'
  */
 router.get("/stats", adminController.getStats);
+
+/**
+ * @openapi
+ * /admin/stats/timeseries:
+ *   get:
+ *     summary: Get time-series statistics for charts (Admin only)
+ *     description: |
+ *       Retrieve time-series data for creating charts and graphs.
+ *       Data is grouped by day or month depending on the period selected.
+ *       
+ *       **Time Periods:**
+ *       - `week`: Last 7 days (grouped by day)
+ *       - `month`: Last 30 days (grouped by day)
+ *       - `year`: Last 365 days (grouped by month)
+ *       - `all`: All time (grouped by month)
+ *       
+ *       **Metrics:**
+ *       - `users`: New user registrations over time
+ *       - `scores`: Game scores submitted over time
+ *       - `games`: Distinct games played over time
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: period
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [week, month, year, all]
+ *           default: month
+ *         description: Time period for statistics
+ *         example: month
+ *       - in: query
+ *         name: metric
+ *         required: false
+ *         schema:
+ *           type: string
+ *           enum: [users, scores, games]
+ *           default: users
+ *         description: Metric to track over time
+ *         example: users
+ *     responses:
+ *       200:
+ *         description: Time-series data retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 period:
+ *                   type: object
+ *                   properties:
+ *                     type:
+ *                       type: string
+ *                       enum: [week, month, year, all]
+ *                       example: month
+ *                     label:
+ *                       type: string
+ *                       example: Tháng này
+ *                     start_date:
+ *                       type: string
+ *                       format: date-time
+ *                       nullable: true
+ *                     end_date:
+ *                       type: string
+ *                       format: date-time
+ *                 metric:
+ *                   type: string
+ *                   enum: [users, scores, games]
+ *                   example: users
+ *                 group_by:
+ *                   type: string
+ *                   enum: [day, month]
+ *                   example: day
+ *                 data:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       date:
+ *                         type: string
+ *                         description: Date in YYYY-MM-DD or YYYY-MM format
+ *                         example: "2026-01-15"
+ *                       count:
+ *                         type: integer
+ *                         description: Count for this time period
+ *                         example: 12
+ *       400:
+ *         description: Invalid parameters
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       401:
+ *         description: Unauthorized
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       403:
+ *         description: Forbidden - Admin access required
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ *       500:
+ *         description: Server error
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Error'
+ */
+router.get("/stats/timeseries", adminController.getTimeSeriesStats);
 
 /**
  * @openapi
