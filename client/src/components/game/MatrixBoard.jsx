@@ -18,9 +18,26 @@ export function MatrixBoard({
   gridData = {},
   renderCell,
   cursorPosition = { row: 0, col: 0 },
+  showLines = true,
+  density = "low", // "low", "medium", "high"
 }) {
+  const densityConfig = {
+    low: { width: 70, height: 40, wrapperSize: 40 },
+    medium: { width: 55, height: 35, wrapperSize: 35 },
+    high: { width: 40, height: 30, wrapperSize: 30 },
+  };
+
+  const { width, height, wrapperSize } =
+    densityConfig[density] || densityConfig["low"];
+
   return (
-    <div className="flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-xl shadow-inner backdrop-blur-sm border border-slate-100 dark:bg-slate-900/50 dark:border-slate-800">
+    <div
+      className="flex flex-col items-center justify-center p-4 bg-slate-50/50 rounded-xl shadow-inner backdrop-blur-sm border border-slate-100 dark:bg-slate-900/50 dark:border-slate-800"
+      style={{
+        width: `${cols * width + (cols - 1) * 2}px`,
+        height: `${rows * height + (rows - 1) * 2}px`,
+      }}
+    >
       <div
         className={`grid relative gap-0`}
         style={{
@@ -40,12 +57,13 @@ export function MatrixBoard({
             return (
               <div
                 key={`${rowIndex}-${colIndex}`}
-                className="relative flex items-center justify-center w-[40px] h-[40px]"
+                className="relative flex items-center justify-center"
+                style={{ width: wrapperSize, height: wrapperSize }}
               >
-                {hasRightLine && (
+                {showLines && hasRightLine && (
                   <div className="absolute top-1/2 left-1/2 w-full h-[2px] bg-slate-300 -z-10 dark:bg-slate-700" />
                 )}
-                {hasBottomLine && (
+                {showLines && hasBottomLine && (
                   <div className="absolute top-1/2 left-1/2 h-full w-[2px] bg-slate-300 -z-10 dark:bg-slate-700" />
                 )}
 
