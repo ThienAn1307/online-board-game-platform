@@ -16,21 +16,31 @@ import {
 import { gameControls } from "@/lib/games/game-menu";
 import { GameOverDialog } from "@/components/game/GameOverDialog";
 import { useNavigate } from "react-router-dom";
+import { GameInfoCard } from "@/components/game/GameInfoCard";
+import { toast, Toaster } from "sonner";
+import {
+  MatrixMenuCell,
+  MENU_OPTIONS,
+  getMenuPosition,
+} from "@/components/game/matrix/MatrixMenuCell";
+import {
+  MatrixSlotCell,
+  getSlotPosition,
+} from "@/components/game/matrix/MatrixSlotCell";
+import { saveGame, loadGame } from "@/lib/gameService";
 
 export default function Snake() {
   const navigate = useNavigate();
   const rows = 15;
   const cols = 15;
 
-  const handleRestart = () => {
-    setState(initSnakeGame(rows, cols));
-    // Also reset the ref to avoid immediate collision if keys are pressed
-    directionChangedRef.current = false;
-  };
-
-  const handleExit = () => {
-    navigate("/game");
-  };
+  /* -------------------------------------------------------------------------- */
+  /*                                    STATE                                   */
+  /* -------------------------------------------------------------------------- */
+  const [uiState, setUiState] = useState("PLAYING"); // PLAYING, MENU, SAVE_SELECT, LOAD_SELECT
+  const [menuCursor, setMenuCursor] = useState(0);
+  const [slotCursor, setSlotCursor] = useState(0);
+  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
 
   const [state, setState] = useState(() => initSnakeGame(rows, cols));
 
@@ -42,9 +52,18 @@ export default function Snake() {
     stateRef.current = state;
   }, [state]);
 
-  // Auto-move snake logic
+  /* -------------------------------------------------------------------------- */
+  /*                                  EFFECTS                                   */
+  /* -------------------------------------------------------------------------- */
+
+  // Auto-move snake logic (PAUSED WHEN NOT PLAYING)
   useEffect(() => {
     const interval = setInterval(() => {
+      // Only update game state if we are playing
+      if (uiState !== "PLAYING") return;
+
+      if (stateRef.current.gameOver) return;
+
       setState((prevState) => updateGameState(prevState));
 
       // Reset flag after new frame starts (snake moved)
@@ -52,77 +71,237 @@ export default function Snake() {
     }, 200);
 
     return () => clearInterval(interval);
-  }, []);
+  }, [uiState]); // Re-run if uiState changes
 
-  // Handle actions from ControlPanel and Keyboard
-  const handleAction = (action) => {
+  /* -------------------------------------------------------------------------- */
+  /*                                  HANDLERS                                  */
+  /* -------------------------------------------------------------------------- */
+
+  const handleRestart = () => {
+    setState(initSnakeGame(rows, cols));
+    directionChangedRef.current = false;
+    setUiState("PLAYING");
+  };
+
+  const handleExit = () => {
+    navigate("/game");
+  };
+
+  const fetchSaves = async () => {
+    try {
+      const gameKey = "snake";
+      const data = await loadGame(gameKey);
+      if (data && data.state_data && data.state_data.slots) {
+        setServerSaveData(data.state_data);
+      } else {
+        setServerSaveData({ slots: {} });
+      }
+    } catch (err) {
+      console.error("Failed to fetch saves", err);
+      setServerSaveData({ slots: {} });
+    }
+  };
+
+  const handleSaveToSlot = async (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Saving coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleLoadFromSlot = (slotIndex) => {
+    // Placeholder for Step 2
+    toast.info("Loading coming in next step!");
+    setUiState("MENU");
+  };
+
+  const handleMenuAction = async (action) => {
+    if (action === "LEFT") {
+      setMenuCursor((prev) => (prev > 0 ? prev - 1 : MENU_OPTIONS.length - 1));
+    } else if (action === "RIGHT") {
+      setMenuCursor((prev) => (prev < MENU_OPTIONS.length - 1 ? prev + 1 : 0));
+    } else if (action === "ENTER") {
+      const selected = MENU_OPTIONS[menuCursor];
+      if (selected.action === "RESUME") setUiState("PLAYING");
+      else if (selected.action === "EXIT") handleExit();
+      else if (selected.action === "SAVE") {
+        await fetchSaves();
+        setUiState("SAVE_SELECT");
+        setSlotCursor(0);
+      } else if (selected.action === "LOAD") {
+        await fetchSaves();
+        setUiState("LOAD_SELECT");
+        setSlotCursor(0);
+      }
+    } else if (action === "BACK") {
+      setUiState("PLAYING");
+    }
+  };
+
+  const handleSlotAction = (action) => {
+    if (action === "BACK") {
+      setUiState("MENU");
+      return;
+    }
+
+    if (action === "UP") {
+      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
+    } else if (action === "DOWN") {
+      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
+    } else if (action === "LEFT") {
+      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
+    } else if (action === "RIGHT") {
+      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
+    } else if (action === "ENTER") {
+      if (uiState === "SAVE_SELECT") {
+        handleSaveToSlot(slotCursor);
+      } else if (uiState === "LOAD_SELECT") {
+        handleLoadFromSlot(slotCursor);
+      }
+    }
+  };
+
+  const handleGameAction = (action) => {
+    // Global toggle for menu (BACK button in PLAYING mode)
+    if (action === "BACK") {
+      setUiState("MENU");
+      setMenuCursor(0);
+      return;
+    }
+
+    // Only process game input if PLAYING
+    if (uiState !== "PLAYING") return;
+
     // Prevent rapid input causing self-collision
     if (directionChangedRef.current) return;
 
     setState((prevState) => {
       const newState = snakeControllerAction(prevState, action);
-
-      // Lock only if direction actually changed
       if (newState.direction !== prevState.direction) {
         directionChangedRef.current = true;
       }
-
       return newState;
     });
   };
 
+  // Main Controller Routing
+  const controllerAction = (action) => {
+    if (uiState === "MENU") {
+      handleMenuAction(action);
+    } else if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      handleSlotAction(action);
+    } else {
+      handleGameAction(action);
+    }
+  };
+
   // Use centralized game controller hook
-  useGameController(handleAction);
+  useGameController(controllerAction);
 
-  // Prepare grid data for MatrixBoard
+  /* -------------------------------------------------------------------------- */
+  /*                                  RENDERING                                 */
+  /* -------------------------------------------------------------------------- */
+
+  // Prepare grid data for MatrixBoard (Game)
   const gridData = {};
-
-  // Add snake to grid
-  state.snake.forEach((segment, index) => {
-    gridData[`${segment.row}-${segment.col}`] = {
-      type: "snake",
-      isHead: index === 0,
-    };
-  });
-
-  // Add food to grid
-  if (state.food) {
-    gridData[`${state.food.row}-${state.food.col}`] = { type: "food" };
+  if (uiState === "PLAYING") {
+    // Add snake to grid
+    state.snake.forEach((segment, index) => {
+      gridData[`${segment.row}-${segment.col}`] = {
+        type: "snake",
+        isHead: index === 0,
+      };
+    });
+    // Add food to grid
+    if (state.food) {
+      gridData[`${state.food.row}-${state.food.col}`] = { type: "food" };
+    }
   }
 
-  const renderCell = ({ data }) => {
-    if (data?.type === "snake") {
-      return (
-        <div
-          className={`w-full h-full flex items-center justify-center ${
-            data.isHead ? "bg-green-600" : "bg-green-500"
-          } rounded-sm`}
-        >
-          {data.isHead && <span className="text-xl">🐍</span>}
-        </div>
-      );
+  const renderCell = ({ data, row, col }) => {
+    // 1. Render Menu Items
+    if (uiState === "MENU") {
+      // Create a cell object compatible with MatrixMenuCell
+      const menuCell = { data: null, row, col };
+      const menuNode = MatrixMenuCell({
+        cell: menuCell,
+        rows,
+        cols,
+        menuCursor,
+      });
+      if (menuNode) return menuNode;
     }
-    if (data?.type === "food") {
-      return (
-        <div className="w-full h-full rounded-full bg-red-500 flex items-center justify-center shadow-lg">
-          <span className="text-2xl">🍎</span>
-        </div>
-      );
+
+    // 2. Render Slot Items
+    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+      // Create a cell object compatible with MatrixSlotCell
+      const slotCell = { data: null, row, col };
+      const slotNode = MatrixSlotCell({
+        cell: slotCell,
+        slotCursor,
+        serverSaveData,
+      });
+      if (slotNode) return slotNode;
+      return null;
     }
+
+    // 3. Render Game Items
+    if (uiState === "PLAYING") {
+      if (data?.type === "snake") {
+        return (
+          <div
+            className={`w-full h-full flex items-center justify-center ${
+              data.isHead ? "bg-green-600" : "bg-green-500"
+            } rounded-sm`}
+          >
+            {data.isHead && <span className="text-xl">🐍</span>}
+          </div>
+        );
+      }
+      if (data?.type === "food") {
+        return (
+          <div className="w-full h-full rounded-full bg-red-500 flex items-center justify-center shadow-lg">
+            <span className="text-2xl">🍎</span>
+          </div>
+        );
+      }
+    }
+
     return null;
   };
 
+  // Calculate cursor for MatrixBoard
+  // Note: Snake doesn't really use a "cursor" in the traditional sense, but we need one for Menu/Slot.
+  const activeCursor =
+    uiState === "MENU"
+      ? getMenuPosition(menuCursor, rows, cols)
+      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
+      ? getSlotPosition(slotCursor)
+      : { row: -1, col: -1 }; // Hide cursor when playing snake
+
   return (
     <div className="h-full w-full flex flex-col items-center p-8 space-y-8">
+      <Toaster position="top-center" />
+
       <div className="flex flex-col justify-center items-center gap-2">
         <h1 className="text-3xl font-bold">Snake Game</h1>
-        <div className="h-8 flex items-center justify-center">
-          {!state.direction && !state.gameOver && (
-            <div className="text-gray-500 text-sm">
-              Press any arrow key to start
-            </div>
-          )}
-        </div>
+        {uiState === "PLAYING" && (
+          <div className="h-8 flex items-center justify-center">
+            {!state.direction && !state.gameOver && (
+              <div className="text-gray-500 text-sm">
+                Press any arrow key to start
+              </div>
+            )}
+          </div>
+        )}
+        {uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+            {uiState === "MENU"
+              ? "MENU MODE"
+              : uiState === "SAVE_SELECT"
+              ? "SELECT SLOT TO SAVE"
+              : "SELECT SLOT TO LOAD"}
+          </div>
+        )}
       </div>
 
       <GameOverDialog
@@ -136,7 +315,7 @@ export default function Snake() {
       <Dialog
         open={state.showControls}
         onOpenChange={(open) => {
-          if (!open) handleAction("HINT");
+          if (!open) controllerAction("HINT");
         }}
       >
         <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
@@ -164,16 +343,56 @@ export default function Snake() {
       </Dialog>
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
-        {/* Board */}
-        <MatrixBoard
-          rows={rows}
-          cols={cols}
-          gridData={gridData}
-          renderCell={renderCell}
-        />
+        <div className="flex flex-col gap-8">
+          {/* Board */}
+          <MatrixBoard
+            rows={rows}
+            cols={cols}
+            gridData={gridData}
+            renderCell={renderCell}
+            cursorPosition={activeCursor}
+            showLines={uiState === "PLAYING"}
+          />
+
+          {/* Info Card */}
+          <GameInfoCard
+            visible={uiState !== "PLAYING"}
+            title={
+              uiState === "MENU"
+                ? MENU_OPTIONS[menuCursor]?.label
+                : uiState === "SAVE_SELECT"
+                ? `Save to Slot ${slotCursor + 1}`
+                : uiState === "LOAD_SELECT"
+                ? `Load from Slot ${slotCursor + 1}`
+                : "Game Menu"
+            }
+            description={
+              uiState === "MENU" ? (
+                "Select an option using basic controls."
+              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[slotCursor] ? (
+                  <>
+                    <div className="font-semibold">
+                      {new Date(
+                        serverSaveData.slots[slotCursor].timestamp
+                      ).toLocaleTimeString()}
+                    </div>
+                    <div className="text-sm mt-1">
+                      {serverSaveData.slots[slotCursor].preview}
+                    </div>
+                  </>
+                ) : (
+                  "Empty Slot"
+                )
+              ) : (
+                ""
+              )
+            }
+          />
+        </div>
 
         {/* Control Panel */}
-        <MoveEnterControlPanel onAction={handleAction} />
+        <MoveEnterControlPanel onAction={controllerAction} />
       </div>
 
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
