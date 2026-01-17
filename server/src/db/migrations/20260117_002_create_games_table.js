@@ -18,19 +18,6 @@ export async function up(knex) {
     await knex.schema.raw(
         'CREATE INDEX idx_games_type ON games(type)'
     );
-
-    // Insert default games based on existing game_types in scores table
-    await knex.raw(`
-        INSERT INTO games (name, type, category, is_active)
-        VALUES 
-            ('Connect 5', 'connect5', 'Strategy', true),
-            ('Tic Tac Toe', 'tictactoe', 'Strategy', true),
-            ('Snake', 'snake', 'Action', true),
-            ('Chess', 'chess', 'Strategy', true),
-            ('Go', 'go', 'Strategy', true),
-            ('Checkers', 'checkers', 'Strategy', true)
-        ON CONFLICT (name) DO NOTHING;
-    `);
 }
 
 /**
