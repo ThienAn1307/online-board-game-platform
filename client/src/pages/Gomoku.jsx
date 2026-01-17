@@ -1,4 +1,5 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
+import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState } from "react";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
@@ -16,7 +17,6 @@ import {
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { cn } from "@/lib/utils";
 import { gameControls } from "@/lib/games/game-menu";
-import { GameOverDialog } from "@/components/game/GameOverDialog";
 import { useNavigate } from "react-router-dom";
 import {
   MatrixMenuCell,
@@ -284,14 +284,6 @@ export default function Gomoku() {
         )}
       </div>
 
-      <GameOverDialog
-        open={!!gameState.winner}
-        title="Winner!"
-        description={`Player ${gameState.winner} has won the game!`}
-        onRestart={handleRestart}
-        onExit={handleExit}
-      />
-
       <Dialog
         open={gameState.showControls}
         onOpenChange={(open) => {
@@ -374,7 +366,16 @@ export default function Gomoku() {
         </div>
 
         {/* The Controller */}
-        <MoveEnterControlPanel onAction={controllerAction} />
+        {gameState.winner ? (
+          <GameOverCard
+            title="Winner!"
+            description={`Player ${gameState.winner} has won the game!`}
+            onRestart={handleRestart}
+            onExit={handleExit}
+          />
+        ) : (
+          <MoveEnterControlPanel onAction={controllerAction} />
+        )}
       </div>
 
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">

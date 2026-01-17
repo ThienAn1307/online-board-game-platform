@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { MatrixBoard } from "../components/game/MatrixBoard";
+import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useGameController } from "@/hooks/useGameController";
 import {
@@ -238,7 +239,6 @@ export default function Match3() {
             timeLeft: Math.max(0, (prev.timeLeft || 0) - 1),
           };
           if (next.timeLeft === 0) {
-            toast(`Hết giờ! Điểm đạt được: ${next.score || 0}`);
             setRunning(false);
           }
           return next;
@@ -419,7 +419,16 @@ export default function Match3() {
           />
         </div>
 
-        <MoveEnterControlPanel onAction={controllerAction} />
+        {state.timeLeft === 0 ? (
+          <GameOverCard
+            title="Time's Up!"
+            description={`Score: ${state.score || 0}`}
+            onRestart={handleRestart}
+            onExit={handleExit}
+          />
+        ) : (
+          <MoveEnterControlPanel onAction={controllerAction} />
+        )}
       </div>
 
       <Toaster position="top-center" richColors />

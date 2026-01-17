@@ -1,4 +1,5 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
+import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
 import { useGameController } from "@/hooks/useGameController";
@@ -16,7 +17,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { gameControls } from "@/lib/games/game-menu";
-import { GameOverDialog } from "@/components/game/GameOverDialog";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import {
@@ -382,14 +382,6 @@ export default function Memory() {
         )}
       </div>
 
-      <GameOverDialog
-        open={state.revealedPieces === state.rows * state.cols}
-        title="Victory!"
-        description="You found all matches! 🎉"
-        onRestart={handleRestart}
-        onExit={handleExit}
-      />
-
       <Dialog
         open={state.showControls}
         onOpenChange={(open) => {
@@ -470,47 +462,56 @@ export default function Memory() {
         </div>
 
         {/* The Controller */}
-        <MoveEnterControlPanel
-          onAction={(action) => {
-            if (uiState === "MENU" || uiState === "START_SCREEN") {
-              handleMenuAction(action);
-              return;
-            }
-            if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-              handleSlotAction(action);
-              return;
-            }
-
-            if (action === "BACK") {
-              if (uiState === "PLAYING") {
-                setUiState("MENU");
-                setRunning(false);
-                setMenuCursor(0);
+        {state.revealedPieces === state.rows * state.cols ? (
+          <GameOverCard
+            title="Victory!"
+            description="You found all matches! 🎉"
+            onRestart={handleRestart}
+            onExit={handleExit}
+          />
+        ) : (
+          <MoveEnterControlPanel
+            onAction={(action) => {
+              if (uiState === "MENU" || uiState === "START_SCREEN") {
+                handleMenuAction(action);
                 return;
               }
-              setState(initMemoryGame(rows, cols));
-              setRunning(false);
-              return;
-            }
-
-            // Game Logic
-            if (uiState !== "PLAYING") return;
-
-            // If not running, only ENTER starts the timer/game
-            if (!running) {
-              if (action === "ENTER") {
-                if (state.timeLeft && state.timeLeft > 0) {
-                  setRunning(true);
-                }
+              if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+                handleSlotAction(action);
+                return;
               }
-              return;
-            }
 
-            if ((state.timeLeft || 0) <= 0) return;
+              if (action === "BACK") {
+                if (uiState === "PLAYING") {
+                  setUiState("MENU");
+                  setRunning(false);
+                  setMenuCursor(0);
+                  return;
+                }
+                setState(initMemoryGame(rows, cols));
+                setRunning(false);
+                return;
+              }
 
-            gameControllerAction(action);
-          }}
-        />
+              // Game Logic
+              if (uiState !== "PLAYING") return;
+
+              // If not running, only ENTER starts the timer/game
+              if (!running) {
+                if (action === "ENTER") {
+                  if (state.timeLeft && state.timeLeft > 0) {
+                    setRunning(true);
+                  }
+                }
+                return;
+              }
+
+              if ((state.timeLeft || 0) <= 0) return;
+
+              gameControllerAction(action);
+            }}
+          />
+        )}
       </div>
 
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
