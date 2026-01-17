@@ -30,6 +30,10 @@ export async function getUserRanking(req, res, next) {
                 result = await RankingService.getRankingAmongFriends(userId, gameType);
                 break;
 
+            case 'personal':
+                result = await RankingService.getPersonalBest(userId);
+                break;
+
 
 
             case 'global':

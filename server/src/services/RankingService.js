@@ -257,6 +257,102 @@ class RankingService {
             }))
         };
     }
-}
+
+    /**
+     * Get personal best records for a user
+     */
+    static async getPersonalBest(userId) {
+        // Get user info
+        const user = await knex('users')
+            .where('id', userId)
+            .select('id', 'username', 'display_name', 'elo_rating')
+            .first();
+
+        if (!user) {
+            throw new Error('User not found');
+        }
+
+        // Get best scores per game type
+        const bestScoresByGame = await knex('scores')
+            .where('user_id', userId)
+            .select(
+                'game_type',
+                knex.raw('MAX(score) as best_score'),
+                knex.raw('MIN(time_elapsed) as fastest_time'),
+                knex.raw('COUNT(*) as games_played'),
+                knex.raw('AVG(score)::int as avg_score')
+            )
+            .groupBy('game_type')
+            .orderBy('best_score', 'desc');
+
+        // Get game details
+        const gameTypes = bestScoresByGame.map(g => g.game_type);
+        const games = await knex('games')
+            .whereIn('type', gameTypes)
+            .select('type', 'name', 'icon_url');
+
+        const gameMap = Object.fromEntries(games.map(g => [g.type, g]));
+
+        // Get total stats
+        const totalStats = await knex('scores')
+            .where('user_id', userId)
+            .select(
+                knex.raw('COUNT(*) as total_games'),
+                knex.raw('SUM(CASE WHEN score > 0 THEN 1 ELSE 0 END)::float / COUNT(*) as overall_win_rate'),
+                knex.raw('MAX(score) as highest_score_ever')
+            )
+            .first();
+
+        // Get recent best performances (top 10 scores across all games)
+        const recentBests = await knex('scores')
+            .where('user_id', userId)
+            .select('game_type', 'score', 'time_elapsed', 'moves_count', 'created_at')
+            .orderBy('score', 'desc')
+            .limit(10);
+
+        // Calculate win streak (consecutive wins)
+        const recentGames = await knex('scores')
+            .where('user_id', userId)
+            .select('score')
+            .orderBy('created_at', 'desc')
+            .limit(50);
+
+        let currentStreak = 0;
+        for (const game of recentGames) {
+            if (game.score > 0) {
+                currentStreak++;
+            } else {
+                break;
+            }
+        }
+
+        return {
+            user_id: userId,
+            username: user.username,
+            display_name: user.display_name,
+            current_elo: user.elo_rating,
+            total_games_played: parseInt(totalStats.total_games),
+            overall_win_rate: parseFloat(totalStats.overall_win_rate || 0),
+            highest_score_ever: totalStats.highest_score_ever,
+            current_win_streak: currentStreak,
+            best_by_game: bestScoresByGame.map(g => ({
+                game_type: g.game_type,
+                game_name: gameMap[g.game_type]?.name || g.game_type,
+                icon_url: gameMap[g.game_type]?.icon_url,
+                best_score: g.best_score,
+                fastest_time: g.fastest_time,
+                games_played: parseInt(g.games_played),
+                avg_score: g.avg_score
+            })),
+            top_10_scores: recentBests.map(s => ({
+                game_type: s.game_type,
+                game_name: gameMap[s.game_type]?.name || s.game_type,
+                score: s.score,
+                time_elapsed: s.time_elapsed,
+                moves_count: s.moves_count,
+                date: s.created_at
+            }))
+        };
+    }
 
 export default RankingService;
