@@ -1,5 +1,6 @@
 import express from "express";
 import * as gameController from "../controllers/gameController.js";
+import * as reviewController from "../controllers/reviewController.js";
 import { authenticate } from "../middleware/auth.js";
 import { requireAdmin } from "../middleware/admin.js";
 
@@ -34,8 +35,18 @@ const router = express.Router();
  */
 router.get("/types", gameController.getGameTypes);
 
+// Public review routes
+router.get("/:gameId/reviews", reviewController.getGameReviews);
+router.get("/:gameId/rating", reviewController.getGameRating);
+
 // Protected routes
 router.use(authenticate);
+
+// Review management routes (authenticated)
+router.post("/:gameId/reviews", reviewController.createReview);
+router.get("/:gameId/reviews/me", reviewController.getUserReview);
+router.put("/:gameId/reviews", reviewController.updateReview);
+router.delete("/:gameId/reviews", reviewController.deleteReview);
 
 /**
  * @openapi
