@@ -115,6 +115,84 @@ class User extends BaseRepository {
             friends: parseInt(friendsCount.count) || 0,
         };
     }
+    /**
+     * Get user's favorite games
+     */
+    async getFavoriteGames(userId) {
+        const favorites = await this.db('user_favorite_games')
+            .join('games', 'user_favorite_games.game_id', 'games.id')
+            .where('user_favorite_games.user_id', userId)
+            .select(
+                'games.id',
+                'games.name',
+                'games.type',
+                'games.category',
+                'games.icon_url',
+                'user_favorite_games.added_at'
+            )
+            .orderBy('user_favorite_games.added_at', 'desc');
+
+        return favorites;
+    }
+
+    /**
+     * Get user's current games (from view)
+     */
+    async getCurrentGames(userId) {
+        const current = await this.db('user_current_games')
+            .where('user_id', userId)
+            .select('*')
+            .orderBy('last_played', 'desc');
+
+        return current;
+    }
+
+    /**
+     * Get user's hidden achievement IDs
+     */
+    async getHiddenAchievementIds(userId) {
+        const hidden = await this.db('user_hidden_achievements')
+            .where('user_id', userId)
+            .pluck('achievement_id');
+
+        return hidden;
+    }
+
+    /**
+     * Update user profile with validation
+     */
+    async updateProfile(userId, updates) {
+        const allowedFields = [
+            'display_name',
+            'bio',
+            'location',
+            'phone',
+            'birth_date'
+        ];
+
+        const filteredUpdates = {};
+        for (const field of allowedFields) {
+            if (updates[field] !== undefined) {
+                filteredUpdates[field] = updates[field];
+            }
+        }
+
+        if (Object.keys(filteredUpdates).length === 0) {
+            throw new Error('No valid fields to update');
+        }
+
+        // Validation
+        if (filteredUpdates.bio && filteredUpdates.bio.length > 500) {
+            throw new Error('Bio must be 500 characters or less');
+        }
+
+        if (filteredUpdates.phone && !/^\+?[\d\s-()]+$/.test(filteredUpdates.phone)) {
+            throw new Error('Invalid phone number format');
+        }
+
+        return await this.update(userId, filteredUpdates);
+    }
 }
 
 export default new User();
+
