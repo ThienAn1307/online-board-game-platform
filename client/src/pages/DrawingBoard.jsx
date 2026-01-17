@@ -67,15 +67,35 @@ export default function DrawingBoard() {
   };
 
   const handleSaveToSlot = async (slotIndex) => {
-    // Placeholder for Step 2
-    toast.info("Saving coming in next step!");
-    setUiState("MENU");
+    const newSlots = { ...serverSaveData.slots };
+    newSlots[slotIndex] = {
+      ...state,
+      timestamp: new Date().toISOString(),
+      preview: `Drawing`, // Drawing board doesn't have score/time, so just a label
+    };
+
+    const newData = { ...serverSaveData, slots: newSlots };
+    const gameKey = "drawing";
+
+    try {
+      await saveGame(gameKey, newData);
+      setServerSaveData(newData);
+      toast.success(`Game saved to Slot ${slotIndex + 1}`);
+      setUiState("MENU");
+    } catch (err) {
+      toast.error("Failed to save game");
+    }
   };
 
   const handleLoadFromSlot = (slotIndex) => {
-    // Placeholder for Step 2
-    toast.info("Loading coming in next step!");
-    setUiState("MENU");
+    const slotData = serverSaveData.slots[slotIndex];
+    if (slotData) {
+      setState(slotData);
+      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
+      setUiState("PLAYING");
+    } else {
+      toast.error("Slot is empty!");
+    }
   };
 
   const handleMenuAction = async (action) => {
