@@ -1,6 +1,7 @@
 import express from "express";
 import * as userController from "../controllers/userController.js";
 import * as achievementController from "../controllers/achievementController.js";
+import * as rankingController from "../controllers/rankingController.js";
 import { authenticate } from "../middleware/auth.js";
 import { requireAdmin } from "../middleware/admin.js";
 
@@ -798,5 +799,57 @@ router.get("/:id/achievements", achievementController.getUserAchievements);
  */
 router.post("/:id/achievements/:achievementId/hidden", achievementController.hideAchievement);
 router.delete("/:id/achievements/:achievementId/hidden", achievementController.unhideAchievement);
+
+/**
+ * @openapi
+ * /users/{id}/ranking:
+ *   get:
+ *     summary: Get user ranking
+ *     description: Get user ranking with filters (Global, Game, Friends, History)
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: User ID
+ *       - in: query
+ *         name: type
+ *         schema:
+ *           type: string
+ *           enum: [global, game, friends]
+ *           default: global
+ *         description: Ranking type
+ *       - in: query
+ *         name: gameType
+ *         schema:
+ *           type: string
+ *         description: Game type (required for type=game)
+ *     responses:
+ *       200:
+ *         description: Ranking data
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user_id:
+ *                   type: integer
+ *                 global_rank:
+ *                   type: integer
+ *                 tier:
+ *                   type: string
+ *                 leaderboard_nearby:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *       400:
+ *         description: Invalid parameters
+ */
+router.get("/:id/ranking", rankingController.getUserRanking);
 
 export default router;
