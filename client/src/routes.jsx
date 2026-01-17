@@ -6,6 +6,7 @@ import Memory from "./pages/Memory";
 import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import AdminDashboard from "./pages/AdminDashboard";
+import Leaderboards from "./pages/Leaderboards";
 
 export const router = createBrowserRouter([
   {
@@ -35,6 +36,10 @@ export const router = createBrowserRouter([
   {
     path: "snake",
     element: <Snake />,
+  },
+  {
+    path: "leaderboards",
+    element: <Leaderboards />,
   },
   {
     path: "/admin",
