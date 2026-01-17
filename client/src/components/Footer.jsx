@@ -10,19 +10,19 @@ const Footer = () => {
 
         <div className="flex items-center gap-6">
           <Link
-            to="/support"
+            to="#"
             className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             Support
           </Link>
           <Link
-            to="/privacy"
+            to="#"
             className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             Privacy Policy
           </Link>
           <Link
-            to="/terms"
+            to="#"
             className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             Terms
