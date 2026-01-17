@@ -86,15 +86,38 @@ export default function Memory() {
   };
 
   const handleSaveToSlot = async (slotIndex) => {
-    // Placeholder for Step 2
-    toast.info("Saving coming in next step!");
-    setUiState("MENU");
+    const newSlots = { ...serverSaveData.slots };
+    newSlots[slotIndex] = {
+      ...state,
+      timestamp: new Date().toISOString(),
+      preview: `Time: ${state.timeLeft}s | Score: ${state.score}`,
+    };
+
+    const newData = { ...serverSaveData, slots: newSlots };
+    // Unique key based on dimension
+    const gameKey = `memory${rows}x${cols}`;
+
+    try {
+      await saveGame(gameKey, newData);
+      setServerSaveData(newData);
+      toast.success(`Game saved to Slot ${slotIndex + 1}`);
+      setUiState("MENU");
+    } catch (err) {
+      toast.error("Failed to save game");
+    }
   };
 
   const handleLoadFromSlot = (slotIndex) => {
-    // Placeholder for Step 2
-    toast.info("Loading coming in next step!");
-    setUiState("MENU");
+    const slotData = serverSaveData.slots[slotIndex];
+    if (slotData) {
+      setState(slotData);
+      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
+      // Don't auto-run; let user press enter or resume
+      setRunning(false);
+      setUiState("PLAYING");
+    } else {
+      toast.error("Slot is empty!");
+    }
   };
 
   const handleMenuAction = async (action) => {
