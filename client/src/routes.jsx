@@ -8,6 +8,9 @@ import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
 import AdminDashboard from "./pages/AdminDashboard";
 import Leaderboards from "./pages/Leaderboards";
+import Profile from "./pages/Profile";
+import Friends from "./pages/Friends";
+import Achievements from "./pages/Achievements";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -79,6 +82,18 @@ export const router = createBrowserRouter([
   {
     path: routes.logout,
     loader: logoutLoader,
+  },
+  {
+    path: "profile",
+    element: <Profile />,
+  },
+  {
+    path: "friends",
+    element: <Friends />,
+  },
+  {
+    path: "achievements",
+    element: <Achievements />,
   },
   {
     path: "*",
