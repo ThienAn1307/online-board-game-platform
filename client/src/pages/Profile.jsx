@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import GameStatCard from "@/components/game/GameStatCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { GAME_TYPES } from "@/lib/api/leaderboards";
 import { fetchProfileOverview } from "@/lib/profile";
-// minimal profile: no edit/update in simple UI
 
 export default function Profile() {
   const [overview, setOverview] = useState(null);
@@ -34,6 +34,7 @@ export default function Profile() {
   const totalGamesPlayed = agg?.games_played ?? overview?.totalGamesPlayed ?? 0;
   const totalScore = agg?.total_score ?? overview?.totalScore ?? 0;
   const highestRank = overview?.highestRank ?? null;
+  const favoriteGame = overview?.favoriteGame ?? null;
   const achievementsCount = agg?.achievements ?? 0;
   const friendsCount = agg?.friends ?? 0;
 
@@ -108,17 +109,23 @@ export default function Profile() {
 
             <h3 className="text-lg font-semibold mt-6 text-slate-900">Game Mastery</h3>
             <div className="space-y-3 max-h-[520px] overflow-y-auto pr-2">
-              {GAME_TYPES.map((g) => (
-                <div key={g} className="p-3 rounded-lg border bg-white">
-                  <div className="font-medium text-slate-900">{g}</div>
-                </div>
-              ))}
+              {(() => {
+                const ordered = favoriteGame ? [favoriteGame, ...GAME_TYPES.filter((g) => g !== favoriteGame)] : GAME_TYPES;
+                return ordered.map((g) => {
+                  const gd = overview?.games?.[g] ?? null;
+                  const plays = (gd?.scores && gd.scores.length) || 0;
+                  const high = (gd?.scores && gd.scores.length) ? Math.max(...gd.scores.map((s) => s.score || 0)) : null;
+                  const totalTime = (gd?.scores && gd.scores.length) ? gd.scores.reduce((t, s) => t + (s.time_elapsed || 0), 0) : null;
+                  return (
+                    <GameStatCard key={g} gameType={g} plays={plays} highScore={high} totalTime={totalTime} rank={gd?.global_rank ?? null} isFavorite={favoriteGame === g} />
+                  );
+                });
+              })()}
             </div>
           </Card>
         </section>
       </div>
     </div>
-    {/* editing modal removed for minimal UI */}
     </>
   );
 }

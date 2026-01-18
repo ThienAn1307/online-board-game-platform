@@ -18,7 +18,6 @@ export async function fetchProfileOverview() {
 
   const gamesMap = {};
   for (const r of results) gamesMap[r.game] = r.data;
-
   // Total plays of all games
   const totalGamesPlayed = Object.values(gamesMap).reduce((acc, gd) => acc + ((gd?.scores && gd.scores.length) || 0), 0);
   // Total score of all games
@@ -30,13 +29,30 @@ export async function fetchProfileOverview() {
   const ranks = Object.values(gamesMap).map((gd) => gd?.global_rank).filter((r) => r !== undefined && r !== null);
   const highestRank = ranks.length ? Math.min(...ranks) : null;
 
+  // Determine favorite game: by total play time, then high score, then plays
+  let favorite = null;
+  for (const g of GAME_TYPES) {
+    const gd = gamesMap[g];
+    const plays = (gd?.scores && gd.scores.length) || 0;
+    const high = (gd?.scores && gd.scores.length) ? Math.max(...gd.scores.map((s) => s.score || 0)) : 0;
+    const totalTime = (gd?.scores && gd.scores.length) ? gd.scores.reduce((t, s) => t + (s.time_elapsed || 0), 0) : 0;
+    if (!favorite) favorite = { game: g, plays, high, totalTime };
+    else {
+      if (totalTime > (favorite.totalTime || 0)) favorite = { game: g, plays, high, totalTime };
+      else if (totalTime === (favorite.totalTime || 0)) {
+        if (high > (favorite.high || 0)) favorite = { game: g, plays, high, totalTime };
+        else if (high === (favorite.high || 0) && plays > (favorite.plays || 0)) favorite = { game: g, plays, high, totalTime };
+      }
+    }
+  }
+
   return {
     user,
     games: gamesMap,
     totalGamesPlayed,
     totalScore,
     highestRank,
-    favoriteGame: null,
+    favoriteGame: favorite?.game || null,
     aggregatedStats: null,
   };
 }
