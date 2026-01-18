@@ -1,6 +1,7 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
+import { submitScore } from "@/lib/api/scores";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
 import { toast, Toaster } from "sonner";
@@ -21,8 +22,27 @@ export default function Gomoku() {
   });
 
   const [error, setError] = useState(null);
+  const submittedRef = useRef(false);
+  const startRef = useRef(null);
+
+  useEffect(() => {
+    // Submit result once when there is a winner
+    if (!submittedRef.current && state.winner) {
+      submittedRef.current = true;
+      try {
+        // If player is 'X' treat as win (score 1), else 0
+        const score = state.winner === "X" ? 1 : 0;
+        const elapsed = startRef.current ? Math.round((Date.now() - startRef.current) / 1000) : 0;
+        submitScore("gomoku", score, { time_elapsed: elapsed }).catch(() => {});
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, [state.winner]);
 
   const controllerAction = (action) => {
+    // mark start time on first player action
+    if (!startRef.current) startRef.current = Date.now();
     try {
       const newState = gomokuControllerAction(state, action);
       setState(newState);

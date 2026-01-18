@@ -7,14 +7,25 @@ export async function getLeaderboard(req, res, next) {
     try {
         const { gameType } = req.params;
         const limit = parseInt(req.query.limit) || 10;
+        const page = parseInt(req.query.page) || 1;
+        const includeSelf = req.query.include_self === "true" || req.query.include_self === "1";
 
-        if (!gameType) {
-            return res.status(400).json({ error: "Game type is required" });
+        if (!gameType) return res.status(400).json({ error: "Game type is required" });
+
+        const { items, total } = await Score.getLeaderboard(gameType, { limit, page });
+
+        const result = {
+            leaderboard: items,
+            game_type: gameType,
+            pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+        };
+
+        if (includeSelf) {
+            const selfRank = await Score.getUserGlobalRank(req.user.id, gameType);
+            result.self_rank = selfRank;
         }
 
-        const leaderboard = await Score.getLeaderboard(gameType, { limit });
-
-        res.json({ leaderboard, game_type: gameType });
+        res.json(result);
     } catch (error) {
         next(error);
     }
@@ -26,16 +37,27 @@ export async function getLeaderboard(req, res, next) {
 export async function getFriendsScores(req, res, next) {
     try {
         const userId = req.user.id;
-        const { gameType } = req.query;
+        const gameType = req.query.gameType || req.query.game_type;
         const limit = parseInt(req.query.limit) || 10;
+        const page = parseInt(req.query.page) || 1;
+        const includeSelf = req.query.include_self === "true" || req.query.include_self === "1";
 
-        if (!gameType) {
-            return res.status(400).json({ error: "Game type is required" });
+        if (!gameType) return res.status(400).json({ error: "Game type is required" });
+
+        const { items, total } = await Score.getFriendsScores(userId, gameType, { limit, page });
+
+        const result = {
+            scores: items,
+            game_type: gameType,
+            pagination: { page, limit, total, pages: Math.ceil(total / limit) },
+        };
+
+        if (includeSelf) {
+            const friendsRank = await Score.getFriendsRank(userId, gameType);
+            result.self_rank_within_friends = friendsRank;
         }
 
-        const scores = await Score.getFriendsScores(userId, gameType, { limit });
-
-        res.json({ scores, game_type: gameType });
+        res.json(result);
     } catch (error) {
         next(error);
     }
@@ -79,7 +101,22 @@ export async function getUserScores(req, res, next) {
 
         const scores = await Score.getUserScores(userId, gameType);
 
-        res.json({ scores });
+        // attach user info to each score for consistent UI rendering
+        const user = await Score.db("users")
+            .where({ id: userId })
+            .select("id", "username", "display_name", "avatar_url")
+            .first();
+
+        const scoresWithUser = scores.map((s) => ({ ...s, user }));
+
+        const result = { scores: scoresWithUser };
+
+        if (gameType) {
+            const globalRank = await Score.getUserGlobalRank(userId, gameType);
+            result.global_rank = globalRank;
+        }
+
+        res.json(result);
     } catch (error) {
         next(error);
     }
