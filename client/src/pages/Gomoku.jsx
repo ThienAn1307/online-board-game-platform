@@ -58,11 +58,11 @@ export default function Gomoku() {
 
   useEffect(() => {
     // Submit result once when there is a winner
-    if (!submittedRef.current && state.winner) {
+    if (!submittedRef.current && gameState.winner) {
       submittedRef.current = true;
       try {
         // If player is 'X' treat as win (score 1), else 0
-        const score = state.winner === "X" ? 1 : 0;
+        const score = gameState.winner === "X" ? 1 : 0;
         const elapsed = startRef.current
           ? Math.round((Date.now() - startRef.current) / 1000)
           : 0;
@@ -71,7 +71,7 @@ export default function Gomoku() {
         console.error(e);
       }
     }
-  }, [state.winner]);
+  }, [gameState.winner]);
 
   const fetchSaves = async () => {
     try {
@@ -145,11 +145,11 @@ export default function Gomoku() {
 
     if (action === "LEFT") {
       setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1
+        prev > 0 ? prev - 1 : currentOptions.length - 1,
       );
     } else if (action === "RIGHT") {
       setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0
+        prev < currentOptions.length - 1 ? prev + 1 : 0,
       );
     } else if (action === "ENTER") {
       const selected = currentOptions[menuCursor];
@@ -284,8 +284,8 @@ export default function Gomoku() {
     uiState === "MENU" || uiState === "START_SCREEN"
       ? getMenuPosition(menuCursor, gameState.rows, gameState.cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-      ? getSlotPosition(slotCursor)
-      : gameState.cursor;
+        ? getSlotPosition(slotCursor)
+        : gameState.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -301,10 +301,10 @@ export default function Gomoku() {
             {uiState === "START_SCREEN"
               ? "START MENU"
               : uiState === "MENU"
-              ? "PAUSE MENU"
-              : uiState === "SAVE_SELECT"
-              ? "SELECT SLOT TO SAVE"
-              : "SELECT SLOT TO LOAD"}
+                ? "PAUSE MENU"
+                : uiState === "SAVE_SELECT"
+                  ? "SELECT SLOT TO SAVE"
+                  : "SELECT SLOT TO LOAD"}
           </div>
         )}
       </div>
@@ -360,10 +360,10 @@ export default function Gomoku() {
               uiState === "MENU" || uiState === "START_SCREEN"
                 ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
-                ? `Save to Slot ${slotCursor + 1}`
-                : uiState === "LOAD_SELECT"
-                ? `Load from Slot ${slotCursor + 1}`
-                : "Game Menu"
+                  ? `Save to Slot ${slotCursor + 1}`
+                  : uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${slotCursor + 1}`
+                    : "Game Menu"
             }
             description={
               uiState === "MENU" || uiState === "START_SCREEN" ? (
@@ -373,7 +373,7 @@ export default function Gomoku() {
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp
+                        serverSaveData.slots[slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
