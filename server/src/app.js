@@ -23,6 +23,42 @@ app.use(cors({
 app.use(express.json()); // Parse JSON bodies
 app.use(express.urlencoded({ extended: true })); // Parse URL-encoded bodies
 
+// HTTP to HTTPS redirect middleware (optional, based on FORCE_HTTPS env var)
+app.use((req, res, next) => {
+  // Skip redirect if FORCE_HTTPS is not enabled
+  if (process.env.FORCE_HTTPS !== 'true') {
+    return next();
+  }
+
+  // Check if request is already secure
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    return next();
+  }
+
+  // Redirect to HTTPS
+  const httpsPort = process.env.HTTPS_PORT || 3443;
+  const host = req.hostname;
+  const redirectUrl = `https://${host}:${httpsPort}${req.url}`;
+
+  res.redirect(301, redirectUrl);
+});
+
+// Security headers for HTTPS
+app.use((req, res, next) => {
+  // HSTS - Force HTTPS for 1 year (only when using HTTPS)
+  if (req.secure) {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  // Prevent clickjacking
+  res.setHeader('X-Frame-Options', 'DENY');
+
+  // XSS Protection
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+
+  next();
+});
+
 // Swagger UI configuration
 const swaggerOptions = {
   swaggerOptions: {
