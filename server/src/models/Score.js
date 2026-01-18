@@ -56,29 +56,41 @@ class Score extends BaseRepository {
      */
     async getLeaderboard(gameType, options = {}) {
         const limit = options.limit || 10;
+        const page = options.page && options.page > 0 ? parseInt(options.page, 10) : 1;
+        const offset = (page - 1) * limit;
 
-        const scores = await this.db(this.tableName)
+        // Aggregate best score per user for the game
+        const totalRows = await this.db(this.tableName)
             .where({ game_type: gameType })
-            .orderBy("score", "desc")
-            .orderBy("created_at", "asc")
-            .limit(limit);
+            .countDistinct("user_id as count");
+        const total = parseInt(totalRows[0]?.count || 0, 10);
 
-        // Get user details
-        const scoresWithUsers = await Promise.all(
-            scores.map(async (score) => {
+        const bestPerUser = await this.db(this.tableName)
+            .select("user_id")
+            .max("score as best_score")
+            .where({ game_type: gameType })
+            .groupBy("user_id")
+            .orderBy("best_score", "desc")
+            .limit(limit)
+            .offset(offset);
+
+        const items = await Promise.all(
+            bestPerUser.map(async (row, idx) => {
                 const user = await this.db("users")
-                    .where({ id: score.user_id })
+                    .where({ id: row.user_id })
                     .select("id", "username", "display_name", "avatar_url")
                     .first();
 
                 return {
-                    ...score,
+                    user_id: row.user_id,
+                    score: parseInt(row.best_score, 10),
                     user,
+                    rank: offset + idx + 1,
                 };
             })
         );
 
-        return scoresWithUsers;
+        return { items, total, page, limit };
     }
 
     /**
@@ -105,10 +117,60 @@ class Score extends BaseRepository {
     }
 
     /**
+     * Get global rank for a user for a specific game type.
+     */
+    async getUserGlobalRank(userId, gameType) {
+        const best = await this.getUserBestScore(userId, gameType);
+        if (!best) return null;
+
+        const [{ count }] = await this.db(this.tableName)
+            .where("game_type", gameType)
+            .andWhere("score", ">", best.score)
+            .countDistinct("user_id as count");
+
+        const betterCount = parseInt(count, 10) || 0;
+        return betterCount + 1;
+    }
+
+    /**
+     * Get rank of a user among their friends for a specific game type.
+     * Returns null if user has no friends or no score.
+     */
+    async getFriendsRank(userId, gameType) {
+        const best = await this.getUserBestScore(userId, gameType);
+        if (!best) return null;
+
+        const friendRows = await this.db("friendships")
+            .where({ user_id: userId, status: "accepted" })
+            .orWhere({ friend_id: userId, status: "accepted" })
+            .select("user_id", "friend_id");
+
+        const friendUserIds = friendRows.map((f) => (f.user_id === userId ? f.friend_id : f.user_id));
+
+        // Include the user in the comparison set
+        const compareIds = [...new Set([...friendUserIds, userId])];
+
+        if (compareIds.length === 0) return null;
+
+        // Get best scores for each user in set
+        const bestRows = await this.db(this.tableName)
+            .select("user_id")
+            .max("score as best_score")
+            .where({ game_type: gameType })
+            .whereIn("user_id", compareIds)
+            .groupBy("user_id");
+
+        const betterCount = bestRows.filter((r) => parseInt(r.best_score, 10) > parseInt(best.score, 10)).length;
+        return betterCount + 1;
+    }
+
+    /**
      * Get friends' scores for leaderboard
      */
     async getFriendsScores(userId, gameType, options = {}) {
+        const page = options.page && options.page > 0 ? parseInt(options.page, 10) : 1;
         const limit = options.limit || 10;
+        const offset = (page - 1) * limit;
 
         // Get user's friends
         const friendIds = await this.db("friendships")
@@ -116,36 +178,64 @@ class Score extends BaseRepository {
             .orWhere({ friend_id: userId, status: "accepted" })
             .select("user_id", "friend_id");
 
-        const friendUserIds = friendIds.map((f) =>
-            f.user_id === userId ? f.friend_id : f.user_id
-        );
+        const friendUserIds = friendIds.map((f) => (f.user_id === userId ? f.friend_id : f.user_id));
 
-        if (friendUserIds.length === 0) {
-            return [];
+        // Include the current user in the comparison set
+        const compareIds = [...new Set([...friendUserIds, userId])];
+
+        if (compareIds.length === 0) {
+            return { items: [], total: 0, page, limit };
         }
 
-        const scores = await this.db(this.tableName)
-            .whereIn("user_id", friendUserIds)
+        // Base query: best score per user among compareIds
+        const bestQuery = this.db(this.tableName)
+            .select("user_id")
+            .max("score as best_score")
             .where({ game_type: gameType })
-            .orderBy("score", "desc")
-            .limit(limit);
+            .whereIn("user_id", compareIds)
+            .groupBy("user_id")
+            .orderBy("best_score", "desc");
 
-        // Get user details
-        const scoresWithUsers = await Promise.all(
-            scores.map(async (score) => {
+        const totalRows = await this.db(this.tableName)
+            .where({ game_type: gameType })
+            .whereIn("user_id", compareIds)
+            .countDistinct("user_id as count");
+        const total = parseInt(totalRows[0]?.count || 0, 10);
+
+        const bestPerUser = await bestQuery.limit(limit).offset(offset);
+
+        const items = await Promise.all(
+            bestPerUser.map(async (row, idx) => {
                 const user = await this.db("users")
-                    .where({ id: score.user_id })
+                    .where({ id: row.user_id })
                     .select("id", "username", "display_name", "avatar_url")
                     .first();
 
                 return {
-                    ...score,
+                    user_id: row.user_id,
+                    score: parseInt(row.best_score, 10),
                     user,
+                    rank: offset + idx + 1,
                 };
             })
         );
 
-        return scoresWithUsers;
+        // If current user not in the returned page, find and append their row with correct rank
+        const hasUser = items.some((r) => r.user_id === userId);
+        if (!hasUser) {
+            const allBest = await bestQuery;
+            const idx = allBest.findIndex((r) => r.user_id === userId);
+            if (idx !== -1) {
+                const row = allBest[idx];
+                const userInfo = await this.db("users")
+                    .where({ id: row.user_id })
+                    .select("id", "username", "display_name", "avatar_url")
+                    .first();
+                items.push({ user_id: row.user_id, score: parseInt(row.best_score, 10), user: userInfo, rank: idx + 1 });
+            }
+        }
+
+        return { items, total, page, limit };
     }
 }
 
