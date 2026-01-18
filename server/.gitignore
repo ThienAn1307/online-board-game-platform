@@ -18,3 +18,10 @@ yarn-error.log*
 # OS
 .DS_Store
 Thumbs.db
+
+# SSL Certificates (Development only - never commit!)
+cert/
+*.pem
+*.key
+*.crt
+*.csr
