@@ -21,6 +21,14 @@ export function generateVerificationToken() {
 }
 
 /**
+ * Generate a 6-digit OTP code
+ * @returns {string} 6-digit OTP
+ */
+export function generateOTP() {
+    return Math.floor(100000 + Math.random() * 900000).toString();
+}
+
+/**
  * Send verification email to user
  * @param {Object} user - User object with email, display_name, username
  * @param {string} token - Verification token
@@ -63,7 +71,52 @@ export async function sendVerificationEmail(user, token) {
     }
 }
 
+/**
+ * Send OTP email for email change verification
+ * @param {string} newEmail - New email address
+ * @param {string} otpCode - 6-digit OTP code
+ * @param {string} userName - User's display name or username
+ */
+export async function sendEmailChangeOTP(newEmail, otpCode, userName) {
+    const mailOptions = {
+        from: process.env.FROM_EMAIL,
+        to: newEmail,
+        subject: 'Xác thực thay đổi email',
+        html: `
+            <h1>Xin chào ${userName}!</h1>
+            <p>Bạn đã yêu cầu thay đổi email cho tài khoản của mình.</p>
+            <p>Vui lòng sử dụng mã OTP bên dưới để xác thực email mới:</p>
+            <div style="background-color: #f4f4f4; padding: 20px; text-align: center; margin: 20px 0;">
+                <h2 style="color: #4CAF50; font-size: 32px; letter-spacing: 5px; margin: 0;">${otpCode}</h2>
+            </div>
+            <p>Mã OTP này sẽ hết hạn sau <strong>15 phút</strong>.</p>
+            <p>Nếu bạn không thực hiện thao tác này, vui lòng bỏ qua email này và kiểm tra bảo mật tài khoản của bạn.</p>
+        `,
+        text: `
+            Xin chào ${userName}!
+            
+            Bạn đã yêu cầu thay đổi email cho tài khoản của mình.
+            
+            Mã OTP của bạn là: ${otpCode}
+            
+            Mã này sẽ hết hạn sau 15 phút.
+            
+            Nếu bạn không thực hiện thao tác này, vui lòng bỏ qua email này.
+        `
+    };
+
+    try {
+        await transporter.sendMail(mailOptions);
+        console.log('Email change OTP sent to:', newEmail);
+    } catch (error) {
+        console.error('Error sending email change OTP:', error);
+        throw new Error('Failed to send email change OTP');
+    }
+}
+
 export default {
     generateVerificationToken,
+    generateOTP,
     sendVerificationEmail,
+    sendEmailChangeOTP,
 };

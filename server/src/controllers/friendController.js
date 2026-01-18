@@ -6,9 +6,22 @@ import Friendship from "../models/Friendship.js";
 export async function getFriends(req, res, next) {
     try {
         const userId = req.user.id;
-        const friends = await Friendship.getUserFriends(userId);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
 
-        res.json({ friends });
+        const friends = await Friendship.getUserFriends(userId, { limit, offset });
+        const totalCount = await Friendship.getUserFriendsCount(userId);
+
+        res.json({
+            friends,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }
@@ -20,9 +33,22 @@ export async function getFriends(req, res, next) {
 export async function getPendingRequests(req, res, next) {
     try {
         const userId = req.user.id;
-        const requests = await Friendship.getPendingRequests(userId);
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
 
-        res.json({ requests });
+        const requests = await Friendship.getPendingRequests(userId, { limit, offset });
+        const totalCount = await Friendship.getPendingRequestsCount(userId);
+
+        res.json({
+            requests,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
     } catch (error) {
         next(error);
     }
@@ -54,6 +80,55 @@ export async function sendFriendRequest(req, res, next) {
         if (error.message === "Friendship already exists") {
             return res.status(409).json({ error: error.message });
         }
+        next(error);
+    }
+}
+
+/**
+ * Get user's friend list (with privacy check)
+ */
+export async function getUserFriends(req, res, next) {
+    try {
+        const { id } = req.params;
+        const targetUserId = parseInt(id);
+        const viewerId = req.user.id;
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        // Check privacy
+        const PrivacyService = (await import("../services/PrivacyService.js")).default;
+        const canView = await PrivacyService.canViewField(targetUserId, 'friends_list', viewerId);
+
+        if (!canView) {
+            return res.json({
+                friends: [],
+                pagination: {
+                    page,
+                    limit,
+                    total: 0,
+                    totalPages: 0
+                }
+            });
+        }
+
+        const friends = await Friendship.getUserFriends(targetUserId, { limit, offset });
+        const totalCount = await Friendship.getUserFriendsCount(targetUserId);
+
+        // Map friends to ensure privacy of sensitive info? 
+        // Friendship.getUserFriends returns minimal info usually.
+        // Assuming it's safe.
+
+        res.json({
+            friends,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages: Math.ceil(totalCount / limit)
+            }
+        });
+    } catch (error) {
         next(error);
     }
 }

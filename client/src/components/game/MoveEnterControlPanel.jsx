@@ -6,8 +6,8 @@ import {
   ArrowUp,
   ArrowDown,
   Check,
-  RotateCcw,
-  Lightbulb,
+  LogOut,
+  HelpCircle,
 } from "lucide-react";
 
 const buttons = [
@@ -21,23 +21,23 @@ const buttons = [
     icon: Check,
     variant: "default",
     className:
-      "bg-green-500 hover:bg-green-600 hover:text-white text-white border-none",
+      "bg-success hover:bg-success/90 hover:text-success-foreground text-success-foreground border-none",
   },
   {
     id: "BACK",
     label: "Back",
-    icon: RotateCcw,
+    icon: LogOut,
     variant: "destructive",
     className:
-      "bg-red-500 hover:bg-red-600 hover:text-white text-white border-none",
+      "bg-destructive hover:bg-destructive/90 hover:text-destructive-foreground text-destructive-foreground border-none",
   },
   {
     id: "HINT",
     label: "Hint",
-    icon: Lightbulb,
+    icon: HelpCircle,
     variant: "outline",
     className:
-      "bg-amber-500 hover:bg-amber-600 hover:text-white text-white border-none",
+      "bg-warning hover:bg-warning/90 hover:text-warning-foreground dark:bg-warning/90 dark:hover:bg-warning/90 dark:hover:text-warning-foreground text-warning-foreground border-none",
   },
 ];
 

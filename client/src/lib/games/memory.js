@@ -186,7 +186,16 @@ export function initMemoryGame(rows, cols, availablePieces = pieces) {
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export function memoryControllerAction(state, action) {
-  const { gridData, cursor, rows, cols, matchedPieces = 0, timeLeft = 0, score = 0, isHiding = false } = state;
+  const {
+    gridData,
+    cursor,
+    rows,
+    cols,
+    matchedPieces = 0,
+    timeLeft = 0,
+    score = 0,
+    isHiding = false,
+  } = state;
 
   // If we're currently waiting to hide two unmatched pieces, block input
   if (isHiding) return state;
