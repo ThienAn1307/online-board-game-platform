@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { submitScore } from "@/lib/api/scores";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
@@ -45,11 +46,64 @@ export default function Snake() {
 
   const stateRef = useRef(state);
   const directionChangedRef = useRef(false);
+  const submittedRef = useRef(false);
+  const startRef = useRef(null);
 
   useEffect(() => {
     stateRef.current = state;
   }, [state]);
 
+  useEffect(() => {
+    if (state.gameOver && !submittedRef.current) {
+      submittedRef.current = true;
+      const elapsed = startRef.current
+        ? Math.round((Date.now() - startRef.current) / 1000)
+        : 0;
+      submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
+        () => {}
+      );
+    }
+  }, [state.gameOver]);
+
+  // Track start time when direction first set, reset on restart
+  useEffect(() => {
+    if (state.direction && !startRef.current) {
+      startRef.current = Date.now();
+    }
+
+    // If game is not over and direction is null, assume a restart and reset submitted/start
+    if (!state.gameOver && !state.direction) {
+      submittedRef.current = false;
+      startRef.current = null;
+    }
+  }, [state.direction, state.gameOver]);
+
+  useEffect(() => {
+    if (state.gameOver && !submittedRef.current) {
+      submittedRef.current = true;
+      const elapsed = startRef.current
+        ? Math.round((Date.now() - startRef.current) / 1000)
+        : 0;
+      submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
+        () => {}
+      );
+    }
+  }, [state.gameOver]);
+
+  // Track start time when direction first set, reset on restart
+  useEffect(() => {
+    if (state.direction && !startRef.current) {
+      startRef.current = Date.now();
+    }
+
+    // If game is not over and direction is null, assume a restart and reset submitted/start
+    if (!state.gameOver && !state.direction) {
+      submittedRef.current = false;
+      startRef.current = null;
+    }
+  }, [state.direction, state.gameOver]);
+
+  // Auto-move snake logic
   useEffect(() => {
     const interval = setInterval(() => {
       if (uiState !== "PLAYING") return;

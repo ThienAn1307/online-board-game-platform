@@ -2,6 +2,7 @@ import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
+import { submitScore } from "@/lib/api/scores";
 import { useGameController } from "@/hooks/useGameController";
 import {
   memoryControllerAction,
@@ -46,6 +47,8 @@ export default function Memory() {
   const [state, setState] = useState(() => initMemoryGame(rows, cols));
   const [running, setRunning] = useState(false);
   const intervalRef = useRef(null);
+  const submittedRef = useRef(false);
+  const startRef = useRef(null);
 
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
@@ -212,6 +215,16 @@ export default function Memory() {
         if (newState.matchedPieces === newState.rows * newState.cols) {
           toast.success(`Whoo! All pairs found! Score: ${newState.score || 0}`);
           setRunning(false);
+          // submit once
+          if (!submittedRef.current) {
+            submittedRef.current = true;
+            const elapsed = startRef.current
+              ? Math.round((Date.now() - startRef.current) / 1000)
+              : 0;
+            submitScore("memory", newState.score || 0, {
+              time_elapsed: elapsed,
+            }).catch(() => {});
+          }
         }
 
         return newState;
@@ -252,6 +265,7 @@ export default function Memory() {
       if (action === "ENTER") {
         if (state.timeLeft && state.timeLeft > 0) {
           setRunning(true);
+          if (!startRef.current) startRef.current = Date.now();
         }
       }
       return;
@@ -294,6 +308,14 @@ export default function Memory() {
       }
     };
   }, [running, uiState]);
+
+  // Reset start/submitted when new game initialized
+  useEffect(() => {
+    if (!running && state.timeLeft === 60) {
+      submittedRef.current = false;
+      startRef.current = null;
+    }
+  }, [state.timeLeft, running]);
 
   const renderCell = ({ data, row, col }) => {
     if (uiState === "MENU" || uiState === "START_SCREEN") {

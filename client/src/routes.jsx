@@ -7,6 +7,7 @@ import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
 import AdminDashboard from "./pages/AdminDashboard";
+import Leaderboards from "./pages/Leaderboards";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -55,6 +56,10 @@ export const router = createBrowserRouter([
             element: <Snake />,
           },
         ],
+      },
+      {
+        path: "leaderboards",
+        element: <Leaderboards />,
       },
       {
         path: routes.admin,

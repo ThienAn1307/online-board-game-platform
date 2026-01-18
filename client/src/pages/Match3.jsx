@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { submitScore } from "@/lib/api/scores";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
@@ -43,6 +44,8 @@ export default function Match3() {
 
   const [state, setState] = useState(() => initMatch3Game());
   const [running, setRunning] = useState(false);
+  const submittedRef = useRef(false);
+  const startRef = useRef(null);
   const [showControls, setShowControls] = useState(false);
 
   const handleExit = () => {
@@ -180,6 +183,7 @@ export default function Match3() {
       if (action === "ENTER") {
         if (state.timeLeft && state.timeLeft > 0) {
           setRunning(true);
+          if (!startRef.current) startRef.current = Date.now();
         }
       }
       return state;
@@ -240,6 +244,16 @@ export default function Match3() {
           };
           if (next.timeLeft === 0) {
             setRunning(false);
+            // submit score when time runs out
+            if (!submittedRef.current) {
+              submittedRef.current = true;
+              const elapsed = startRef.current
+                ? Math.round((Date.now() - startRef.current) / 1000)
+                : 0;
+              submitScore("match3", next.score || 0, {
+                time_elapsed: elapsed,
+              }).catch(() => {});
+            }
           }
           return next;
         });
@@ -258,6 +272,15 @@ export default function Match3() {
       }
     };
   }, [running, uiState]);
+
+  // Reset start/submitted when new game initialized
+  useEffect(() => {
+    // If timeLeft equals initial value (60) and not running, treat as reset
+    if (!running && state.timeLeft === 60) {
+      submittedRef.current = false;
+      startRef.current = null;
+    }
+  }, [state.timeLeft, running]);
 
   const renderCell = ({ data, row, col }) => {
     if (uiState === "MENU" || uiState === "START_SCREEN") {
