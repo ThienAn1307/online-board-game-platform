@@ -7,6 +7,7 @@ import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import AdminDashboard from "./pages/AdminDashboard";
 import Leaderboards from "./pages/Leaderboards";
+import Profile from "./pages/Profile";
 
 export const router = createBrowserRouter([
   {
@@ -40,6 +41,10 @@ export const router = createBrowserRouter([
   {
     path: "leaderboards",
     element: <Leaderboards />,
+  },
+  {
+    path: "profile",
+    element: <Profile />,
   },
   {
     path: "/admin",

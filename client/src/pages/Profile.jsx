@@ -1,0 +1,125 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { GAME_TYPES } from "@/lib/api/leaderboards";
+import { fetchProfileOverview } from "@/lib/profile";
+// minimal profile: no edit/update in simple UI
+
+export default function Profile() {
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    let mounted = true;
+    async function load() {
+      try {
+        const data = await fetchProfileOverview();
+        if (!mounted) return;
+        setOverview(data);
+      } catch (err) {
+        console.error("Profile load error", err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    }
+    load();
+    return () => (mounted = false);
+  }, []);
+
+  // Overview stats
+  const agg = overview?.aggregatedStats ?? null;
+  const totalGamesPlayed = agg?.games_played ?? overview?.totalGamesPlayed ?? 0;
+  const totalScore = agg?.total_score ?? overview?.totalScore ?? 0;
+  const highestRank = overview?.highestRank ?? null;
+  const achievementsCount = agg?.achievements ?? 0;
+  const friendsCount = agg?.friends ?? 0;
+
+  const user = overview?.user ?? null;
+
+  function handleLogout() {
+    localStorage.removeItem("token");
+    navigate("/");
+    window.location.reload();
+  }
+
+  return (
+    <>
+    <div className="container mx-auto p-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <section>
+          <Card className="p-6 bg-white border border-gray-200">
+            <div className="flex flex-col items-center text-center gap-4">
+              <Avatar className="w-28 h-28">
+                {user?.avatar_url ? <AvatarImage src={user.avatar_url} /> : <AvatarFallback className="bg-gray-200 text-gray-700">{(user?.display_name || "U")[0]}</AvatarFallback>}
+              </Avatar>
+              <div>
+                <div className="text-2xl font-bold text-slate-900">{user?.display_name || "Unknown"}</div>
+                <div className="text-sm text-gray-600">{user?.username ? `@${user.username}` : ""}</div>
+                <div className="mt-2 text-sm text-gray-600">{user?.email}</div>
+                <div className="mt-2 flex items-center gap-2 justify-center">
+                  <div className={`px-2 py-1 text-xs rounded-full ${user?.is_admin ? "bg-yellow-100 text-yellow-800" : "bg-gray-100 text-gray-700"}`}>
+                    {user?.is_admin ? "Admin" : "Player"}
+                  </div>
+                </div>
+                {user?.bio && <div className="mt-2 text-sm text-gray-600">{user.bio}</div>}
+                {user?.location && <div className="mt-1 text-sm text-gray-600">{user.location}</div>}
+                {user?.phone && <div className="mt-1 text-sm text-gray-600">{user.phone}</div>}
+                {user?.birth_date && <div className="mt-1 text-sm text-gray-600">{new Date(user.birth_date).toLocaleDateString()}</div>}
+              </div>
+
+              <div className="flex gap-3 mt-4">
+                <Button variant="destructive" onClick={handleLogout}>Logout</Button>
+              </div>
+            </div>
+          </Card>
+        </section>
+
+        <section>
+          <Card className="p-6 bg-white border border-gray-200">
+            <h2 className="text-xl font-bold mb-4 text-slate-900">Overview</h2>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="p-4 bg-gray-100 rounded-lg text-center">
+                <div className="text-sm text-gray-600">🏆 Total Plays</div>
+                <div className="text-2xl font-bold text-slate-900">{loading ? "..." : totalGamesPlayed}</div>
+              </div>
+              <div className="p-4 bg-gray-100 rounded-lg text-center">
+                <div className="text-sm text-gray-600">⭐ Total Score</div>
+                <div className="text-2xl font-bold text-slate-900">{loading ? "..." : totalScore}</div>
+              </div>
+              <div className="p-4 bg-gray-100 rounded-lg text-center">
+                <div className="text-sm text-gray-600">👑 Highest Rank</div>
+                <div className="text-2xl font-bold text-slate-900">{loading ? "..." : (highestRank ? `Top ${highestRank}` : "—")}</div>
+              </div>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-4">
+              <div className="p-3 bg-gray-50 rounded-lg text-center">
+                <div className="text-sm text-gray-600">🏅 Achievements</div>
+                <div className="text-xl font-bold text-slate-900">{loading ? "..." : achievementsCount}</div>
+              </div>
+              <div className="p-3 bg-gray-50 rounded-lg text-center">
+                <div className="text-sm text-gray-600">👥 Friends</div>
+                <div className="text-xl font-bold text-slate-900">{loading ? "..." : friendsCount}</div>
+              </div>
+            </div>
+
+            <h3 className="text-lg font-semibold mt-6 text-slate-900">Game Mastery</h3>
+            <div className="space-y-3 max-h-[520px] overflow-y-auto pr-2">
+              {GAME_TYPES.map((g) => (
+                <div key={g} className="p-3 rounded-lg border bg-white">
+                  <div className="font-medium text-slate-900">{g}</div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </section>
+      </div>
+    </div>
+    {/* editing modal removed for minimal UI */}
+    </>
+  );
+}
+
