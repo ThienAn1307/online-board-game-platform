@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { GAME_TYPES } from "@/lib/api/leaderboards";
 import { fetchProfileOverview } from "@/lib/profile";
+import { updateUser } from "@/lib/api/users";
 
 export default function Profile() {
   const [overview, setOverview] = useState(null);
@@ -40,6 +41,30 @@ export default function Profile() {
 
   const user = overview?.user ?? null;
 
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [form, setForm] = useState({
+    display_name: "",
+    avatar_url: "",
+    bio: "",
+    location: "",
+    phone: "",
+    birthdate: "",
+  });
+
+  useEffect(() => {
+    if (overview?.user) {
+      setForm({
+        display_name: overview.user.display_name || "",
+        avatar_url: overview.user.avatar_url || "",
+        bio: overview.user.bio || "",
+        location: overview.user.location || "",
+        phone: overview.user.phone || "",
+        birthdate: overview.user.birth_date ? overview.user.birth_date.split("T")[0] : "",
+      });
+    }
+  }, [overview]);
+
   function handleLogout() {
     localStorage.removeItem("token");
     navigate("/");
@@ -72,6 +97,7 @@ export default function Profile() {
               </div>
 
               <div className="flex gap-3 mt-4">
+                <Button variant="default" onClick={() => setEditing(true)}>Edit Profile</Button>
                 <Button variant="destructive" onClick={handleLogout}>Logout</Button>
               </div>
             </div>
@@ -126,6 +152,65 @@ export default function Profile() {
         </section>
       </div>
     </div>
+    {editing && (
+      <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+        <div className="w-full max-w-lg bg-white rounded-lg p-6 shadow-lg">
+          <h3 className="text-lg font-semibold mb-4">Edit Profile</h3>
+          <div className="grid grid-cols-1 gap-3">
+            <label className="text-sm text-gray-700">Display name</label>
+            <input value={form.display_name} onChange={(e)=>setForm((s)=>({...s, display_name:e.target.value}))} className="w-full border rounded px-3 py-2" />
+
+            <label className="text-sm text-gray-700">Avatar URL</label>
+            <input value={form.avatar_url} onChange={(e)=>setForm((s)=>({...s, avatar_url:e.target.value}))} className="w-full border rounded px-3 py-2" />
+
+            <label className="text-sm text-gray-700">Bio</label>
+            <textarea value={form.bio} onChange={(e)=>setForm((s)=>({...s, bio:e.target.value}))} className="w-full border rounded px-3 py-2" rows={3} />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="text-sm text-gray-700">Location</label>
+                <input value={form.location} onChange={(e)=>setForm((s)=>({...s, location:e.target.value}))} className="w-full border rounded px-3 py-2" />
+              </div>
+              <div>
+                <label className="text-sm text-gray-700">Phone</label>
+                <input value={form.phone} onChange={(e)=>setForm((s)=>({...s, phone:e.target.value}))} className="w-full border rounded px-3 py-2" />
+              </div>
+            </div>
+
+            <label className="text-sm text-gray-700">Birthdate</label>
+            <input type="date" value={form.birthdate} onChange={(e)=>setForm((s)=>({...s, birthdate:e.target.value}))} className="w-full border rounded px-3 py-2" />
+          </div>
+
+          <div className="mt-4 flex justify-end gap-3">
+            <button className="px-4 py-2 rounded bg-gray-100" onClick={()=>setEditing(false)} disabled={saving}>Cancel</button>
+            <button className="px-4 py-2 rounded bg-blue-600 text-white" onClick={async ()=>{
+              if (!user) return;
+              setSaving(true);
+              try {
+                const payload = {
+                  display_name: form.display_name,
+                  avatar_url: form.avatar_url,
+                  bio: form.bio,
+                  location: form.location,
+                  phone: form.phone,
+                  birth_date: form.birthdate || null,
+                };
+                await updateUser(user.id, payload);
+                const refreshed = await fetchProfileOverview();
+                setOverview(refreshed);
+                setEditing(false);
+              } catch (err) {
+                console.error("Save profile failed", err);
+                alert("Failed to save profile");
+              } finally {
+                setSaving(false);
+              }
+            }} disabled={saving}>{saving?"Saving...":"Save"}</button>
+          </div>
+        </div>
+      </div>
+    )}
+
     </>
   );
 }

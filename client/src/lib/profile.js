@@ -46,6 +46,31 @@ export async function fetchProfileOverview() {
     }
   }
 
+  // fetch achievements and friends counts
+  let achievementsCount = null;
+  let friendsCount = null;
+  try {
+    const token = localStorage.getItem("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const [achRes, friendsRes] = await Promise.all([
+      fetch(`/api/achievements/user/${encodeURIComponent(user.id)}`, { headers }),
+      fetch(`/api/friends`, { headers }),
+    ]);
+
+    if (achRes.ok) {
+      const achData = await achRes.json().catch(() => null);
+      achievementsCount = (achData && (achData.total ?? (achData.achievements && achData.achievements.length))) || 0;
+    }
+
+    if (friendsRes.ok) {
+      const fData = await friendsRes.json().catch(() => null);
+      friendsCount = (fData && (fData.friends && fData.friends.length)) || 0;
+    }
+  } catch (err) {
+    achievementsCount = null;
+    friendsCount = null;
+  }
+
   return {
     user,
     games: gamesMap,
@@ -53,6 +78,9 @@ export async function fetchProfileOverview() {
     totalScore,
     highestRank,
     favoriteGame: favorite?.game || null,
-    aggregatedStats: null,
+    aggregatedStats: {
+      achievements: achievementsCount,
+      friends: friendsCount,
+    },
   };
 }
