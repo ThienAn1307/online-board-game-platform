@@ -98,6 +98,8 @@ export default function Profile() {
 
               <div className="flex gap-3 mt-4">
                 <Button variant="default" onClick={() => setEditing(true)}>Edit Profile</Button>
+                <Button variant="default" onClick={() => navigate('/friends')}>Friends</Button>
+                <Button variant="default" onClick={() => navigate('/achievements')}>Achievements</Button>
                 <Button variant="destructive" onClick={handleLogout}>Logout</Button>
               </div>
             </div>
@@ -124,12 +126,16 @@ export default function Profile() {
 
             <div className="mt-4 grid grid-cols-2 gap-4">
               <div className="p-3 bg-gray-50 rounded-lg text-center">
-                <div className="text-sm text-gray-600">🏅 Achievements</div>
-                <div className="text-xl font-bold text-slate-900">{loading ? "..." : achievementsCount}</div>
+                <button onClick={()=>navigate('/achievements')} className="w-full">
+                  <div className="text-sm text-gray-600">🏅 Achievements</div>
+                  <div className="text-xl font-bold text-slate-900">{loading ? "..." : achievementsCount}</div>
+                </button>
               </div>
               <div className="p-3 bg-gray-50 rounded-lg text-center">
-                <div className="text-sm text-gray-600">👥 Friends</div>
-                <div className="text-xl font-bold text-slate-900">{loading ? "..." : friendsCount}</div>
+                <button onClick={()=>navigate('/friends')} className="w-full">
+                  <div className="text-sm text-gray-600">👥 Friends</div>
+                  <div className="text-xl font-bold text-slate-900">{loading ? "..." : friendsCount}</div>
+                </button>
               </div>
             </div>
 

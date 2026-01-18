@@ -8,6 +8,8 @@ import Snake from "./pages/Snake";
 import AdminDashboard from "./pages/AdminDashboard";
 import Leaderboards from "./pages/Leaderboards";
 import Profile from "./pages/Profile";
+import Friends from "./pages/Friends";
+import Achievements from "./pages/Achievements";
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +47,14 @@ export const router = createBrowserRouter([
   {
     path: "profile",
     element: <Profile />,
+  },
+  {
+    path: "friends",
+    element: <Friends />,
+  },
+  {
+    path: "achievements",
+    element: <Achievements />,
   },
   {
     path: "/admin",
