@@ -58,7 +58,7 @@ const ReviewHeader = ({
         <Button
           onClick={() => setIsWritingReview(!isWritingReview)}
           className={`bg-[#10B981] hover:bg-[#059669] text-white font-semibold rounded-lg px-6 ml-4 transition-all duration-300 ease-in-out overflow-hidden ${
-            isWritingReview ? "w-[90px]" : "w-[150px]"
+            isWritingReview ? "w-[120px]" : "w-[140px]"
           }`}
         >
           {isWritingReview ? "See Reviews" : "Post a Review"}
