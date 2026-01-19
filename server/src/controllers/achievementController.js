@@ -1,6 +1,7 @@
 import Achievement from "../models/Achievement.js";
 import User from "../models/User.js";
 import knex from "../db/connection.js";
+import PrivacyService from "../services/PrivacyService.js";
 
 /**
  * Get current user's achievements
@@ -51,8 +52,7 @@ export async function getUserAchievements(req, res, next) {
         const offset = (page - 1) * limit;
 
         // 1. Check global privacy
-        const PrivacyService = (await import("../services/PrivacyService.js")).default;
-        const canView = await PrivacyService.canViewField(targetUserId, 'achievements', viewerId);
+        const canView = await PrivacyService.canViewAchievements(targetUserId, viewerId);
 
         if (!canView) {
             // If private, return empty or limit info?

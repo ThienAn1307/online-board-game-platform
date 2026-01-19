@@ -582,6 +582,107 @@ router.put("/game/:gameType/toggle", adminController.toggleGame);
  */
 router.put("/game/:gameType/settings", adminController.updateGameSettings);
 
+/**
+ * @openapi
+ * /admin/game/{gameType}/settings:
+ *   get:
+ *     summary: Get game-specific settings (Admin only)
+ *     description: Retrieve configuration settings for a specific game type
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: gameType
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Type of game to get settings for
+ *         example: connect5
+ *     responses:
+ *       200:
+ *         description: Game settings retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 game:
+ *                   type: object
+ *                   properties:
+ *                     id:
+ *                       type: integer
+ *                     name:
+ *                       type: string
+ *                     type:
+ *                       type: string
+ *                     is_active:
+ *                       type: boolean
+ *                 settings:
+ *                   type: object
+ *                 default_board_size:
+ *                   type: object
+ *                   properties:
+ *                     width:
+ *                       type: integer
+ *                     height:
+ *                       type: integer
+ *       404:
+ *         description: Game not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ */
+router.get("/game/:gameType/settings", adminController.getGameSettings);
+
+/**
+ * @openapi
+ * /admin/game/{gameType}:
+ *   put:
+ *     summary: Update game information (Admin only)
+ *     description: Update game name, description, and category
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: gameType
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Type of game to update
+ *         example: connect5
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:
+ *                 type: string
+ *                 example: Connect Five
+ *               description:
+ *                 type: string
+ *                 example: Classic strategy game
+ *               category:
+ *                 type: string
+ *                 example: Strategy
+ *     responses:
+ *       200:
+ *         description: Game information updated successfully
+ *       404:
+ *         description: Game not found
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ */
+router.put("/game/:gameType", adminController.updateGameInfo);
+
 // ========== User Management Routes ==========
 
 /**
@@ -1000,5 +1101,123 @@ router.put("/users/:id/change-role", adminController.changeUserRole);
  */
 router.delete("/users/:id", adminController.deleteUser);
 
-export default router;
+// ========== Review Management Routes ==========
 
+/**
+ * @openapi
+ * /admin/reviews:
+ *   get:
+ *     summary: Get all reviews with filters (Admin only)
+ *     description: Retrieve paginated list of reviews with optional search and filters
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *       - in: query
+ *         name: game_id
+ *         schema:
+ *           type: integer
+ *         description: Filter by game ID
+ *       - in: query
+ *         name: rating
+ *         schema:
+ *           type: integer
+ *           minimum: 1
+ *           maximum: 5
+ *         description: Filter by rating
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search in comments, titles, usernames, game names
+ *       - in: query
+ *         name: sort
+ *         schema:
+ *           type: string
+ *           enum: [newest, oldest, highest, lowest]
+ *           default: newest
+ *         description: Sort order
+ *     responses:
+ *       200:
+ *         description: Reviews retrieved successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ */
+router.get("/reviews", adminController.getAllReviews);
+
+/**
+ * @openapi
+ * /admin/reviews/stats:
+ *   get:
+ *     summary: Get review statistics (Admin only)
+ *     description: Retrieve statistics about reviews
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Statistics retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 total_reviews:
+ *                   type: integer
+ *                 average_rating:
+ *                   type: number
+ *                 reviews_this_week:
+ *                   type: integer
+ *                 top_reviewed_games:
+ *                   type: array
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ */
+router.get("/reviews/stats", adminController.getReviewStats);
+
+/**
+ * @openapi
+ * /admin/reviews/{id}:
+ *   delete:
+ *     summary: Delete a review (Admin only)
+ *     description: Permanently delete a review
+ *     tags:
+ *       - Admin
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Review ID to delete
+ *     responses:
+ *       200:
+ *         description: Review deleted successfully
+ *       401:
+ *         description: Unauthorized
+ *       403:
+ *         description: Forbidden - Admin access required
+ *       404:
+ *         description: Review not found
+ */
+router.delete("/reviews/:id", adminController.deleteReviewAdmin);
+
+export default router;
