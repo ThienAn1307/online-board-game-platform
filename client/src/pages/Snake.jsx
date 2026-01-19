@@ -245,8 +245,7 @@ export default function Snake() {
 
   // Calculate cursor for MatrixBoard
   // Note: Snake doesn't really use a "cursor" in the traditional sense, but we need one for Menu/Slot.
-
-  const activeCursor = shell.activeCursor || { row: 0, col: 0 };
+  const activeCursor = shell.activeCursor || { row: -1, col: -1 };
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
