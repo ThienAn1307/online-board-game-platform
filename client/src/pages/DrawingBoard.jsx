@@ -20,7 +20,7 @@ import {
   MatrixSlotCell,
   getSlotPosition,
 } from "@/components/game/matrix/MatrixSlotCell";
-import { saveGame, loadGame } from "@/lib/gameService";
+import { useGameSave } from "@/hooks/useGameSave";
 
 export default function DrawingBoard() {
   const navigate = useNavigate();
@@ -29,8 +29,7 @@ export default function DrawingBoard() {
 
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
-  const [slotCursor, setSlotCursor] = useState(0);
-  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+
   const [isReviewing, setIsReviewing] = useState(false);
 
   const [state, setState] = useState({
@@ -56,51 +55,20 @@ export default function DrawingBoard() {
     setUiState("PLAYING");
   };
 
-  const fetchSaves = async () => {
-    try {
-      const gameKey = "drawing";
-      const data = await loadGame(gameKey);
-      if (data && data.state_data && data.state_data.slots) {
-        setServerSaveData(data.state_data);
-      } else {
-        setServerSaveData({ slots: {} });
-      }
-    } catch (err) {
-      console.error("Failed to fetch saves", err);
-      setServerSaveData({ slots: {} });
-    }
-  };
+  const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } =
+    useGameSave("drawing");
 
   const handleSaveToSlot = async (slotIndex) => {
-    const newSlots = { ...serverSaveData.slots };
-    newSlots[slotIndex] = {
-      ...state,
-      timestamp: new Date().toISOString(),
-      preview: `Drawing`, // Drawing board doesn't have score/time, so just a label
-    };
-
-    const newData = { ...serverSaveData, slots: newSlots };
-    const gameKey = "drawing";
-
-    try {
-      await saveGame(gameKey, newData);
-      setServerSaveData(newData);
-      toast.success(`Game saved to Slot ${slotIndex + 1}`);
-      setUiState("MENU");
-    } catch (err) {
-      toast.error("Failed to save game");
-    }
+    const preview = `Drawing`;
+    const success = await saveToSlot(slotIndex, state, preview);
+    if (success) setUiState("MENU");
   };
 
   const handleLoadFromSlot = (slotIndex) => {
-    const slotData = serverSaveData.slots[slotIndex];
-    if (slotData) {
-      setState(slotData);
-      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
+    loadFromSlot(slotIndex, (data) => {
+      setState(data);
       setUiState("PLAYING");
-    } else {
-      toast.error("Slot is empty!");
-    }
+    });
   };
 
   const handleMenuAction = async (action) => {

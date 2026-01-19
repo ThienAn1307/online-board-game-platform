@@ -8,8 +8,8 @@ import { useGameController } from "@/hooks/useGameController";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
 import { toast, Toaster } from "sonner";
-import { saveGame, loadGame } from "@/lib/gameService";
 import { useSearchParams } from "react-router-dom";
+import { useGameSave } from "@/hooks/useGameSave";
 import { Button } from "@/components/ui/button";
 import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
@@ -34,7 +34,6 @@ export default function Gomoku() {
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
-  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
   const [isReviewing, setIsReviewing] = useState(false);
 
   const [gameState, setGameState] = useState({
@@ -69,52 +68,21 @@ export default function Gomoku() {
     }
   }, [gameState.winner]);
 
-  const fetchSaves = async () => {
-    try {
-      const gameKey = `gomoku${winCondition}`;
-      const data = await loadGame(gameKey);
-      if (data && data.state_data && data.state_data.slots) {
-        setServerSaveData(data.state_data);
-      } else {
-        setServerSaveData({ slots: {} });
-      }
-    } catch (err) {
-      console.error("Failed to fetch saves", err);
-
-      setServerSaveData({ slots: {} });
-    }
-  };
+  const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } = useGameSave(
+    `gomoku${winCondition}`,
+  );
 
   const handleSaveToSlot = async (slotIndex) => {
-    const newSlots = { ...serverSaveData.slots };
-    newSlots[slotIndex] = {
-      ...gameState,
-      timestamp: new Date().toISOString(),
-      preview: `${gameState.currentPlayer}'s turn`,
-    };
-
-    const newData = { ...serverSaveData, slots: newSlots };
-    const gameKey = `gomoku${winCondition}`;
-
-    try {
-      await saveGame(gameKey, newData);
-      setServerSaveData(newData);
-      toast.success(`Game saved to Slot ${slotIndex + 1}`);
-      setUiState("MENU");
-    } catch (err) {
-      toast.error("Failed to save game");
-    }
+    const preview = `${gameState.currentPlayer}'s turn`;
+    const success = await saveToSlot(slotIndex, gameState, preview);
+    if (success) setUiState("MENU");
   };
 
   const handleLoadFromSlot = (slotIndex) => {
-    const slotData = serverSaveData.slots[slotIndex];
-    if (slotData) {
-      setGameState(slotData);
-      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
+    loadFromSlot(slotIndex, (data) => {
+      setGameState(data);
       setUiState("PLAYING");
-    } else {
-      toast.error("Slot is empty!");
-    }
+    });
   };
 
   const handleRestart = () => {
