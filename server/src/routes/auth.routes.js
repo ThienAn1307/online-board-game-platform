@@ -12,7 +12,7 @@ const router = express.Router();
  * /auth/register:
  *   post:
  *     summary: Register a new user
- *     description: Create a new user account. User will receive verification email.
+ *     description: Create a new user account. User can login immediately specifically verification is optional.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -23,7 +23,7 @@ const router = express.Router();
  *             $ref: '#/components/schemas/RegisterRequest'
  *     responses:
  *       201:
- *         description: User registered successfully. Check email for verification.
+ *         description: User registered successfully.
  *       400:
  *         description: Validation error or user already exists
  *       409:
@@ -99,7 +99,7 @@ router.post("/resend-verification", authController.resendVerification);
  * /auth/login:
  *   post:
  *     summary: Login user
- *     description: Authenticate user with username/email and password. Email must be verified.
+ *     description: Authenticate user with username/email and password.
  *     tags:
  *       - Authentication
  *     requestBody:
@@ -117,8 +117,6 @@ router.post("/resend-verification", authController.resendVerification);
  *               $ref: '#/components/schemas/AuthResponse'
  *       401:
  *         description: Invalid credentials
- *       403:
- *         description: Email not verified
  */
 router.post("/login", authController.login);
 
@@ -167,5 +165,39 @@ router.get("/me", authenticate, authController.me);
  *         description: Unauthorized - Invalid or missing token
  */
 router.post("/logout", authenticate, authController.logout);
+
+/**
+ * @openapi
+ * /auth/check-username:
+ *   get:
+ *     summary: Check if username is available
+ *     description: Check if a username is available for registration (real-time validation)
+ *     tags:
+ *       - Authentication
+ *     parameters:
+ *       - in: query
+ *         name: username
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Username to check
+ *     responses:
+ *       200:
+ *         description: Username availability status
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 available:
+ *                   type: boolean
+ *                 username:
+ *                   type: string
+ *                 reason:
+ *                   type: string
+ *       400:
+ *         description: Username parameter missing
+ */
+router.get("/check-username", authController.checkUsernameAvailability);
 
 export default router;

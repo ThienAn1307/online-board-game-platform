@@ -19,7 +19,11 @@ const options = {
         servers: [
             {
                 url: 'http://localhost:3000/api',
-                description: 'Development server',
+                description: 'Development server (HTTP)',
+            },
+            {
+                url: 'https://localhost:3443/api',
+                description: 'Development server (HTTPS)',
             },
             {
                 url: 'https://api.boardgameplatform.com/api',

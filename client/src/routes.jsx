@@ -6,7 +6,12 @@ import Memory from "./pages/Memory";
 import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
+import AdminLayout from "./components/admin/AdminLayout";
 import AdminDashboard from "./pages/AdminDashboard";
+import UserManagement from "./pages/admin/UserManagement";
+import GameManagement from "./pages/admin/GameManagement";
+import ReviewManagement from "./pages/admin/ReviewManagement";
+import SystemSettings from "./pages/admin/SystemSettings";
 import Leaderboards from "./pages/Leaderboards";
 import Profile from "./pages/Profile";
 import Friends from "./pages/Friends";
@@ -71,8 +76,42 @@ export const router = createBrowserRouter([
       },
       {
         path: routes.admin,
-        element: <AdminDashboard />,
+        element: <AdminLayout />,
         loader: requireAdmin,
+        children: [
+          {
+            index: true,
+            element: <AdminDashboard />,
+          },
+          {
+            path: "users",
+            element: <UserManagement />,
+          },
+          {
+            path: "games",
+            element: <GameManagement />,
+          },
+          {
+            path: "reviews",
+            element: <ReviewManagement />,
+          },
+          {
+            path: "settings",
+            element: <SystemSettings />,
+          },
+        ],
+      },
+      {
+        path: "profile",
+        element: <Profile />,
+      },
+      {
+        path: "friends",
+        element: <Friends />,
+      },
+      {
+        path: "achievements",
+        element: <Achievements />,
       },
     ],
   },
@@ -87,18 +126,6 @@ export const router = createBrowserRouter([
   {
     path: routes.logout,
     loader: logoutLoader,
-  },
-  {
-    path: "profile",
-    element: <Profile />,
-  },
-  {
-    path: "friends",
-    element: <Friends />,
-  },
-  {
-    path: "achievements",
-    element: <Achievements />,
   },
   {
     path: "*",
