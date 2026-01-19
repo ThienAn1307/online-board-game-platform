@@ -16,7 +16,8 @@ import {
   gameMenuInitialState,
   gameHints,
   gameControls,
-  gameMenuPositions,
+  GAME_ITEMS,
+  getGameMenuPosition,
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
 
@@ -46,27 +47,33 @@ export default function GameMenu() {
     drawing: { icon: Palette, color: "text-pink-500" },
   };
 
-  const renderCell = (cell) => {
-    if (!cell.data) return null;
+  const renderCell = ({ row, col }) => {
+    // Find if any game should be at this position
+    const gameIndex = GAME_ITEMS.findIndex((_, idx) => {
+      const pos = getGameMenuPosition(idx, state.rows, state.cols);
+      return pos.row === row && pos.col === col;
+    });
 
-    const gameConfig = GAME_ICONS[cell.data];
-    if (!gameConfig) return null;
+    if (gameIndex !== -1) {
+      const gameKey = GAME_ITEMS[gameIndex];
+      const gameConfig = GAME_ICONS[gameKey];
+      const isSelected = state.menuCursor === gameIndex;
+      const Icon = gameConfig.icon;
 
-    const Icon = gameConfig.icon;
-    const isSelected = state.hoveringGame === cell.data;
-
-    return (
-      <div
-        className={cn(
-          "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
-          isSelected
-            ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
-            : "scale-75 text-slate-300 dark:text-slate-700 opacity-50",
-        )}
-      >
-        <Icon className="w-6 h-6 md:w-8 md:h-8" />
-      </div>
-    );
+      return (
+        <div
+          className={cn(
+            "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
+            isSelected
+              ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
+              : "scale-75 text-slate-300 dark:text-slate-700 opacity-50",
+          )}
+        >
+          <Icon className="w-6 h-6 md:w-8 md:h-8" />
+        </div>
+      );
+    }
+    return null;
   };
 
   const controllerAction = (action) => {
@@ -106,16 +113,7 @@ export default function GameMenu() {
 
   const { handleAction } = useGameController(controllerAction);
 
-  const getActiveGame = () => {
-    if (state.hoveringGame) return state.hoveringGame;
-    const entry = Object.entries(gameMenuPositions).find(
-      ([_, position]) =>
-        position.row === state.cursor.row && position.col === state.cursor.col,
-    );
-    return entry ? entry[0] : null;
-  };
-
-  const activeGame = getActiveGame();
+  const activeGame = GAME_ITEMS[state.menuCursor];
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -187,8 +185,12 @@ export default function GameMenu() {
           <MatrixBoard
             rows={state.rows}
             cols={state.cols}
-            cursorPosition={state.cursor}
-            gridData={state.gridData}
+            cursorPosition={getGameMenuPosition(
+              state.menuCursor,
+              state.rows,
+              state.cols,
+            )}
+            gridData={{}}
             renderCell={renderCell}
           />
           {/* A card to show the selected game and game hints */}
