@@ -225,7 +225,7 @@ export default function Match3() {
       return (
         <div
           className={`w-full h-full rounded-lg transition-all cursor-pointer ${
-            isSelected ? "ring-2 ring-yellow-400 scale-125 shadow-lg" : ""
+            isSelected ? "ring-2 ring-yellow-400 scale-125 shadow-lg z-10" : ""
           }`}
           style={getCandyStyle(data)}
           onClick={(e) => {
@@ -252,17 +252,8 @@ export default function Match3() {
             </h1>
             <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
-              {!running ? (
-                state.timeLeft && state.timeLeft > 0 ? (
-                  <span>Nhấn Enter để bắt đầu</span>
-                ) : (
-                  <span>Nhấn Back/Space để chơi lại</span>
-                )
-              ) : (
-                <span>
-                  Sử dụng các phím mũi tên để di chuyển, Enter để chọn/hoán đổi
-                </span>
-              )}
+
+              <span>Swap candies to match 3 or more of the same color!</span>
             </div>
           </div>
 

@@ -22,6 +22,7 @@ export function useGameShell({
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [showControls, setShowControls] = useState(false);
 
   const handleExit = () => {
     navigate("/game");
@@ -134,6 +135,8 @@ export function useGameShell({
     setSlotCursor,
     isDialogOpen,
     setIsDialogOpen,
+    showControls,
+    setShowControls,
     processShellAction,
     activeCursor,
     currentOptions,
