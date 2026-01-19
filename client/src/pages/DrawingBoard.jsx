@@ -155,7 +155,11 @@ export default function DrawingBoard() {
             </div>
           </div>
 
-          <ReviewStats gameId="drawing" setIsReviewing={shell.setIsReviewing} />
+          <ReviewStats
+            gameId="drawing"
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
+          />
         </div>
 
         {shell.uiState !== "PLAYING" && (

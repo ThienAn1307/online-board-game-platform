@@ -186,7 +186,8 @@ export default function Gomoku() {
 
           <ReviewStats
             gameId={`gomoku${winCondition}`}
-            setIsReviewing={shell.setIsReviewing}
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
           />
         </div>
 

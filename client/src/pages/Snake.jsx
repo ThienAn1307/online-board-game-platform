@@ -270,7 +270,11 @@ export default function Snake() {
             </div>
           </div>
 
-          <ReviewStats gameId="snake" setIsReviewing={shell.setIsReviewing} />
+          <ReviewStats
+            gameId="snake"
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
+          />
         </div>
 
         {shell.uiState !== "PLAYING" && (

@@ -21,7 +21,7 @@ export function useGameShell({
   const [uiState, setUiState] = useState("START_SCREEN");
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
-  const [isReviewing, setIsReviewing] = useState(false);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const handleExit = () => {
     navigate("/game");
@@ -98,7 +98,7 @@ export function useGameShell({
   };
 
   const processShellAction = (action) => {
-    if (isReviewing) return true; // Consume input
+    if (isDialogOpen) return true; // Consume input
 
     if (action === "HINT") {
       onHint?.();
@@ -111,16 +111,6 @@ export function useGameShell({
     }
 
     if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      // Logic from `Snake` checked `hasStarted` for BACK.
-      // We will handle basic nav here.
-      // If BACK is pressed, games often check if game is in progress.
-      // But typically we came from MENU, so going back to MENU is safe.
-      // Exception: If we were in START_SCREEN -> LOAD -> BACK -> ???
-      // Current logic maps START/LOAD -> LOAD_SELECT.
-
-      // We'll reimplement the simple slot nav here.
-      // Callers can intercept if they want special behavior?
-      // No, let's keep it simple.
       handleSlotAction(action);
       return true;
     }
@@ -142,8 +132,8 @@ export function useGameShell({
     setMenuCursor,
     slotCursor,
     setSlotCursor,
-    isReviewing,
-    setIsReviewing,
+    isDialogOpen,
+    setIsDialogOpen,
     processShellAction,
     activeCursor,
     currentOptions,

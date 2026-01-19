@@ -266,7 +266,11 @@ export default function Match3() {
             </div>
           </div>
 
-          <ReviewStats gameId="match3" setIsReviewing={shell.setIsReviewing} />
+          <ReviewStats
+            gameId="match3"
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
+          />
         </div>
 
         {shell.uiState !== "PLAYING" && (

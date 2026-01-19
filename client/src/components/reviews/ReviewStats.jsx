@@ -9,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import Reviews, { fetchStats } from "@/components/Reviews";
 
-export default function ReviewStats({ gameId, setIsReviewing }) {
+export default function ReviewStats({ gameId, isDialogOpen, setIsDialogOpen }) {
   const [stats, setStats] = useState({ rating: 0, totalReviewsStats: 0 });
 
   useEffect(() => {
@@ -26,7 +26,7 @@ export default function ReviewStats({ gameId, setIsReviewing }) {
         </span>
       </div>
 
-      <Dialog>
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogTrigger asChild>
           <Button
             variant="ghost"
@@ -40,7 +40,7 @@ export default function ReviewStats({ gameId, setIsReviewing }) {
           <div className="w-full">
             <Reviews
               gameId={gameId}
-              onWritingStateChange={setIsReviewing}
+              onWritingStateChange={setIsDialogOpen}
               onAddReview={() => fetchStats(gameId).then(setStats)}
             />
           </div>
