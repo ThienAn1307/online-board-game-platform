@@ -22,11 +22,18 @@ const ReviewCard = ({ review }) => {
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-1 text-yellow-400">
-          <Star className="w-4 h-4 fill-current" />
-          <span className="text-foreground text-sm font-semibold ml-0.5">
-            {review.rating.toFixed(1)}
-          </span>
+        <div className="flex flex-col items-end gap-1">
+          <div className="flex items-center gap-1 text-yellow-400">
+            <Star className="w-4 h-4 fill-current" />
+            <span className="text-foreground text-sm font-semibold ml-0.5">
+              {review.rating.toFixed(1)}
+            </span>
+          </div>
+          {review.playtime_hours && (
+            <p className="text-muted-foreground text-xs">
+              {review.playtime_hours} hours
+            </p>
+          )}
         </div>
       </div>
       <p className="text-muted-foreground text-sm italic leading-relaxed">

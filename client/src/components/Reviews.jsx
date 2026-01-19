@@ -77,6 +77,7 @@ const ReviewList = ({ reviewsPromise, setTotalPages }) => {
                   .toUpperCase(),
                 rating: review.rating,
                 text: review.comment || "",
+                playtime_hours: review.playtime_hours,
               }}
             />
           ))}
