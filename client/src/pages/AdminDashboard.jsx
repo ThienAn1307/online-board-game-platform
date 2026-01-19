@@ -253,7 +253,7 @@ export default function AdminDashboard() {
                     Display Name
                   </th>
                   <th className="text-left p-3 text-sm font-medium text-muted-foreground">
-                    Role
+                    Joined At
                   </th>
                   <th className="text-left p-3 text-sm font-medium text-muted-foreground">
                     Status
@@ -270,16 +270,11 @@ export default function AdminDashboard() {
                     <td className="p-3">{user.email}</td>
                     <td className="p-3">{user.display_name}</td>
                     <td className="p-3">
-                      <span
-                        className={cn(
-                          "px-2 py-1 rounded text-xs font-medium",
-                          user.is_admin
-                            ? "bg-purple-100 dark:bg-purple-900/30 text-purple-800 dark:text-purple-200"
-                            : "bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200",
-                        )}
-                      >
-                        {user.is_admin ? "Admin" : "User"}
-                      </span>
+                      {new Date(user.created_at).toLocaleDateString("en-US", {
+                        year: 'numeric',
+                        month: 'short',
+                        day: 'numeric'
+                      })}
                     </td>
                     <td className="p-3">
                       <span
