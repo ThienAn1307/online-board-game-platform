@@ -408,7 +408,7 @@ async function seedPrivacySettings(userIds) {
     console.log("Updating privacy settings...");
 
     const privacyLevels = ['public', 'friends', 'private'];
-    
+
     // Update existing privacy settings with varied preferences
     for (const userId of userIds) {
         // Varied privacy preferences for different users
@@ -438,7 +438,7 @@ async function seedGameStates(userIds) {
     console.log("Seeding game states...");
 
     const gameStates = [];
-    
+
     // Sample game states for different game types
     for (let i = 1; i < userIds.length && i < 10; i++) {
         const gameType = randomElement(['gomoku5', 'gomoku4', 'snake', 'memory', 'match3']);
@@ -485,7 +485,7 @@ async function seedGameStates(userIds) {
             };
         } else if (gameType === 'match3') {
             stateData = {
-                board: Array(8).fill(null).map(() => 
+                board: Array(8).fill(null).map(() =>
                     Array(8).fill(null).map(() => randomInt(1, 6))
                 ),
                 score: randomInt(0, 500),
@@ -518,7 +518,7 @@ async function seedGameReviews(userIds, gameIds) {
     console.log("Seeding game reviews...");
 
     const reviews = [];
-    
+
     const reviewTemplates = {
         5: {
             titles: [
