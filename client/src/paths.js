@@ -13,4 +13,5 @@ export const routes = {
   logout: "/auth/logout",
 
   admin: "/admin",
+  messages: "/messages",
 };
