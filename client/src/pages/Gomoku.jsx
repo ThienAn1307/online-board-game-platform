@@ -1,4 +1,5 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
+import Reviews from "@/components/Reviews";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
@@ -13,8 +14,10 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogTrigger,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { cn } from "@/lib/utils";
@@ -40,6 +43,7 @@ export default function Gomoku() {
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+  const [isReviewing, setIsReviewing] = useState(false);
 
   const [gameState, setGameState] = useState({
     cursor: { row: 0, col: 0 },
@@ -202,6 +206,9 @@ export default function Gomoku() {
     // mark start time on first player action
     if (!startRef.current) startRef.current = Date.now();
     try {
+      // Disable game controls if writing a review
+      if (isReviewing) return;
+
       if (action === "HINT") {
         setGameState((prev) => ({ ...prev, showControls: !prev.showControls }));
         return;
@@ -288,13 +295,31 @@ export default function Gomoku() {
         : gameState.cursor;
 
   return (
-    <div className="h-full w-full flex flex-col items-center space-y-4">
+    <div className="min-h-screen w-full flex flex-col items-center space-y-8 py-8 bg-background">
       <Toaster position="top-center" />
 
       <div className="flex flex-col justify-center items-center">
         <h1 className="text-3xl font-bold mb-2">Gomoku</h1>
         <div className="text-sm text-slate-500">
           Make {gameState.winCondition} in a row to win!
+        </div>
+        <div className="mt-4">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                Reviews
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="p-0 bg-transparent border-none shadow-none w-auto max-w-[90vw] md:max-w-5xl">
+              <DialogTitle className="hidden">Reviews</DialogTitle>
+              <div className="w-full">
+                <Reviews
+                  gameId={`gomoku${winCondition}`}
+                  onWritingStateChange={setIsReviewing}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
