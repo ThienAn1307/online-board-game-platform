@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 const ReviewHeader = ({
   averageRating,
   totalReviews,
-  isWritingReview,
-  setIsWritingReview,
+  isReviewDialogOpen,
+  setIsReviewDialogOpen,
 }) => {
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
@@ -56,12 +56,12 @@ const ReviewHeader = ({
         </div>
 
         <Button
-          onClick={() => setIsWritingReview(!isWritingReview)}
+          onClick={() => setIsReviewDialogOpen(!isReviewDialogOpen)}
           className={`bg-[#10B981] hover:bg-[#059669] text-white font-semibold rounded-lg px-6 ml-4 transition-all duration-300 ease-in-out overflow-hidden ${
-            isWritingReview ? "w-[120px]" : "w-[140px]"
+            isReviewDialogOpen ? "w-[120px]" : "w-[140px]"
           }`}
         >
-          {isWritingReview ? "See Reviews" : "Post a Review"}
+          {isReviewDialogOpen ? "See Reviews" : "Post a Review"}
         </Button>
       </div>
     </div>

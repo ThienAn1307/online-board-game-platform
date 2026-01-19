@@ -96,8 +96,8 @@ const ReviewsInner = ({
   reviewsPromise,
   onAddReview,
   onWritingStateChange,
-  isWritingReview,
-  setIsWritingReview,
+  isReviewDialogOpen,
+  setIsReviewDialogOpen,
   updatePromise,
   updateStats,
   currentPage,
@@ -112,10 +112,10 @@ const ReviewsInner = ({
     updatePromise(page);
   };
 
-  const handleSetIsWritingReview = (isWriting) => {
-    setIsWritingReview(isWriting);
+  const handleSetIsReviewDialogOpen = (isOpen) => {
+    setIsReviewDialogOpen(isOpen);
     if (onWritingStateChange) {
-      onWritingStateChange(isWriting);
+      onWritingStateChange(isOpen);
     }
   };
 
@@ -128,7 +128,7 @@ const ReviewsInner = ({
       });
 
       toast.success("Review posted successfully!");
-      handleSetIsWritingReview(false);
+      handleSetIsReviewDialogOpen(false);
 
       if (onAddReview) {
         onAddReview();
@@ -152,13 +152,13 @@ const ReviewsInner = ({
       <ReviewHeader
         averageRating={rating}
         totalReviews={totalReviewsStats}
-        isWritingReview={isWritingReview}
-        setIsWritingReview={handleSetIsWritingReview}
+        isReviewDialogOpen={isReviewDialogOpen}
+        setIsReviewDialogOpen={handleSetIsReviewDialogOpen}
       />
 
       <div
         className={`grid transition-[grid-template-rows,opacity,margin] duration-300 ease-in-out ${
-          isWritingReview
+          isReviewDialogOpen
             ? "grid-rows-[1fr] opacity-100 mb-8"
             : "grid-rows-[0fr] opacity-0 mb-0"
         }`}
@@ -166,14 +166,14 @@ const ReviewsInner = ({
         <div className="overflow-hidden">
           <ReviewForm
             onAddReview={handleAddReviewSubmit}
-            onClose={() => handleSetIsWritingReview(false)}
+            onClose={() => handleSetIsReviewDialogOpen(false)}
           />
         </div>
       </div>
 
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
-          !isWritingReview
+          !isReviewDialogOpen
             ? "grid-rows-[1fr] opacity-100 flex-1 min-h-0"
             : "grid-rows-[0fr] opacity-0"
         }`}
@@ -256,7 +256,7 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
     fetchReviewsPage(gameId, 1),
   );
 
-  const [isWritingReview, setIsWritingReview] = useState(false);
+  const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
   const updatePromise = (page) => {
@@ -275,8 +275,8 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
         reviewsPromise={reviewsPromise}
         onAddReview={onAddReview}
         onWritingStateChange={onWritingStateChange}
-        isWritingReview={isWritingReview}
-        setIsWritingReview={setIsWritingReview}
+        isReviewDialogOpen={isReviewDialogOpen}
+        setIsReviewDialogOpen={setIsReviewDialogOpen}
         updatePromise={updatePromise}
         updateStats={updateStats}
         currentPage={currentPage}

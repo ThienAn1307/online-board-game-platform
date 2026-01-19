@@ -40,7 +40,6 @@ export default function ReviewStats({ gameId, isDialogOpen, setIsDialogOpen }) {
           <div className="w-full">
             <Reviews
               gameId={gameId}
-              onWritingStateChange={setIsDialogOpen}
               onAddReview={() => fetchStats(gameId).then(setStats)}
             />
           </div>
