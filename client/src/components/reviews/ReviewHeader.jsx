@@ -61,7 +61,7 @@ const ReviewHeader = ({
             isWritingReview ? "w-[90px]" : "w-[150px]"
           }`}
         >
-          {isWritingReview ? "Close" : "Post a Review"}
+          {isWritingReview ? "See Reviews" : "Post a Review"}
         </Button>
       </div>
     </div>
