@@ -26,6 +26,7 @@ import {
   MatrixSlotCell,
   getSlotPosition,
 } from "@/components/game/matrix/MatrixSlotCell";
+import { useGameShell } from "@/hooks/useGameShell";
 import { useGameSave } from "@/hooks/useGameSave";
 
 export default function Match3() {
@@ -33,151 +34,91 @@ export default function Match3() {
   const rows = 8;
   const cols = 8;
 
-  const [uiState, setUiState] = useState("START_SCREEN");
-  const [menuCursor, setMenuCursor] = useState(0);
-
-  const [slotCursor, setSlotCursor] = useState(0);
+  /* State managed by shell */
 
   const [state, setState] = useState(() => initMatch3Game());
   const [running, setRunning] = useState(false);
   const submittedRef = useRef(false);
   const startRef = useRef(null);
-  const [showControls, setShowControls] = useState(false);
-  const [isReviewing, setIsReviewing] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleExit = () => {
     navigate("/game");
   };
 
-  const handleRestart = () => {
-    const newGame = initMatch3Game();
-    setState(newGame);
-    setRunning(true);
-    setUiState("PLAYING");
-  };
-
   const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } =
     useGameSave("match3");
 
-  const handleSaveToSlot = async (slotIndex) => {
+  const onConfirmSave = async (slotIndex) => {
     const preview = `Time: ${state.timeLeft}s | Score: ${state.score}`;
     const success = await saveToSlot(slotIndex, state, preview);
-    if (success) setUiState("MENU");
+    if (success) shell.setUiState("MENU");
   };
 
-  const handleLoadFromSlot = (slotIndex) => {
+  const onConfirmLoad = (slotIndex) => {
     loadFromSlot(slotIndex, (data) => {
       setState(data);
       setRunning(false);
-      setUiState("PLAYING");
+      shell.setUiState("PLAYING");
     });
   };
 
-  const handleMenuAction = async (action) => {
-    const currentOptions =
-      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-
-    if (action === "LEFT") {
-      setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1,
-      );
-    } else if (action === "RIGHT") {
-      setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0,
-      );
-    } else if (action === "ENTER") {
-      const selected = currentOptions[menuCursor];
-
-      if (selected.action === "START") handleRestart();
-      else if (selected.action === "RESUME") setUiState("PLAYING");
-      else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "HELP") {
-        setShowControls(true);
-      } else if (selected.action === "SAVE") {
-        await fetchSaves();
-        setUiState("SAVE_SELECT");
-        setSlotCursor(0);
-      } else if (selected.action === "LOAD") {
-        await fetchSaves();
-        setUiState("LOAD_SELECT");
-        setSlotCursor(0);
-      }
-    } else if (action === "BACK") {
-      if (uiState === "MENU") setUiState("PLAYING");
-      if (uiState === "START_SCREEN") handleExit();
-    }
+  const handleRestart = () => {
+    setState(initMatch3Game());
+    setRunning(false);
+    shell.setUiState("PLAYING");
+    setError(null);
   };
 
-  const handleSlotAction = (action) => {
-    if (action === "BACK") {
-      setUiState("MENU"); // Safe default
-      return;
-    }
+  const shell = useGameShell({
+    rows: 8,
+    cols: 8,
+    onRestart: handleRestart,
+    onEnterSave: fetchSaves,
+    onConfirmSave,
+    onEnterLoad: fetchSaves,
+    onConfirmLoad,
+    onExit: handleExit,
+    onHint: () => {
+      shell.setShowControls((prev) => !prev);
+    },
+    menuOptions: MENU_OPTIONS,
+    startMenuOptions: START_MENU_OPTIONS,
+  });
 
-    if (action === "UP") {
-      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
-    } else if (action === "DOWN") {
-      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
-    } else if (action === "LEFT") {
-      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
-    } else if (action === "RIGHT") {
-      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
-    } else if (action === "ENTER") {
-      if (uiState === "SAVE_SELECT") {
-        handleSaveToSlot(slotCursor);
-      } else if (uiState === "LOAD_SELECT") {
-        handleLoadFromSlot(slotCursor);
-      }
-    }
-  };
-
-  const handleGameAction = (action) => {
-    if (action === "BACK") {
-      if (uiState === "PLAYING") {
-        setUiState("MENU");
-        setRunning(false);
-        setMenuCursor(0);
-        return;
-      }
-      const newGame = initMatch3Game();
-      setState(newGame);
-      setRunning(false); // Init game không chạy ngay lập tức
-      return newGame;
-    }
-
-    if (!running) {
-      if (action === "ENTER") {
-        if (state.timeLeft && state.timeLeft > 0) {
-          setRunning(true);
-          if (!startRef.current) startRef.current = Date.now();
-        }
-      }
-      return state;
-    }
-
-    if ((state.timeLeft || 0) <= 0) return state;
-    const newState = match3ControllerAction(state, action);
-    setState(newState);
-  };
-
-  const controllerAction = (action) => {
+  const controllerAction = async (action) => {
     // Disable game controls if writing a review
-    if (isReviewing) return;
+    if (shell.isReviewing) return;
 
-    if (action === "HINT") {
-      setShowControls((prev) => !prev);
-      return;
-    }
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      handleMenuAction(action);
-      return;
-    }
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      handleSlotAction(action);
+    if (shell.processShellAction(action)) return;
+
+    if (action === "BACK" && shell.uiState === "PLAYING") {
+      shell.setUiState("MENU");
+      shell.setMenuCursor(0);
+      setRunning(false);
       return;
     }
 
-    handleGameAction(action);
+    if (shell.uiState === "PLAYING") {
+      // Start timer on first move if not running
+      // But Match3 usually has selection logic.
+      // If action is ENTER (select), UP, DOWN, LEFT, RIGHT.
+      if (
+        !running &&
+        ["ENTER", "UP", "DOWN", "LEFT", "RIGHT"].includes(action)
+      ) {
+        setRunning(true);
+      }
+
+      try {
+        const result = await match3ControllerAction(state, action);
+        if (result) setState(result);
+        setError(null);
+      } catch (err) {
+        setError(err.message);
+        toast.error(err.message);
+      }
+    }
   };
 
   const { handleAction: _unused } = useGameController(controllerAction);
@@ -202,7 +143,7 @@ export default function Match3() {
 
   const intervalRef = useRef(null);
   useEffect(() => {
-    if (running && uiState === "PLAYING") {
+    if (running && shell.uiState === "PLAYING") {
       if (intervalRef.current) return;
       intervalRef.current = setInterval(() => {
         setState((prev) => {
@@ -240,7 +181,7 @@ export default function Match3() {
         intervalRef.current = null;
       }
     };
-  }, [running, uiState]);
+  }, [running, shell.uiState]);
 
   // Reset start/submitted when new game initialized
   useEffect(() => {
@@ -251,34 +192,31 @@ export default function Match3() {
     }
   }, [state.timeLeft, running]);
 
+  /* renderCell logic updated to use shell state */
   const renderCell = ({ data, row, col }) => {
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      const options =
-        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-      const menuCell = { data: null, row, col };
-
+    const cell = { data, row, col };
+    if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
-        cell: menuCell,
-        rows: state.rows,
-        cols: state.cols,
-        menuCursor,
-        options,
+        cell,
+        rows: 8,
+        cols: 8,
+        menuCursor: shell.menuCursor,
+        options: shell.currentOptions,
       });
       if (menuNode) return menuNode;
     }
 
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      const slotCell = { data: null, row, col };
+    if (shell.uiState === "SAVE_SELECT" || shell.uiState === "LOAD_SELECT") {
       const slotNode = MatrixSlotCell({
-        cell: slotCell,
-        slotCursor,
+        cell,
+        slotCursor: shell.slotCursor,
         serverSaveData,
       });
       if (slotNode) return slotNode;
       return null;
     }
 
-    if (uiState === "PLAYING") {
+    if (shell.uiState === "PLAYING") {
       if (!data) return null;
 
       const isSelected =
@@ -301,14 +239,7 @@ export default function Match3() {
     return null;
   };
 
-  const options =
-    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-  const activeCursor =
-    uiState === "MENU" || uiState === "START_SCREEN"
-      ? getMenuPosition(menuCursor, state.rows, state.cols, options)
-      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-        ? getSlotPosition(slotCursor)
-        : state.cursor;
+  const activeCursor = shell.activeCursor || state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -335,16 +266,16 @@ export default function Match3() {
             </div>
           </div>
 
-          <ReviewStats gameId="match3" setIsReviewing={setIsReviewing} />
+          <ReviewStats gameId="match3" setIsReviewing={shell.setIsReviewing} />
         </div>
 
-        {uiState !== "PLAYING" && (
+        {shell.uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
-            {uiState === "START_SCREEN"
+            {shell.uiState === "START_SCREEN"
               ? "START MENU"
-              : uiState === "MENU"
+              : shell.uiState === "MENU"
                 ? "PAUSE MENU"
-                : uiState === "SAVE_SELECT"
+                : shell.uiState === "SAVE_SELECT"
                   ? "SELECT SLOT TO SAVE"
                   : "SELECT SLOT TO LOAD"}
           </div>
@@ -352,8 +283,8 @@ export default function Match3() {
       </div>
 
       <GameControlsDialog
-        open={showControls}
-        onOpenChange={setShowControls}
+        open={shell.showControls}
+        onOpenChange={shell.setShowControls}
         gameId="match3"
         title="Match 3 Controls"
       />
@@ -366,32 +297,35 @@ export default function Match3() {
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}
+            showLines={shell.uiState === "PLAYING"}
+            density="medium"
           />
-          {/* Info Card */}
+
           <GameInfoCard
-            visible={uiState !== "PLAYING"}
+            visible={shell.uiState !== "PLAYING"}
             title={
-              uiState === "MENU" || uiState === "START_SCREEN"
-                ? options[menuCursor]?.label
-                : uiState === "SAVE_SELECT"
-                  ? `Save to Slot ${slotCursor + 1}`
-                  : uiState === "LOAD_SELECT"
-                    ? `Load from Slot ${slotCursor + 1}`
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN"
+                ? shell.currentOptions[shell.menuCursor]?.label
+                : shell.uiState === "SAVE_SELECT"
+                  ? `Save to Slot ${shell.slotCursor + 1}`
+                  : shell.uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${shell.slotCursor + 1}`
                     : "Game Menu"
             }
             description={
-              uiState === "MENU" || uiState === "START_SCREEN" ? (
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
-              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
-                serverSaveData.slots[slotCursor] ? (
+              ) : shell.uiState === "SAVE_SELECT" ||
+                shell.uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[shell.slotCursor] ? (
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp,
+                        serverSaveData.slots[shell.slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
-                      {serverSaveData.slots[slotCursor].preview}
+                      {serverSaveData.slots[shell.slotCursor].preview}
                     </div>
                   </>
                 ) : (
@@ -409,7 +343,7 @@ export default function Match3() {
             title="Time's Up!"
             description={`Score: ${state.score || 0}`}
             onRestart={handleRestart}
-            onExit={handleExit}
+            onExit={shell.handleExit}
           />
         ) : (
           <MoveEnterControlPanel onAction={controllerAction} />

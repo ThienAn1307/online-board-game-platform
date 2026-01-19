@@ -10,31 +10,17 @@ import { X, Circle } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { useSearchParams } from "react-router-dom";
 import { useGameSave } from "@/hooks/useGameSave";
-import { Button } from "@/components/ui/button";
 import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
-import { cn } from "@/lib/utils";
-import { useNavigate } from "react-router-dom";
-import {
-  MatrixMenuCell,
-  MENU_OPTIONS,
-  START_MENU_OPTIONS,
-  getMenuPosition,
-} from "@/components/game/matrix/MatrixMenuCell";
-import {
-  MatrixSlotCell,
-  getSlotPosition,
-} from "@/components/game/matrix/MatrixSlotCell";
+import { useGameShell } from "@/hooks/useGameShell";
+import { MatrixMenuCell } from "@/components/game/matrix/MatrixMenuCell";
+import { MatrixSlotCell } from "@/components/game/matrix/MatrixSlotCell";
 
 export default function Gomoku() {
-  const navigate = useNavigate();
+  /* State managed by shell */
+
   const [searchParams] = useSearchParams();
   const winCondition = parseInt(searchParams.get("k") || "5");
-
-  const [uiState, setUiState] = useState("START_SCREEN");
-  const [menuCursor, setMenuCursor] = useState(0);
-  const [slotCursor, setSlotCursor] = useState(0);
-  const [isReviewing, setIsReviewing] = useState(false);
 
   const [gameState, setGameState] = useState({
     cursor: { row: 0, col: 0 },
@@ -72,16 +58,16 @@ export default function Gomoku() {
     `gomoku${winCondition}`,
   );
 
-  const handleSaveToSlot = async (slotIndex) => {
+  const onConfirmSave = async (slotIndex) => {
     const preview = `${gameState.currentPlayer}'s turn`;
     const success = await saveToSlot(slotIndex, gameState, preview);
-    if (success) setUiState("MENU");
+    if (success) shell.setUiState("MENU");
   };
 
-  const handleLoadFromSlot = (slotIndex) => {
+  const onConfirmLoad = (slotIndex) => {
     loadFromSlot(slotIndex, (data) => {
       setGameState(data);
-      setUiState("PLAYING");
+      shell.setUiState("PLAYING");
     });
   };
 
@@ -96,101 +82,35 @@ export default function Gomoku() {
       winCondition,
       showControls: false,
     });
-    setUiState("PLAYING");
+    shell.setUiState("PLAYING");
   };
 
-  const handleExit = () => {
-    navigate("/game");
-  };
-
-  const handleMenuAction = async (action) => {
-    const currentOptions =
-      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-
-    if (action === "LEFT") {
-      setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1,
-      );
-    } else if (action === "RIGHT") {
-      setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0,
-      );
-    } else if (action === "ENTER") {
-      const selected = currentOptions[menuCursor];
-
-      if (selected.action === "START") handleRestart();
-      else if (selected.action === "RESUME") setUiState("PLAYING");
-      else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "HELP") {
-        setGameState((prev) => ({ ...prev, showControls: true }));
-      } else if (selected.action === "SAVE") {
-        await fetchSaves();
-        setUiState("SAVE_SELECT");
-        setSlotCursor(0);
-      } else if (selected.action === "LOAD") {
-        await fetchSaves();
-        setUiState("LOAD_SELECT");
-        setSlotCursor(0);
-      }
-    } else if (action === "BACK") {
-      if (uiState === "MENU") setUiState("PLAYING");
-      if (uiState === "START_SCREEN") handleExit();
-    }
-  };
-
-  const handleSlotAction = (action) => {
-    if (action === "BACK") {
-      const hasStarted = Object.keys(gameState.gridData).length > 0;
-      setUiState(hasStarted ? "MENU" : "START_SCREEN");
-      return;
-    }
-
-    if (action === "UP") {
-      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
-    } else if (action === "DOWN") {
-      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
-    } else if (action === "LEFT") {
-      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
-    } else if (action === "RIGHT") {
-      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
-    } else if (action === "ENTER") {
-      if (uiState === "SAVE_SELECT") {
-        handleSaveToSlot(slotCursor);
-      } else if (uiState === "LOAD_SELECT") {
-        handleLoadFromSlot(slotCursor);
-      }
-    }
-  };
+  const shell = useGameShell({
+    rows: gameState.rows,
+    cols: gameState.cols,
+    onRestart: handleRestart,
+    onEnterSave: fetchSaves,
+    onConfirmSave,
+    onEnterLoad: fetchSaves,
+    onConfirmLoad,
+    onHint: () =>
+      setGameState((prev) => ({ ...prev, showControls: !prev.showControls })),
+  });
 
   const controllerAction = (action) => {
     // mark start time on first player action
     if (!startRef.current) startRef.current = Date.now();
     try {
       // Disable game controls if writing a review
-      if (isReviewing) return;
+      if (shell.processShellAction(action)) return;
 
-      if (action === "HINT") {
-        setGameState((prev) => ({ ...prev, showControls: !prev.showControls }));
+      if (action === "BACK" && shell.uiState === "PLAYING") {
+        shell.setUiState("MENU");
+        shell.setMenuCursor(0);
         return;
       }
 
-      if (uiState === "MENU" || uiState === "START_SCREEN") {
-        handleMenuAction(action);
-        return;
-      }
-
-      if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-        handleSlotAction(action);
-        return;
-      }
-
-      if (action === "BACK" && uiState === "PLAYING") {
-        setUiState("MENU");
-        setMenuCursor(0);
-        return;
-      }
-
-      if (uiState === "PLAYING") {
+      if (shell.uiState === "PLAYING") {
         const newState = gomokuControllerAction(gameState, action);
         setGameState(newState);
         setError(null);
@@ -206,29 +126,30 @@ export default function Gomoku() {
   const gameControlKey = `gomoku${gameState.winCondition}`;
 
   const renderCell = (cell) => {
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      const options =
-        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
+    if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
         rows: gameState.rows,
         cols: gameState.cols,
-        menuCursor,
-        options,
+        menuCursor: shell.menuCursor,
+        options: shell.currentOptions,
       });
       if (menuNode) return menuNode;
     }
 
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
+    if (shell.uiState === "SAVE_SELECT" || shell.uiState === "LOAD_SELECT") {
       const slotNode = MatrixSlotCell({
         cell,
-        slotCursor,
+        slotCursor: shell.slotCursor,
         serverSaveData,
       });
       if (slotNode) return slotNode;
       return null;
     }
-    if ((uiState === "PLAYING" || uiState === "MENU") && cell.data) {
+    if (
+      (shell.uiState === "PLAYING" || shell.uiState === "MENU") &&
+      cell.data
+    ) {
       return (
         <div className="w-full h-full flex items-center justify-center">
           {cell.data == "X" ? (
@@ -245,14 +166,7 @@ export default function Gomoku() {
 
   // Calculate cursor for MatrixBoard
 
-  const options =
-    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-  const activeCursor =
-    uiState === "MENU" || uiState === "START_SCREEN"
-      ? getMenuPosition(menuCursor, gameState.rows, gameState.cols, options)
-      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-        ? getSlotPosition(slotCursor)
-        : gameState.cursor;
+  const activeCursor = shell.activeCursor || gameState.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -272,17 +186,17 @@ export default function Gomoku() {
 
           <ReviewStats
             gameId={`gomoku${winCondition}`}
-            setIsReviewing={setIsReviewing}
+            setIsReviewing={shell.setIsReviewing}
           />
         </div>
 
-        {uiState !== "PLAYING" && (
+        {shell.uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
-            {uiState === "START_SCREEN"
+            {shell.uiState === "START_SCREEN"
               ? "START MENU"
-              : uiState === "MENU"
+              : shell.uiState === "MENU"
                 ? "PAUSE MENU"
-                : uiState === "SAVE_SELECT"
+                : shell.uiState === "SAVE_SELECT"
                   ? "SELECT SLOT TO SAVE"
                   : "SELECT SLOT TO LOAD"}
           </div>
@@ -308,35 +222,36 @@ export default function Gomoku() {
             cursorPosition={activeCursor}
             gridData={gameState.gridData}
             renderCell={renderCell}
-            showLines={uiState === "PLAYING"}
+            showLines={shell.uiState === "PLAYING"}
             density="high"
           />
 
           {/* Info Card - Only visible in non-PLAYING states */}
           <GameInfoCard
-            visible={uiState !== "PLAYING"}
+            visible={shell.uiState !== "PLAYING"}
             title={
-              uiState === "MENU" || uiState === "START_SCREEN"
-                ? options[menuCursor]?.label
-                : uiState === "SAVE_SELECT"
-                  ? `Save to Slot ${slotCursor + 1}`
-                  : uiState === "LOAD_SELECT"
-                    ? `Load from Slot ${slotCursor + 1}`
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN"
+                ? shell.currentOptions[shell.menuCursor]?.label
+                : shell.uiState === "SAVE_SELECT"
+                  ? `Save to Slot ${shell.slotCursor + 1}`
+                  : shell.uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${shell.slotCursor + 1}`
                     : "Game Menu"
             }
             description={
-              uiState === "MENU" || uiState === "START_SCREEN" ? (
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
-              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
-                serverSaveData.slots[slotCursor] ? (
+              ) : shell.uiState === "SAVE_SELECT" ||
+                shell.uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[shell.slotCursor] ? (
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp,
+                        serverSaveData.slots[shell.slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
-                      {serverSaveData.slots[slotCursor].preview}
+                      {serverSaveData.slots[shell.slotCursor].preview}
                     </div>
                   </>
                 ) : (
@@ -355,7 +270,7 @@ export default function Gomoku() {
             title="Winner!"
             description={`Player ${gameState.winner} has won the game!`}
             onRestart={handleRestart}
-            onExit={handleExit}
+            onExit={shell.handleExit}
           />
         ) : (
           <MoveEnterControlPanel onAction={controllerAction} />
