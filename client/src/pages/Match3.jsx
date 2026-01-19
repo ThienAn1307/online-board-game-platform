@@ -350,6 +350,7 @@ export default function Match3() {
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
+      <Toaster position="top-center" richColors />
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
         <div className="flex justify-between items-start w-full">
           <div className="flex flex-col items-start gap-1">
@@ -413,7 +414,7 @@ export default function Match3() {
         </DialogContent>
       </Dialog>
 
-      <div className="flex flex-col md:flex-row gap-12 items-center">
+      <div className="flex flex-col md:flex-row gap-12 items-center grow">
         <div className="flex flex-col gap-8">
           <MatrixBoard
             rows={state.rows}
@@ -471,7 +472,6 @@ export default function Match3() {
         )}
       </div>
 
-      <Toaster position="top-center" richColors />
       <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
         Score: {state.score || 0}
         <div>Time: {state.timeLeft ?? 0}s</div>

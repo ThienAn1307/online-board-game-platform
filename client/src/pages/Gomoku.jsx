@@ -295,7 +295,7 @@ export default function Gomoku() {
         : gameState.cursor;
 
   return (
-    <div className="min-h-screen w-full flex flex-col items-center space-y-8 py-8 bg-background">
+    <div className="h-full w-full flex flex-col items-center space-y-4">
       <Toaster position="top-center" />
 
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
