@@ -12,6 +12,7 @@ import ReviewForm from "./reviews/ReviewForm";
 import ReviewCard from "./reviews/ReviewCard";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const ITEMS_PER_PAGE = 2; // Keep as per existing design, or adjust if API pagination is different
 
@@ -127,7 +128,41 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
   };
 
   if (loading && reviews.length === 0) {
-    return <div className="text-center py-8">Loading reviews...</div>;
+    return (
+      <div className="w-[750px] h-[477px] bg-white dark:bg-zinc-900 p-8 px-16 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm">
+        {/* Header Skeleton */}
+        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
+          <div>
+            <Skeleton className="h-4 w-32 mb-2" />
+            <Skeleton className="h-8 w-48" />
+          </div>
+          <Skeleton className="h-[72px] w-[300px] rounded-xl" />
+        </div>
+
+        {/* Reviews Grid Skeleton */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          {[1, 2].map((i) => (
+            <div
+              key={i}
+              className="p-6 rounded-2xl bg-secondary/20 border border-border/50"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div>
+                    <Skeleton className="h-4 w-24 mb-1" />
+                    <Skeleton className="h-3 w-16" />
+                  </div>
+                </div>
+                <Skeleton className="h-4 w-20" />
+              </div>
+              <Skeleton className="h-4 w-full mb-2" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   return (
