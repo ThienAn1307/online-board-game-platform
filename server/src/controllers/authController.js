@@ -172,14 +172,14 @@ export async function login(req, res, next) {
             return res.status(401).json({ error: "Thông tin đăng nhập không chính xác" });
         }
 
-        // CHECK EMAIL VERIFICATION - CRITICAL!
-        if (!user.verified_at) {
-            return res.status(403).json({
-                error: "Email chưa được xác thực",
-                message: "Vui lòng kiểm tra email và xác thực tài khoản trước khi đăng nhập.",
-                requiresVerification: true
-            });
-        }
+        // CHECK EMAIL VERIFICATION - COMMENTED OUT for immediate login
+        // if (!user.verified_at) {
+        //     return res.status(403).json({
+        //         error: "Email chưa được xác thực",
+        //         message: "Vui lòng kiểm tra email và xác thực tài khoản trước khi đăng nhập.",
+        //         requiresVerification: true
+        //     });
+        // }
 
         // Check if user is active
         if (!user.is_active) {
@@ -232,4 +232,36 @@ export async function me(req, res, next) {
  */
 export async function logout(req, res) {
     res.json({ message: "Logout successful" });
+}
+
+/**
+ * Check if username is available (for real-time validation)
+ */
+export async function checkUsernameAvailability(req, res, next) {
+    try {
+        const { username } = req.query;
+
+        if (!username) {
+            return res.status(400).json({ error: "Username is required" });
+        }
+
+        // Validate username format
+        if (username.length < 3 || username.length > 50) {
+            return res.json({ available: false, reason: "Username must be 3-50 characters" });
+        }
+
+        if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+            return res.json({ available: false, reason: "Username can only contain letters, numbers, _ and -" });
+        }
+
+        // Check if exists
+        const existing = await User.findByUsername(username);
+
+        res.json({
+            available: !existing,
+            username: username
+        });
+    } catch (error) {
+        next(error);
+    }
 }
