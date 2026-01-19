@@ -13,4 +13,8 @@ export const routes = {
   logout: "/auth/logout",
 
   admin: "/admin",
+  adminUsers: "/admin/users",
+  adminGames: "/admin/games",
+  adminReviews: "/admin/reviews",
+  adminSettings: "/admin/settings",
 };
