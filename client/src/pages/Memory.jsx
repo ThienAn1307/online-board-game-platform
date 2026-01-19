@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
+import { GameTimer } from "@/components/game/GameTimer";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
@@ -297,6 +298,11 @@ export default function Memory() {
               <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
               Find all matching pairs!
             </div>
+            <GameTimer
+              running={running}
+              timeLeft={state.timeLeft}
+              visible={shell.uiState === "PLAYING"}
+            />
           </div>
 
           <ReviewStats

@@ -15,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { Button } from "@/components/ui/button";
 import { GameControlsDialog } from "@/components/game/GameControlsDialog";
+import { GameTimer } from "@/components/game/GameTimer";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
@@ -255,6 +256,11 @@ export default function Match3() {
 
               <span>Swap candies to match 3 or more of the same color!</span>
             </div>
+            <GameTimer
+              running={running}
+              timeLeft={state.timeLeft}
+              visible={shell.uiState === "PLAYING"}
+            />
           </div>
 
           <ReviewStats
