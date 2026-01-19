@@ -1,4 +1,5 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
+import Reviews from "@/components/Reviews";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
@@ -16,7 +17,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { gameControls } from "@/lib/games/game-menu";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
@@ -43,6 +46,7 @@ export default function Memory() {
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+  const [isReviewing, setIsReviewing] = useState(false);
 
   const [state, setState] = useState(() => initMemoryGame(rows, cols));
   const [running, setRunning] = useState(false);
@@ -123,11 +127,11 @@ export default function Memory() {
 
     if (action === "LEFT") {
       setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1
+        prev > 0 ? prev - 1 : currentOptions.length - 1,
       );
     } else if (action === "RIGHT") {
       setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0
+        prev < currentOptions.length - 1 ? prev + 1 : 0,
       );
     } else if (action === "ENTER") {
       const selected = currentOptions[menuCursor];
@@ -236,6 +240,9 @@ export default function Memory() {
 
   // Keyboard/gamepad handler using shared hook
   const { handleAction } = useGameController((action) => {
+    // Disable game controls if writing a review
+    if (isReviewing) return;
+
     if (action === "HINT") {
       gameControllerAction("HINT");
       return;
@@ -380,8 +387,8 @@ export default function Memory() {
     uiState === "MENU" || uiState === "START_SCREEN"
       ? getMenuPosition(menuCursor, rows, cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-      ? getSlotPosition(slotCursor)
-      : state.cursor;
+        ? getSlotPosition(slotCursor)
+        : state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -395,12 +402,30 @@ export default function Memory() {
             {uiState === "START_SCREEN"
               ? "START MENU"
               : uiState === "MENU"
-              ? "PAUSE MENU"
-              : uiState === "SAVE_SELECT"
-              ? "SELECT SLOT TO SAVE"
-              : "SELECT SLOT TO LOAD"}
+                ? "PAUSE MENU"
+                : uiState === "SAVE_SELECT"
+                  ? "SELECT SLOT TO SAVE"
+                  : "SELECT SLOT TO LOAD"}
           </div>
         )}
+        <div className="mt-4">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                Reviews
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="p-0 bg-transparent border-none shadow-none w-auto max-w-[90vw] md:max-w-5xl">
+              <DialogTitle className="hidden">Reviews</DialogTitle>
+              <div className="w-full">
+                <Reviews
+                  gameId="memory"
+                  onWritingStateChange={setIsReviewing}
+                />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       <Dialog
@@ -452,10 +477,10 @@ export default function Memory() {
               uiState === "MENU" || uiState === "START_SCREEN"
                 ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
-                ? `Save to Slot ${slotCursor + 1}`
-                : uiState === "LOAD_SELECT"
-                ? `Load from Slot ${slotCursor + 1}`
-                : "Game Menu"
+                  ? `Save to Slot ${slotCursor + 1}`
+                  : uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${slotCursor + 1}`
+                    : "Game Menu"
             }
             description={
               uiState === "MENU" || uiState === "START_SCREEN" ? (
@@ -465,7 +490,7 @@ export default function Memory() {
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp
+                        serverSaveData.slots[slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">

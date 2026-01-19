@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { submitScore } from "@/lib/api/scores";
+import Reviews from "@/components/Reviews";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
@@ -14,7 +15,9 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { gameControls } from "@/lib/games/game-menu";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
@@ -41,6 +44,7 @@ export default function Snake() {
   const [menuCursor, setMenuCursor] = useState(0);
   const [slotCursor, setSlotCursor] = useState(0);
   const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+  const [isReviewing, setIsReviewing] = useState(false);
 
   const [state, setState] = useState(() => initSnakeGame(rows, cols));
 
@@ -60,7 +64,7 @@ export default function Snake() {
         ? Math.round((Date.now() - startRef.current) / 1000)
         : 0;
       submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
-        () => {}
+        () => {},
       );
     }
   }, [state.gameOver]);
@@ -85,7 +89,7 @@ export default function Snake() {
         ? Math.round((Date.now() - startRef.current) / 1000)
         : 0;
       submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
-        () => {}
+        () => {},
       );
     }
   }, [state.gameOver]);
@@ -181,11 +185,11 @@ export default function Snake() {
 
     if (action === "LEFT") {
       setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1
+        prev > 0 ? prev - 1 : currentOptions.length - 1,
       );
     } else if (action === "RIGHT") {
       setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0
+        prev < currentOptions.length - 1 ? prev + 1 : 0,
       );
     } else if (action === "ENTER") {
       const selected = currentOptions[menuCursor];
@@ -255,6 +259,9 @@ export default function Snake() {
   };
 
   const controllerAction = (action) => {
+    // Disable game controls if writing a review
+    if (isReviewing) return;
+
     if (action === "HINT") {
       setState((prev) => ({ ...prev, showControls: !prev.showControls }));
       return;
@@ -346,8 +353,8 @@ export default function Snake() {
     uiState === "MENU" || uiState === "START_SCREEN"
       ? getMenuPosition(menuCursor, rows, cols, options)
       : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-      ? getSlotPosition(slotCursor)
-      : { row: -1, col: -1 };
+        ? getSlotPosition(slotCursor)
+        : { row: -1, col: -1 };
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -364,15 +371,30 @@ export default function Snake() {
             )}
           </div>
         )}
+        <div className="mt-4">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                Reviews
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="p-0 bg-transparent border-none shadow-none w-auto max-w-[90vw] md:max-w-5xl">
+              <DialogTitle className="hidden">Reviews</DialogTitle>
+              <div className="w-full">
+                <Reviews gameId="snake" onWritingStateChange={setIsReviewing} />
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
         {uiState !== "PLAYING" && (
           <div className="text-xs font-bold text-primary animate-pulse mt-2">
             {uiState === "START_SCREEN"
               ? "START MENU"
               : uiState === "MENU"
-              ? "PAUSE MENU"
-              : uiState === "SAVE_SELECT"
-              ? "SELECT SLOT TO SAVE"
-              : "SELECT SLOT TO LOAD"}
+                ? "PAUSE MENU"
+                : uiState === "SAVE_SELECT"
+                  ? "SELECT SLOT TO SAVE"
+                  : "SELECT SLOT TO LOAD"}
           </div>
         )}
       </div>
@@ -428,10 +450,10 @@ export default function Snake() {
               uiState === "MENU" || uiState === "START_SCREEN"
                 ? options[menuCursor]?.label
                 : uiState === "SAVE_SELECT"
-                ? `Save to Slot ${slotCursor + 1}`
-                : uiState === "LOAD_SELECT"
-                ? `Load from Slot ${slotCursor + 1}`
-                : "Game Menu"
+                  ? `Save to Slot ${slotCursor + 1}`
+                  : uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${slotCursor + 1}`
+                    : "Game Menu"
             }
             description={
               uiState === "MENU" || uiState === "START_SCREEN" ? (
@@ -441,7 +463,7 @@ export default function Snake() {
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp
+                        serverSaveData.slots[slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
