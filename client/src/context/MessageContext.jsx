@@ -1,8 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { io } from "socket.io-client";
 import * as messagesApi from "../lib/api/messages";
-
-const SOCKET_URL = "http://localhost:3000";
 const MessageContext = createContext();
 
 export function MessageProvider({ children }) {
@@ -42,7 +40,8 @@ export function MessageProvider({ children }) {
 
       const token = localStorage.getItem("token");
       if (token) {
-        socketRef.current = io(SOCKET_URL, { auth: { token } });
+        const socketUrl = import.meta.env.VITE_SOCKET_URL ?? (typeof window !== "undefined" ? `${window.location.protocol}//${window.location.host}` : undefined);
+        socketRef.current = io(socketUrl, { auth: { token } });
 
         socketRef.current.on("connect", () => {
           // connected
