@@ -299,7 +299,7 @@ export default function Memory() {
           </div>
 
           <ReviewStats
-            gameId={`memory${rows}x${cols}`}
+            gameId={`memory`}
             isDialogOpen={shell.isDialogOpen}
             setIsDialogOpen={shell.setIsDialogOpen}
           />
