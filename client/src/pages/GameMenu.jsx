@@ -16,17 +16,12 @@ import {
   gameMenuInitialState,
   gameHints,
   gameControls,
-  gameMenuPositions,
+  GAME_ITEMS,
+  getGameMenuPosition,
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { useNavigate } from "react-router-dom";
 import { toast, Toaster } from "sonner";
 import { useGameController } from "@/hooks/useGameController";
@@ -46,27 +41,33 @@ export default function GameMenu() {
     drawing: { icon: Palette, color: "text-pink-500" },
   };
 
-  const renderCell = (cell) => {
-    if (!cell.data) return null;
+  const renderCell = ({ row, col }) => {
+    // Find if any game should be at this position
+    const gameIndex = GAME_ITEMS.findIndex((_, idx) => {
+      const pos = getGameMenuPosition(idx, state.rows, state.cols);
+      return pos.row === row && pos.col === col;
+    });
 
-    const gameConfig = GAME_ICONS[cell.data];
-    if (!gameConfig) return null;
+    if (gameIndex !== -1) {
+      const gameKey = GAME_ITEMS[gameIndex];
+      const gameConfig = GAME_ICONS[gameKey];
+      const isSelected = state.menuCursor === gameIndex;
+      const Icon = gameConfig.icon;
 
-    const Icon = gameConfig.icon;
-    const isSelected = state.hoveringGame === cell.data;
-
-    return (
-      <div
-        className={cn(
-          "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
-          isSelected
-            ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
-            : "scale-75 text-slate-300 dark:text-slate-700 opacity-50"
-        )}
-      >
-        <Icon className="w-6 h-6 md:w-8 md:h-8" />
-      </div>
-    );
+      return (
+        <div
+          className={cn(
+            "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
+            isSelected
+              ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
+              : "scale-75 text-slate-300 dark:text-slate-700 opacity-50",
+          )}
+        >
+          <Icon className="w-6 h-6 md:w-8 md:h-8" />
+        </div>
+      );
+    }
+    return null;
   };
 
   const controllerAction = (action) => {
@@ -106,16 +107,7 @@ export default function GameMenu() {
 
   const { handleAction } = useGameController(controllerAction);
 
-  const getActiveGame = () => {
-    if (state.hoveringGame) return state.hoveringGame;
-    const entry = Object.entries(gameMenuPositions).find(
-      ([_, position]) =>
-        position.row === state.cursor.row && position.col === state.cursor.col
-    );
-    return entry ? entry[0] : null;
-  };
-
-  const activeGame = getActiveGame();
+  const activeGame = GAME_ITEMS[state.menuCursor];
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -129,57 +121,14 @@ export default function GameMenu() {
           Use the control panel to navigate through the games
         </div>
       </div>
-      <Dialog
+      <GameControlsDialog
         open={state.showControls}
         onOpenChange={(open) => {
           if (!open) handleAction("HINT");
         }}
-      >
-        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
-          <DialogHeader className="items-center space-y-6 pb-4">
-            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
-              {activeGame ? activeGame.toUpperCase() : "Game Controls"}
-            </DialogTitle>
-            <div className="w-full">
-              {activeGame && Array.isArray(gameControls[activeGame]) ? (
-                <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                  {gameControls[activeGame].map((control, index) => (
-                    <li
-                      key={index}
-                      className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        {index + 1}
-                      </span>
-                      <span>{control}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <DialogDescription className="text-center text-lg font-normal leading-relaxed text-foreground/80">
-                  <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                    <li className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        1
-                      </span>
-                      <span>
-                        Use the control panel's arrow keys to navigate through
-                        the games.
-                      </span>
-                    </li>
-                    <li className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        2
-                      </span>
-                      <span>Click Enter to select a game and play</span>
-                    </li>
-                  </ul>
-                </DialogDescription>
-              )}
-            </div>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+        gameId={"default"}
+        title={"Menu Controls"}
+      />
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
@@ -187,11 +136,14 @@ export default function GameMenu() {
           <MatrixBoard
             rows={state.rows}
             cols={state.cols}
-            cursorPosition={state.cursor}
-            gridData={state.gridData}
+            cursorPosition={getGameMenuPosition(
+              state.menuCursor,
+              state.rows,
+              state.cols,
+            )}
+            gridData={{}}
             renderCell={renderCell}
           />
-          {/* A card to show the selected game and game hints */}
           {/* A card to show the selected game and game hints */}
           <GameInfoCard
             visible={!!activeGame}
@@ -206,10 +158,6 @@ export default function GameMenu() {
 
         {/* The Controller */}
         <ControlPanel onAction={handleAction} />
-      </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Current Cursor: {state.cursor.row}, {state.cursor.col}
       </div>
     </div>
   );
