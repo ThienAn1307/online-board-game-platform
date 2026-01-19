@@ -1,6 +1,7 @@
 import React from "react";
-import { Star } from "lucide-react";
+import { Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DialogClose } from "@/components/ui/dialog";
 
 const ReviewHeader = ({
   averageRating,
@@ -54,6 +55,17 @@ const ReviewHeader = ({
         >
           {isWritingReview ? "Close" : "Post a Review"}
         </Button>
+      </div>
+      <div className="absolute top-0 right-0 translate-y-5 -translate-x-5">
+        <DialogClose asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6 text-muted-foreground hover:text-foreground bg-secondary/80 hover:bg-secondary rounded-full"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </DialogClose>
       </div>
     </div>
   );

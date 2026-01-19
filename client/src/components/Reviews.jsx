@@ -23,7 +23,7 @@ const ITEMS_PER_PAGE = 2; // Keep as per existing design, or adjust if API pagin
  * @param {Object} props
  * @param {string} props.gameId - The unique identifier for the game (e.g. 'gomoku5').
  * @param {function} [props.onAddReview] - Optional callback after review is added (e.g. to refresh parent).
- * @param {function} [props.onWritingStateChange] - Optional callback when writing state changes.
+ * @param {React.ReactNode} [props.headerAction] - Optional action element to render in header (e.g. close button).
  */
 const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
   const [reviews, setReviews] = useState([]);
@@ -131,7 +131,7 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
   }
 
   return (
-    <div className="w-full bg-white dark:bg-zinc-900 p-8 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm">
+    <div className="w-full bg-white dark:bg-zinc-900 p-8 px-16 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm">
       <ReviewHeader
         averageRating={averageRating}
         totalReviews={totalReviews}
