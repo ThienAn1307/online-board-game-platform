@@ -27,7 +27,7 @@ const ITEMS_PER_PAGE = 2;
  * @param {function} [props.onAddReview] - Optional callback after review is added (e.g. to refresh parent).
  * @param {React.ReactNode} [props.headerAction] - Optional action element to render in header (e.g. close button).
  */
-const fetchStats = async (gameId) => {
+export const fetchStats = async (gameId) => {
   const ratingRes = await api.get(`/games/${gameId}/rating`);
   return {
     rating: ratingRes.data ? ratingRes.data.average_rating || 0 : 0,

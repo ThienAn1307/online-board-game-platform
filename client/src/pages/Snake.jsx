@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { submitScore } from "@/lib/api/scores";
-import Reviews from "@/components/Reviews";
+import ReviewStats from "@/components/reviews/ReviewStats";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
@@ -360,34 +360,27 @@ export default function Snake() {
     <div className="h-full w-full flex flex-col items-center space-y-4">
       <Toaster position="top-center" />
 
-      <div className="flex flex-col justify-center items-center gap-2">
-        <h1 className="text-3xl font-bold">Snake Game</h1>
-        {uiState === "PLAYING" && (
-          <div className="h-8 flex items-center justify-center">
-            {!state.direction && !state.gameOver && (
-              <div className="text-gray-500 text-sm">
-                Press any arrow key to start
-              </div>
-            )}
+      <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
+        <div className="flex justify-between items-start w-full">
+          <div className="flex flex-col items-start gap-1">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Snake Game
+            </h1>
+            <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
+              {uiState === "PLAYING" && !state.direction && !state.gameOver ? (
+                <span>Press any arrow key to start</span>
+              ) : (
+                <span>Eat apples to grow!</span>
+              )}
+            </div>
           </div>
-        )}
-        <div className="mt-4">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                Reviews
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="p-0 bg-transparent border-none shadow-none w-auto max-w-[90vw] md:max-w-5xl">
-              <DialogTitle className="hidden">Reviews</DialogTitle>
-              <div className="w-full">
-                <Reviews gameId="snake" onWritingStateChange={setIsReviewing} />
-              </div>
-            </DialogContent>
-          </Dialog>
+
+          <ReviewStats gameId="snake" setIsReviewing={setIsReviewing} />
         </div>
+
         {uiState !== "PLAYING" && (
-          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+          <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
             {uiState === "START_SCREEN"
               ? "START MENU"
               : uiState === "MENU"

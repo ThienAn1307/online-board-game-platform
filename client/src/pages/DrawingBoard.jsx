@@ -1,5 +1,5 @@
 import { MatrixBoard } from "../components/game/MatrixBoard";
-import Reviews from "@/components/Reviews";
+import ReviewStats from "@/components/reviews/ReviewStats";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useRef, useEffect } from "react";
 import { useGameController } from "@/hooks/useGameController";
@@ -254,14 +254,24 @@ export default function DrawingBoard() {
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
       <Toaster position="top-center" />
-      <div className="flex flex-col justify-center items-center gap-2">
-        <h1 className="text-3xl font-bold">Drawing Board</h1>
-        <div className="text-sm text-slate-500">
-          Press ENTER to cycle colors (Black &rarr; Red &rarr; Blue &rarr; Green
-          &rarr; Yellow &rarr; Erase)
+      <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
+        <div className="flex justify-between items-start w-full">
+          <div className="flex flex-col items-start gap-1">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Drawing Board
+            </h1>
+            <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
+              Press ENTER to cycle colors (Black &rarr; Red &rarr; Blue &rarr;
+              Green &rarr; Yellow &rarr; Erase)
+            </div>
+          </div>
+
+          <ReviewStats gameId="drawing" setIsReviewing={setIsReviewing} />
         </div>
+
         {uiState !== "PLAYING" && (
-          <div className="text-xs font-bold text-primary animate-pulse mt-2">
+          <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
             {uiState === "START_SCREEN"
               ? "START MENU"
               : uiState === "MENU"
@@ -271,24 +281,6 @@ export default function DrawingBoard() {
                   : "SELECT SLOT TO LOAD"}
           </div>
         )}
-        <div className="mt-4">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" size="sm">
-                Reviews
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="p-0 bg-transparent border-none shadow-none w-auto max-w-[90vw] md:max-w-5xl">
-              <DialogTitle className="hidden">Reviews</DialogTitle>
-              <div className="w-full">
-                <Reviews
-                  gameId="drawing"
-                  onWritingStateChange={setIsReviewing}
-                />
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
       </div>
 
       <Dialog
