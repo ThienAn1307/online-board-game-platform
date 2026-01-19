@@ -17,6 +17,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 const navLinks = [
   { to: "/", content: "Home" },
   { to: routes.messages, content: "Messages" },
+  { to: routes.leaderboards, content: "Leaderboards" },
 ];
 
 const Header = () => {
