@@ -115,6 +115,10 @@ export const gameControls = {
     "Draw: Keyboard or On Screen 'Enter' to cycle between 5 different colors",
     "Creativity: Unlimited",
   ],
+  default: [
+    "Move: Use Keyboard or On Screen Arrow Keys to navigate",
+    "Select: Keyboard or On Screen 'Enter' to open that game menu",
+  ],
 };
 
 export const gameHints = {

@@ -21,13 +21,7 @@ import {
 } from "@/lib/games/game-menu";
 import { cn } from "@/lib/utils";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { useNavigate } from "react-router-dom";
 import { toast, Toaster } from "sonner";
 import { useGameController } from "@/hooks/useGameController";
@@ -127,57 +121,14 @@ export default function GameMenu() {
           Use the control panel to navigate through the games
         </div>
       </div>
-      <Dialog
+      <GameControlsDialog
         open={state.showControls}
         onOpenChange={(open) => {
           if (!open) handleAction("HINT");
         }}
-      >
-        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
-          <DialogHeader className="items-center space-y-6 pb-4">
-            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
-              {activeGame ? activeGame.toUpperCase() : "Game Controls"}
-            </DialogTitle>
-            <div className="w-full">
-              {activeGame && Array.isArray(gameControls[activeGame]) ? (
-                <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                  {gameControls[activeGame].map((control, index) => (
-                    <li
-                      key={index}
-                      className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
-                    >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        {index + 1}
-                      </span>
-                      <span>{control}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <DialogDescription className="text-center text-lg font-normal leading-relaxed text-foreground/80">
-                  <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                    <li className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        1
-                      </span>
-                      <span>
-                        Use the control panel's arrow keys to navigate through
-                        the games.
-                      </span>
-                    </li>
-                    <li className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                        2
-                      </span>
-                      <span>Click Enter to select a game and play</span>
-                    </li>
-                  </ul>
-                </DialogDescription>
-              )}
-            </div>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+        gameId={"default"}
+        title={"Menu Controls"}
+      />
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
@@ -193,7 +144,6 @@ export default function GameMenu() {
             gridData={{}}
             renderCell={renderCell}
           />
-          {/* A card to show the selected game and game hints */}
           {/* A card to show the selected game and game hints */}
           <GameInfoCard
             visible={!!activeGame}
