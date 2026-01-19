@@ -17,17 +17,9 @@ import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { GameTimer } from "@/components/game/GameTimer";
-import {
-  MatrixMenuCell,
-  MENU_OPTIONS,
-  START_MENU_OPTIONS,
-  getMenuPosition,
-} from "@/components/game/matrix/MatrixMenuCell";
+import { MatrixMenuCell } from "@/components/game/matrix/MatrixMenuCell";
 
-import {
-  MatrixSlotCell,
-  getSlotPosition,
-} from "@/components/game/matrix/MatrixSlotCell";
+import { MatrixSlotCell } from "@/components/game/matrix/MatrixSlotCell";
 import { useGameSave } from "@/hooks/useGameSave";
 import { useGameShell } from "@/hooks/useGameShell";
 
@@ -121,8 +113,8 @@ export default function Memory() {
       if ((state.timeLeft || 0) <= 0) return;
 
       // Use functional setState so memoryControllerAction always receives latest state
-      try {
-        setState((prev) => {
+      setState((prev) => {
+        try {
           const newState = memoryControllerAction(prev, action);
 
           // If the game logic returned a pendingHide, schedule hiding here in component scope
@@ -172,11 +164,12 @@ export default function Memory() {
           }
           setError(null);
           return newState;
-        });
-      } catch (err) {
-        setError(err.message);
-        toast.error(err.message);
-      }
+        } catch (err) {
+          setError(err.message);
+          toast.error(err.message);
+          return prev; // Return previous state on error
+        }
+      });
     }
   };
 
