@@ -22,16 +22,25 @@ const ReviewHeader = ({
           <div className="text-3xl font-bold leading-none text-center">
             {averageRating}
           </div>
-          <div className="flex gap-1 text-yellow-400 mt-1">
-            {[1, 2, 3, 4].map((i) => (
-              <Star key={i} className="w-4 h-4 fill-current" />
-            ))}
-            <div className="relative">
-              <Star className="w-4 h-4 text-gray-600 fill-current" />
-              <div className="absolute top-0 left-0 overflow-hidden w-[80%]">
-                <Star className="w-4 h-4 text-yellow-400 fill-current" />
-              </div>
-            </div>
+          <div className="flex gap-1 mt-1">
+            {[1, 2, 3, 4, 5].map((starIndex) => {
+              const fillPercentage = Math.max(
+                0,
+                Math.min(100, (averageRating - starIndex + 1) * 100),
+              );
+
+              return (
+                <div key={starIndex} className="relative">
+                  <Star className="w-4 h-4 text-zinc-300 dark:text-zinc-600 fill-current" />
+                  <div
+                    className="absolute top-0 left-0 overflow-hidden"
+                    style={{ width: `${fillPercentage}%` }}
+                  >
+                    <Star className="w-4 h-4 text-yellow-400 fill-current" />
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
