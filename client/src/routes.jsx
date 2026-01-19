@@ -127,4 +127,3 @@ export const router = createBrowserRouter([
     loader: () => redirect(routes.game),
   },
 ]);
-
