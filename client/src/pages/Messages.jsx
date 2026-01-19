@@ -9,6 +9,9 @@ const Messages = () => {
     threads, // array of conversation threads
     selectedUser, // currently selected user or conversation 
     conversation, // messages in the current conversation
+    loadMoreConversation,
+    conversationHasMore,
+    conversationLoading,
     loading, // loading state for threads
     text, // current message text
     setText,
@@ -82,27 +85,29 @@ const Messages = () => {
             {searchTerm.trim() === "" && (
               <>
                 {!loading && threads.length === 0 && <div className="text-sm text-muted-foreground">No messages</div>}
-                <ul className="space-y-2">
-                  {threads.map((t) => (
-                    <li
-                      key={t.otherId}
-                      className={`cursor-pointer rounded-md p-2 hover:bg-slate-50 dark:hover:bg-zinc-800 ${String(t.otherId) === String(selectedUserId) ? "bg-slate-50 dark:bg-zinc-800" : ""}`}
-                      onClick={() => openConversation(t.user || t.otherId)}
-                    >
-                      <div className="flex items-start gap-3">
-                        <img src={t.avatar} alt={t.name} className="h-10 w-10 rounded-full object-cover" />
-                        <div className="flex-1 overflow-hidden">
-                          <div className="flex items-center justify-between">
-                            <div className="font-medium truncate">{t.name || `User ${t.otherId}`}</div>
-                            <div className="text-xs text-muted-foreground ml-2">{t.last ? new Date(t.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+                <div className="flex-1 max-h-[50vh] overflow-auto">
+                  <ul className="space-y-2">
+                    {threads.map((t) => (
+                      <li
+                        key={t.otherId}
+                        className={`cursor-pointer rounded-md p-2 hover:bg-slate-50 dark:hover:bg-zinc-800 ${String(t.otherId) === String(selectedUserId) ? "bg-slate-50 dark:bg-zinc-800" : ""}`}
+                        onClick={() => openConversation(t.user || t.otherId)}
+                      >
+                        <div className="flex items-start gap-3">
+                          <img src={t.avatar} alt={t.name} className="h-10 w-10 rounded-full object-cover" />
+                          <div className="flex-1 overflow-hidden">
+                            <div className="flex items-center justify-between">
+                              <div className="font-medium truncate">{t.name || `User ${t.otherId}`}</div>
+                              <div className="text-xs text-muted-foreground ml-2">{t.last ? new Date(t.last).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}</div>
+                            </div>
+                            <div className="text-sm text-muted-foreground truncate">{t.preview}</div>
                           </div>
-                          <div className="text-sm text-muted-foreground truncate">{t.preview}</div>
+                          {t.unread > 0 && <div className="ml-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs text-white">{t.unread}</div>}
                         </div>
-                        {t.unread > 0 && <div className="ml-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs text-white">{t.unread}</div>}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </>
             )}
             </div>
@@ -118,6 +123,13 @@ const Messages = () => {
             </div>
 
             <div className="mb-3 flex-1 overflow-auto space-y-2 p-2">
+              {conversationHasMore && (
+                <div className="flex justify-center mb-2">
+                  <button type="button" onClick={() => loadMoreConversation(selectedUserId)} className="rounded px-3 py-1 text-sm border" disabled={conversationLoading}>
+                    {conversationLoading ? "Loading..." : "Load earlier"}
+                  </button>
+                </div>
+              )}
               {conversation.map((m, idx) => {
                 const myId = currentUser?.id || currentUser?.user_id;
                 // senderId may be a primitive or embedded object

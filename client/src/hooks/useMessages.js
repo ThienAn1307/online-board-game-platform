@@ -6,6 +6,10 @@ export default function useMessages() {
   const [threads, setThreads] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [conversation, setConversation] = useState([]);
+  const [conversationPage, setConversationPage] = useState(1);
+  const [conversationHasMore, setConversationHasMore] = useState(false);
+  const [conversationLoading, setConversationLoading] = useState(false);
+  const [conversationLimit, setConversationLimit] = useState(10);
   const [loading, setLoading] = useState(false);
   const [text, setText] = useState("");
   const bottomRef = useRef(null);
@@ -15,6 +19,11 @@ export default function useMessages() {
   const lastTypingToRef = useRef(null);
 
   const selectedUserId = selectedUser && (selectedUser.id || selectedUser);
+  const normalizeId = (v) => {
+    if (v == null) return null;
+    if (typeof v === "object") return v.id || v.user_id || v.userId || v._id || null;
+    return v;
+  };
 
   const currentUser = (() => {
     try {
@@ -260,11 +269,6 @@ export default function useMessages() {
   }
 
   async function openConversation(otherId) {
-    const normalizeId = (v) => {
-      if (v == null) return null;
-      if (typeof v === "object") return v.id || v.user_id || v.userId || v._id || null;
-      return v;
-    };
     const id = normalizeId(otherId);
     if (otherId && typeof otherId === "object") {
       const u = otherId;
@@ -275,11 +279,17 @@ export default function useMessages() {
       else setSelectedUser(id);
     }
     setConversation([]);
+    setConversationPage(1);
     try {
-      const conv = await messagesApi.getConversation(id, { page: 1, limit: 200 });
-      const msgs = Array.isArray(conv.messages) ? conv.messages : [];
+      const limit = conversationLimit;
+      setConversationLoading(true);
+      const conv = await messagesApi.getConversation(id, { page: 1, limit });
+      const msgs = Array.isArray(conv) ? conv : (Array.isArray(conv?.messages) ? conv.messages : []);
       const ascending = msgs.slice().reverse();
       setConversation(ascending);
+      // try to use pagination info if available, otherwise fall back to length check
+      const pag = conv && conv.pagination;
+      setConversationHasMore(pag ? (pag.page && pag.limit && msgs.length === pag.limit) : (msgs.length === limit));
       msgs.forEach((m) => {
         const myId = currentUser?.id || currentUser?.user_id;
         const sender = m.from_user_id || m.sender || m.sender_id;
@@ -305,6 +315,34 @@ export default function useMessages() {
       fetchThreads();
     } catch (err) {
       console.error("openConversation", err);
+    } finally {
+      setConversationLoading(false);
+    }
+  }
+
+  async function loadMoreConversation(otherId = null) {
+    // load older messages (next page) and prepend to existing conversation
+    const id = normalizeId(otherId ?? selectedUserId);
+    if (!id) return;
+    const next = conversationPage + 1;
+    const limit = conversationLimit;
+    try {
+      setConversationLoading(true);
+      const conv = await messagesApi.getConversation(id, { page: next, limit });
+      const msgs = Array.isArray(conv) ? conv : (Array.isArray(conv?.messages) ? conv.messages : []);
+      if (!msgs || msgs.length === 0) {
+        setConversationHasMore(false);
+        return;
+      }
+      const ascending = msgs.slice().reverse();
+      setConversation((s) => [...ascending, ...s]);
+      setConversationPage(next);
+      const pag = conv && conv.pagination;
+      setConversationHasMore(pag ? (pag.page && pag.limit && msgs.length === pag.limit) : (msgs.length === limit));
+    } catch (e) {
+      console.error("loadMoreConversation", e);
+    } finally {
+      setConversationLoading(false);
     }
   }
 
@@ -365,6 +403,10 @@ export default function useMessages() {
     handleSend,
     handleTyping,
     fetchThreads,
+    loadMoreConversation,
+    conversationPage,
+    conversationHasMore,
+    conversationLoading,
     currentUser,
   };
 }
