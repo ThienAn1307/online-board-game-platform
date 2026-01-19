@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, use, Suspense } from "react";
 import {
   Pagination,
   PaginationContent,
@@ -12,9 +12,10 @@ import ReviewForm from "./reviews/ReviewForm";
 import ReviewCard from "./reviews/ReviewCard";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { Skeleton } from "@/components/ui/skeleton";
+import ReviewsSkeleton from "./reviews/ReviewsSkeleton";
+import ReviewListSkeleton from "./reviews/ReviewListSkeleton";
 
-const ITEMS_PER_PAGE = 2; // Keep as per existing design, or adjust if API pagination is different
+const ITEMS_PER_PAGE = 2;
 
 /**
  * Reviews Component
@@ -26,59 +27,89 @@ const ITEMS_PER_PAGE = 2; // Keep as per existing design, or adjust if API pagin
  * @param {function} [props.onAddReview] - Optional callback after review is added (e.g. to refresh parent).
  * @param {React.ReactNode} [props.headerAction] - Optional action element to render in header (e.g. close button).
  */
-const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
-  const [reviews, setReviews] = useState([]);
-  const [averageRating, setAverageRating] = useState(0);
-  const [totalReviews, setTotalReviews] = useState(0);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [isWritingReview, setIsWritingReview] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const fetchStats = async (gameId) => {
+  const ratingRes = await api.get(`/games/${gameId}/rating`);
+  return {
+    rating: ratingRes.data ? ratingRes.data.average_rating || 0 : 0,
+    totalReviewsStats: ratingRes.data ? ratingRes.data.total_reviews || 0 : 0,
+  };
+};
 
-  // Computed total pages based on frontend pagination of API results
-  // Ideally, the API handles pagination, but for now we'll fetch paginated data from API directly
-  // or handle client-side if we fetch all. The API supports pagination.
-  // The API response returns `pagination.total_pages`. we can use that.
+const fetchReviewsPage = async (gameId, page) => {
+  const reviewsRes = await api.get(
+    `/games/${gameId}/reviews?page=${page}&limit=${ITEMS_PER_PAGE}`,
+  );
+  return {
+    reviews: reviewsRes.data.reviews || [],
+    pagination: reviewsRes.data.pagination || {
+      total_pages: 1,
+      total: 0,
+    },
+  };
+};
+
+const ReviewList = ({ reviewsPromise, setTotalPages }) => {
+  const { reviews, pagination } = use(reviewsPromise);
+
+  // Sync totalPages to parent to keep pagination persistent
+  // Using useEffect because we are rendering inside Suspense and updating parent state
+  React.useEffect(() => {
+    if (pagination && pagination.total_pages) {
+      setTotalPages(pagination.total_pages);
+    }
+  }, [pagination, setTotalPages]);
+
+  return (
+    <div className="overflow-hidden flex flex-col h-full">
+      {reviews.length > 0 ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+          {reviews.map((review) => (
+            <ReviewCard
+              key={review.id}
+              review={{
+                id: review.id,
+                name:
+                  review.user?.display_name || review.username || "Anonymous",
+                time: new Date(review.created_at).toLocaleDateString(),
+                avatar: review.user?.avatar_url || "",
+                fallback: (review.user?.display_name || review.username || "A")
+                  .substring(0, 2)
+                  .toUpperCase(),
+                rating: review.rating,
+                text: review.comment || "",
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-8 text-gray-500">
+          No reviews yet. Be the first to add one!
+        </div>
+      )}
+    </div>
+  );
+};
+
+const ReviewsInner = ({
+  gameId,
+  statsPromise,
+  reviewsPromise,
+  onAddReview,
+  onWritingStateChange,
+  isWritingReview,
+  setIsWritingReview,
+  updatePromise,
+  updateStats,
+  currentPage,
+  setCurrentPage,
+}) => {
+  const { rating, totalReviewsStats } = use(statsPromise);
   const [totalPages, setTotalPages] = useState(1);
-
-  useEffect(() => {
-    if (!gameId) return;
-
-    const fetchReviews = async () => {
-      setLoading(true);
-      try {
-        const response = await api.get(
-          `/games/${gameId}/reviews?page=${currentPage}&limit=${ITEMS_PER_PAGE}`,
-        );
-        setReviews(response.data.reviews || []);
-        if (response.data.pagination) {
-          setTotalPages(response.data.pagination.total_pages);
-          setTotalReviews(response.data.pagination.total);
-        }
-
-        // Fetch rating summary separately if not included in reviews response
-        const ratingResponse = await api.get(`/games/${gameId}/rating`);
-        if (ratingResponse.data) {
-          setAverageRating(ratingResponse.data.average_rating || 0);
-          if (!response.data.pagination) {
-            // Fallback if pagination doesn't give total
-            setTotalReviews(ratingResponse.data.total_reviews || 0);
-          }
-        }
-      } catch (err) {
-        console.error("Failed to fetch reviews:", err);
-        setError("Failed to load reviews.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchReviews();
-  }, [gameId, currentPage]);
 
   const handlePageChange = (page) => {
     if (page < 1 || page > totalPages) return;
     setCurrentPage(page);
+    updatePromise(page);
   };
 
   const handleSetIsWritingReview = (isWriting) => {
@@ -92,32 +123,21 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
     try {
       await api.post(`/games/${gameId}/reviews`, {
         rating: reviewData.rating,
-        comment: reviewData.text, // Backend expects 'comment', frontend form uses 'text'
-        title: "Player Review", // Default title if not provided by form
+        comment: reviewData.text,
+        title: "Player Review",
       });
 
       toast.success("Review posted successfully!");
       handleSetIsWritingReview(false);
 
-      // Refresh reviews
-      const response = await api.get(
-        `/games/${gameId}/reviews?page=1&limit=${ITEMS_PER_PAGE}`,
-      );
-      setReviews(response.data.reviews || []);
-      if (response.data.pagination) {
-        setTotalPages(response.data.pagination.total_pages);
-        setTotalReviews(response.data.pagination.total);
-      }
-      // Refresh rating
-      const ratingResponse = await api.get(`/games/${gameId}/rating`);
-      setAverageRating(ratingResponse.data.average_rating || 0);
-
-      // Reset to first page to see the new review
-      setCurrentPage(1);
-
       if (onAddReview) {
         onAddReview();
       }
+
+      // Refresh data
+      updatePromise(1);
+      updateStats();
+      setCurrentPage(1);
     } catch (err) {
       console.error("Failed to post review:", err);
       toast.error(
@@ -127,49 +147,11 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
     }
   };
 
-  if (loading && reviews.length === 0) {
-    return (
-      <div className="w-[750px] h-[477px] bg-white dark:bg-zinc-900 p-8 px-16 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm">
-        {/* Header Skeleton */}
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
-          <div>
-            <Skeleton className="h-4 w-32 mb-2" />
-            <Skeleton className="h-8 w-48" />
-          </div>
-          <Skeleton className="h-[72px] w-[300px] rounded-xl" />
-        </div>
-
-        {/* Reviews Grid Skeleton */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-          {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="p-6 rounded-2xl bg-secondary/20 border border-border/50"
-            >
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <Skeleton className="h-10 w-10 rounded-full" />
-                  <div>
-                    <Skeleton className="h-4 w-24 mb-1" />
-                    <Skeleton className="h-3 w-16" />
-                  </div>
-                </div>
-                <Skeleton className="h-4 w-20" />
-              </div>
-              <Skeleton className="h-4 w-full mb-2" />
-              <Skeleton className="h-4 w-2/3" />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="w-full bg-white dark:bg-zinc-900 p-8 px-16 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm">
+    <div className="w-[900px] h-[477px] bg-white dark:bg-zinc-900 p-8 px-16 rounded-3xl text-zinc-900 dark:text-white font-sans shadow-sm flex flex-col">
       <ReviewHeader
-        averageRating={averageRating}
-        totalReviews={totalReviews}
+        averageRating={rating}
+        totalReviews={totalReviewsStats}
         isWritingReview={isWritingReview}
         setIsWritingReview={handleSetIsWritingReview}
       />
@@ -192,99 +174,115 @@ const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
       <div
         className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out ${
           !isWritingReview
-            ? "grid-rows-[1fr] opacity-100"
+            ? "grid-rows-[1fr] opacity-100 flex-1 min-h-0"
             : "grid-rows-[0fr] opacity-0"
         }`}
       >
-        <div className="overflow-hidden">
-          {/* Reviews Grid */}
-          {reviews.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-              {reviews.map((review) => (
-                <ReviewCard
-                  key={review.id}
-                  review={{
-                    id: review.id,
-                    name:
-                      review.user?.display_name ||
-                      review.username ||
-                      "Anonymous",
-                    time: new Date(review.created_at).toLocaleDateString(), // Format date
-                    avatar: review.user?.avatar_url || "",
-                    fallback: (
-                      review.user?.display_name ||
-                      review.username ||
-                      "A"
-                    )
-                      .substring(0, 2)
-                      .toUpperCase(),
-                    rating: review.rating,
-                    text: review.comment || "",
-                  }}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              No reviews yet. Be the first to add one!
-            </div>
-          )}
+        <div className="flex flex-col h-full overflow-hidden">
+          <div className="flex-1 overflow-hidden min-h-0">
+            <Suspense fallback={<ReviewListSkeleton />}>
+              <ReviewList
+                reviewsPromise={reviewsPromise}
+                setTotalPages={setTotalPages}
+              />
+            </Suspense>
+          </div>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <Pagination className="text-foreground">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handlePageChange(currentPage - 1);
-                    }}
-                    className={
-                      currentPage === 1
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <PaginationItem key={i + 1}>
-                    <PaginationLink
+          <div className="mt-auto pt-4 shrink-0">
+            {totalPages > 1 && (
+              <Pagination className="text-foreground">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
                       href="#"
-                      isActive={currentPage === i + 1}
                       onClick={(e) => {
                         e.preventDefault();
-                        handlePageChange(i + 1);
+                        handlePageChange(currentPage - 1);
                       }}
-                      className="border-transparent hover:bg-secondary"
-                    >
-                      {i + 1}
-                    </PaginationLink>
+                      className={
+                        currentPage === 1
+                          ? "pointer-events-none opacity-50"
+                          : "cursor-pointer"
+                      }
+                    />
                   </PaginationItem>
-                ))}
 
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handlePageChange(currentPage + 1);
-                    }}
-                    className={
-                      currentPage === totalPages
-                        ? "pointer-events-none opacity-50"
-                        : "cursor-pointer"
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          )}
+                  {Array.from({ length: totalPages }).map((_, i) => (
+                    <PaginationItem key={i + 1}>
+                      <PaginationLink
+                        href="#"
+                        isActive={currentPage === i + 1}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handlePageChange(i + 1);
+                        }}
+                        className="border-transparent hover:bg-secondary"
+                      >
+                        {i + 1}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        handlePageChange(currentPage + 1);
+                      }}
+                      className={
+                        currentPage === totalPages
+                          ? "pointer-events-none opacity-50"
+                          : "cursor-pointer"
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </div>
         </div>
       </div>
     </div>
+  );
+};
+
+const Reviews = ({ gameId, onAddReview, onWritingStateChange }) => {
+  // Stats promise (only updates on new review)
+  const [statsPromise, setStatsPromise] = useState(() => fetchStats(gameId));
+
+  // Reviews promise (updates on pagination OR new review)
+  const [reviewsPromise, setReviewsPromise] = useState(() =>
+    fetchReviewsPage(gameId, 1),
+  );
+
+  const [isWritingReview, setIsWritingReview] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const updatePromise = (page) => {
+    setReviewsPromise(fetchReviewsPage(gameId, page));
+  };
+
+  const updateStats = () => {
+    setStatsPromise(fetchStats(gameId));
+  };
+
+  return (
+    <Suspense fallback={<ReviewsSkeleton />}>
+      <ReviewsInner
+        gameId={gameId}
+        statsPromise={statsPromise}
+        reviewsPromise={reviewsPromise}
+        onAddReview={onAddReview}
+        onWritingStateChange={onWritingStateChange}
+        isWritingReview={isWritingReview}
+        setIsWritingReview={setIsWritingReview}
+        updatePromise={updatePromise}
+        updateStats={updateStats}
+        currentPage={currentPage}
+        setCurrentPage={setCurrentPage}
+      />
+    </Suspense>
   );
 };
 
