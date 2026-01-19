@@ -276,18 +276,6 @@ export default function Gomoku() {
           <MoveEnterControlPanel onAction={controllerAction} />
         )}
       </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Current Cursor: {gameState.cursor.row}, {gameState.cursor.col}
-      </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Current Player: {gameState.currentPlayer}
-      </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Winner: {gameState.winner || "None"}
-      </div>
     </div>
   );
 }

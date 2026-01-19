@@ -61,7 +61,7 @@ export default function GameMenu() {
           "flex items-center justify-center w-full h-full transition-all duration-300 transform select-none",
           isSelected
             ? `scale-110 drop-shadow-md ${gameConfig.color} opacity-100`
-            : "scale-75 text-slate-300 dark:text-slate-700 opacity-50"
+            : "scale-75 text-slate-300 dark:text-slate-700 opacity-50",
         )}
       >
         <Icon className="w-6 h-6 md:w-8 md:h-8" />
@@ -110,7 +110,7 @@ export default function GameMenu() {
     if (state.hoveringGame) return state.hoveringGame;
     const entry = Object.entries(gameMenuPositions).find(
       ([_, position]) =>
-        position.row === state.cursor.row && position.col === state.cursor.col
+        position.row === state.cursor.row && position.col === state.cursor.col,
     );
     return entry ? entry[0] : null;
   };
@@ -206,10 +206,6 @@ export default function GameMenu() {
 
         {/* The Controller */}
         <ControlPanel onAction={handleAction} />
-      </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Current Cursor: {state.cursor.row}, {state.cursor.col}
       </div>
     </div>
   );

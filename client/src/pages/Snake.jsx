@@ -359,10 +359,6 @@ export default function Snake() {
           <MoveEnterControlPanel onAction={controllerAction} />
         )}
       </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Score: {state.score}
-      </div>
     </div>
   );
 }
