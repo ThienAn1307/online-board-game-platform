@@ -62,6 +62,7 @@ const ReviewForm = ({ onAddReview, onClose }) => {
           <Button
             type="submit"
             disabled={!newReviewText.trim() || rating === 0}
+            className="bg-success text-success-foreground hover:bg-success/80"
           >
             Submit Review
           </Button>
