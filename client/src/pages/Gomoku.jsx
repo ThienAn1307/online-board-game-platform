@@ -3,7 +3,7 @@ import ReviewStats from "@/components/reviews/ReviewStats";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
-import { submitScore } from "@/lib/api/scores";
+import { submitScore, fetchUserScore } from "@/lib/api/scores";
 import { useGameController } from "@/hooks/useGameController";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
@@ -55,21 +55,29 @@ export default function Gomoku() {
   const startRef = useRef(null);
 
   useEffect(() => {
-    // Submit result once when there is a winner
-    if (!submittedRef.current && gameState.winner) {
-      submittedRef.current = true;
-      try {
-        // If player is 'X' treat as win (score 1), else 0
-        const score = gameState.winner === "X" ? 1 : 0;
-        const elapsed = startRef.current
-          ? Math.round((Date.now() - startRef.current) / 1000)
-          : 0;
-        submitScore("gomoku", score, { time_elapsed: elapsed }).catch(() => {});
-      } catch (e) {
-        console.error(e);
+    const handleScoreSubmission = async () => {
+      if (!submittedRef.current && gameState.winner) {
+        submittedRef.current = true;
+
+        if (gameState.winner === "X") {
+          try {
+            const gameId = `gomoku${winCondition}`;
+            const currentScore = await fetchUserScore(gameId);
+            const newScore = currentScore + 1;
+            const elapsed = startRef.current
+              ? Math.round((Date.now() - startRef.current) / 1000)
+              : 0;
+
+            await submitScore(gameId, newScore, { time_elapsed: elapsed });
+          } catch (e) {
+            console.error("Score submission error:", e);
+          }
+        }
       }
-    }
-  }, [gameState.winner]);
+    };
+
+    handleScoreSubmission();
+  }, [gameState.winner, winCondition]);
 
   const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } = useGameSave(
     `gomoku${winCondition}`,
