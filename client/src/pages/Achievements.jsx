@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,14 +30,7 @@ export default function Achievements() {
   const [pagination, setPagination] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
 
-  useEffect(() => {
-    // Get current user
-    const user = JSON.parse(localStorage.getItem("user") || "{}");
-    setCurrentUser(user);
-    fetchAchievements();
-  }, [page]);
-
-  const fetchAchievements = async () => {
+  const fetchAchievements = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -61,7 +54,14 @@ export default function Achievements() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => {
+    // Get current user
+    const user = JSON.parse(localStorage.getItem("user") || "{}");
+    setCurrentUser(user);
+    fetchAchievements();
+  }, [fetchAchievements]);
 
   const getAchievementIcon = (achievement) => {
     if (achievement.is_hidden) {
