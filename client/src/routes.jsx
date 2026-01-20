@@ -16,6 +16,7 @@ import Leaderboards from "./pages/Leaderboards";
 import Profile from "./pages/Profile";
 import Friends from "./pages/Friends";
 import Achievements from "./pages/Achievements";
+import UserAchievements from "./pages/UserAchievements";
 import Messages from "./pages/Messages";
 
 import Login from "./pages/Login";
@@ -68,11 +69,61 @@ export const router = createBrowserRouter([
       },
       {
         path: "leaderboards",
-        element: <Leaderboards />,
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Leaderboards />,
+          },
+        ],
+      },
+      {
+        path: "profile",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Profile />,
+          },
+          {
+            path: ":userId",
+            element: <Profile />,
+          },
+          {
+            path: ":userId/achievements",
+            element: <UserAchievements />,
+          },
+        ],
+      },
+      {
+        path: "friends",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Friends />,
+          },
+        ],
+      },
+      {
+        path: "achievements",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Achievements />,
+          },
+        ],
       },
       {
         path: routes.messages,
-        element: <Messages />,
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Messages />,
+          },
+        ],
       },
       {
         path: routes.admin,
@@ -100,18 +151,6 @@ export const router = createBrowserRouter([
             element: <SystemSettings />,
           },
         ],
-      },
-      {
-        path: "profile",
-        element: <Profile />,
-      },
-      {
-        path: "friends",
-        element: <Friends />,
-      },
-      {
-        path: "achievements",
-        element: <Achievements />,
       },
     ],
   },
