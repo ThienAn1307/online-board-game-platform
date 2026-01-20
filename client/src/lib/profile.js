@@ -1,7 +1,24 @@
 import { getCurrentUser, getUserScores, GAME_TYPES } from "./api/leaderboards";
 
-export async function fetchProfileOverview() {
-  const user = await getCurrentUser();
+export async function fetchProfileOverview(targetUserId = null) {
+  // If targetUserId is provided, fetch that user's info, otherwise get current user
+  let user;
+
+  // Validate and parse targetUserId
+  const validUserId = targetUserId && !isNaN(parseInt(targetUserId)) ? parseInt(targetUserId) : null;
+
+  if (validUserId) {
+    // Fetch specific user's info
+    const token = localStorage.getItem("token");
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+    const userRes = await fetch(`/api/users/${validUserId}`, { headers });
+    if (!userRes.ok) throw new Error("Failed to fetch user");
+    user = await userRes.json();
+  } else {
+    // Fetch current user
+    user = await getCurrentUser();
+  }
+
   if (!user) return null;
 
   // fetch scores per game and compute overview metrics
@@ -10,7 +27,7 @@ export async function fetchProfileOverview() {
       try {
         const res = await getUserScores(user.id, g);
         return { game: g, data: res };
-      } catch (err) {
+      } catch {
         return { game: g, data: null };
       }
     })
@@ -52,21 +69,32 @@ export async function fetchProfileOverview() {
   try {
     const token = localStorage.getItem("token");
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
+    // Determine which endpoint to use for achievements
+    // If viewing own profile or if admin, use /api/achievements (no privacy check)
+    // If viewing another user's profile (non-admin), use /api/achievements/user/:id (with privacy check)
+    const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+    const isOwnProfile = currentUser.id === user.id;
+    const isAdmin = currentUser.is_admin === true || currentUser.is_admin === 1;
+    const achEndpoint = (isOwnProfile || isAdmin)
+      ? `/api/achievements?limit=1`
+      : `/api/achievements/user/${encodeURIComponent(user.id)}`;
+
     const [achRes, friendsRes] = await Promise.all([
-      fetch(`/api/achievements/user/${encodeURIComponent(user.id)}`, { headers }),
+      fetch(achEndpoint, { headers }),
       fetch(`/api/friends`, { headers }),
     ]);
 
     if (achRes.ok) {
       const achData = await achRes.json().catch(() => null);
-      achievementsCount = (achData && (achData.total ?? (achData.achievements && achData.achievements.length))) || 0;
+      achievementsCount = (achData && (achData.pagination?.total ?? achData.total ?? (achData.achievements && achData.achievements.length))) || 0;
     }
 
     if (friendsRes.ok) {
       const fData = await friendsRes.json().catch(() => null);
       friendsCount = (fData && (fData.friends && fData.friends.length)) || 0;
     }
-  } catch (err) {
+  } catch {
     achievementsCount = null;
     friendsCount = null;
   }
