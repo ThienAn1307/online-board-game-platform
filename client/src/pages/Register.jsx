@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -13,9 +13,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
-import { PasswordRequirements } from "@/components/auth/PasswordRequirements";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useDebounce } from "@/hooks/useDebounce";
 import { toast } from "sonner";
 import { routes } from "@/routes";
 
@@ -36,10 +34,13 @@ const registerSchema = z
     password: z
       .string()
       .min(8, { message: "Password must be at least 8 characters" })
-      .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/, {
-        message:
-          "Password must include uppercase, lowercase, number, and special character (@$!%*?&)",
-      }),
+      .regex(
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/,
+        {
+          message:
+            "Password must include uppercase, lowercase, number, and special character (@$!%*?&)",
+        },
+      ),
     confirmPassword: z
       .string()
       .min(8, { message: "Confirm Password must be at least 8 characters" }),
@@ -52,72 +53,15 @@ const registerSchema = z
 export default function Register() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [usernameStatus, setUsernameStatus] = useState(null); // null, 'loading', 'valid', 'invalid'
-  const [usernameMessage, setUsernameMessage] = useState("");
 
   const {
     register,
     handleSubmit,
     setError,
-    watch,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(registerSchema),
   });
-
-  const watchedUsername = watch("username", "");
-  const watchedEmail = watch("email", "");
-  const watchedPassword = watch("password", "");
-  const debouncedUsername = useDebounce(watchedUsername, 500);
-
-  // Check username availability
-  useEffect(() => {
-    const checkUsername = async () => {
-      if (!debouncedUsername || debouncedUsername.length < 3) {
-        setUsernameStatus(null);
-        setUsernameMessage("");
-        return;
-      }
-
-      // Client-side validation first
-      if (!/^[a-zA-Z0-9_-]+$/.test(debouncedUsername)) {
-        setUsernameStatus("invalid");
-        setUsernameMessage("Only letters, numbers, _ and - allowed");
-        return;
-      }
-
-      setUsernameStatus("loading");
-      setUsernameMessage("");
-
-      try {
-        const response = await fetch(
-          `/api/auth/check-username?username=${encodeURIComponent(debouncedUsername)}`
-        );
-        const data = await response.json();
-
-        if (data.available) {
-          setUsernameStatus("valid");
-          setUsernameMessage("Username available");
-        } else {
-          setUsernameStatus("invalid");
-          setUsernameMessage(data.reason || "Username already taken");
-        }
-      } catch (error) {
-        console.error("Error checking username:", error);
-        setUsernameStatus(null);
-        setUsernameMessage("");
-      }
-    };
-
-    checkUsername();
-  }, [debouncedUsername]);
-
-  // Email validation status
-  const emailStatus = watchedEmail
-    ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(watchedEmail)
-      ? "valid"
-      : "invalid"
-    : null;
 
   const onSubmit = async (data) => {
     setLoading(true);
@@ -150,7 +94,7 @@ export default function Register() {
                 {
                   type: "server",
                   message: err.message,
-                }
+                },
               );
             }
           });
@@ -160,13 +104,19 @@ export default function Register() {
 
         const errorMessage = result.error || "Registration failed";
 
-        if (errorMessage === "Email already registered" || errorMessage.includes("Email")) {
+        if (
+          errorMessage === "Email already registered" ||
+          errorMessage.includes("Email")
+        ) {
           setError("email", { type: "server", message: errorMessage });
           toast.error(errorMessage);
           return;
         }
 
-        if (errorMessage === "Username already taken" || errorMessage.includes("Username")) {
+        if (
+          errorMessage === "Username already taken" ||
+          errorMessage.includes("Username")
+        ) {
           setError("username", { type: "server", message: errorMessage });
           toast.error(errorMessage);
           return;
@@ -207,8 +157,6 @@ export default function Register() {
               type="email"
               placeholder="user@example.com"
               error={errors.email}
-              validationStatus={emailStatus}
-              helperText={emailStatus === "valid" ? "Valid email format" : ""}
               {...register("email")}
             />
             <FormField
@@ -216,8 +164,6 @@ export default function Register() {
               label="Username"
               placeholder="username123"
               error={errors.username}
-              validationStatus={usernameStatus}
-              helperText={usernameMessage}
               {...register("username")}
             />
             <FormField
@@ -234,7 +180,6 @@ export default function Register() {
               error={errors.password}
               {...register("password")}
             />
-            <PasswordRequirements password={watchedPassword} />
             <FormField
               id="confirmPassword"
               label="Confirm Password"

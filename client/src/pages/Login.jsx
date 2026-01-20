@@ -59,12 +59,51 @@ export default function Login() {
       if (!response.ok) {
         const errorMessage = result.error || "Login failed";
 
-        if (errorMessage === "Invalid credentials") {
-          setError("identifier", { type: "server", message: errorMessage });
-          setError("password", { type: "server", message: errorMessage });
+        // Handle invalid credentials
+        if (
+          errorMessage === "Invalid credentials" ||
+          errorMessage.toLowerCase().includes("invalid") ||
+          errorMessage.toLowerCase().includes("incorrect")
+        ) {
+          setError("identifier", {
+            type: "server",
+            message: "Invalid username/email or password",
+          });
+          setError("password", {
+            type: "server",
+            message: "Invalid username/email or password",
+          });
+          toast.error("Invalid username/email or password. Please try again.");
           return;
         }
 
+        // Handle account not found
+        if (
+          errorMessage.toLowerCase().includes("not found") ||
+          errorMessage.toLowerCase().includes("does not exist")
+        ) {
+          setError("identifier", {
+            type: "server",
+            message: "Account not found",
+          });
+          toast.error("Account not found. Please check your credentials.");
+          return;
+        }
+
+        // Handle account inactive/locked
+        if (
+          errorMessage.toLowerCase().includes("inactive") ||
+          errorMessage.toLowerCase().includes("locked") ||
+          errorMessage.toLowerCase().includes("disabled")
+        ) {
+          toast.error(
+            "Your account is inactive or locked. Please contact support.",
+          );
+          return;
+        }
+
+        // Generic error
+        toast.error(errorMessage);
         throw new Error(errorMessage);
       }
 

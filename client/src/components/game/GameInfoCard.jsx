@@ -11,13 +11,14 @@ export function GameInfoCard({
   description,
   visible = true,
   className,
+  warning,
 }) {
   return (
     <Card
       className={cn(
-        "w-[20rem] h-[8rem] mx-auto duration-500 ease-out transition-opacity",
+        "w-[20rem] mx-auto duration-500 ease-out transition-opacity",
         visible ? "opacity-100" : "opacity-0 pointer-events-none",
-        className
+        className,
       )}
     >
       <CardHeader>
@@ -25,6 +26,9 @@ export function GameInfoCard({
         <CardDescription className="text-center text-base font-normal text-slate-600 dark:text-slate-300 px-4 leading-relaxed">
           {description}
         </CardDescription>
+        {warning && (
+          <div className="pt-3 mt-3 border-t border-red-500/30">{warning}</div>
+        )}
       </CardHeader>
     </Card>
   );
