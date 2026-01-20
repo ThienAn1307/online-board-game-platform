@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { toast } from "sonner";
+import { toast, Toaster } from "sonner";
 import { routes } from "@/routes";
 
 const loginSchema = z.object({
@@ -127,6 +127,7 @@ export default function Login() {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
+      <Toaster position="top-center" />
 
       <Card className="w-full max-w-md">
         <CardHeader>
@@ -139,9 +140,9 @@ export default function Login() {
           <CardContent className="grid gap-4">
             <FormField
               id="identifier"
-              label="Email or Username"
+              label="Username"
               type="text"
-              placeholder="user@example.com or username"
+              placeholder="Enter your username"
               error={errors.identifier}
               {...register("identifier")}
             />
@@ -149,6 +150,7 @@ export default function Login() {
               id="password"
               label="Password"
               type="password"
+              placeholder="********"
               error={errors.password}
               {...register("password")}
             />
