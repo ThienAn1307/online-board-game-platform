@@ -5,9 +5,6 @@ class Score extends BaseRepository {
     super("scores");
   }
 
-  /**
-   * Submit a new score
-   */
   async submitScore(userId, gameType, scoreData) {
     const payload = {
       user_id: userId,
@@ -20,7 +17,7 @@ class Score extends BaseRepository {
     try {
       const hasDifficulty = await this.db.schema.hasColumn(
         this.tableName,
-        "difficulty"
+        "difficulty",
       );
       if (hasDifficulty) {
         payload.difficulty = scoreData.difficulty || "medium";
@@ -28,22 +25,40 @@ class Score extends BaseRepository {
     } catch (e) {
       console.warn(
         "Could not inspect scores table schema, proceeding without optional fields",
-        e
+        e,
       );
+    }
+
+    // Gomoku games use incremental scoring (score = total games won)
+    // Update existing score entry instead of creating duplicates
+    const isGomoku = /^gomoku[345]$/.test(gameType);
+
+    if (isGomoku) {
+      const existing = await this.db(this.tableName)
+        .where({ user_id: userId, game_type: gameType })
+        .first();
+
+      if (existing) {
+        await this.db(this.tableName).where({ id: existing.id }).update({
+          score: payload.score,
+          time_elapsed: payload.time_elapsed,
+          moves_count: payload.moves_count,
+          updated_at: this.db.fn.now(),
+        });
+
+        return await this.findById(existing.id);
+      }
     }
 
     try {
       return await this.create(payload);
     } catch (err) {
-      // If insert failed due to unknown column (e.g., difficulty doesn't exist),
-      // remove optional keys and retry once.
       const pgErrorCode = err && err.code;
       const msg = (err && err.message) || "";
       if (
         pgErrorCode === "42703" ||
         /column \".*\" of relation \"scores\" does not exist/i.test(msg)
       ) {
-        // Remove optional keys if present
         const retryPayload = { ...payload };
         delete retryPayload.difficulty;
 
@@ -52,13 +67,12 @@ class Score extends BaseRepository {
         } catch (retryErr) {
           console.error(
             "Retry insert without optional fields failed",
-            retryErr
+            retryErr,
           );
           throw retryErr;
         }
       }
 
-      // Other errors: rethrow
       throw err;
     }
   }
@@ -100,7 +114,7 @@ class Score extends BaseRepository {
           user,
           rank: offset + idx + 1,
         };
-      })
+      }),
     );
 
     return { items, total, page, limit };
@@ -184,7 +198,7 @@ class Score extends BaseRepository {
       .select("user_id", "friend_id");
 
     const friendUserIds = friendRows.map((f) =>
-      f.user_id === userId ? f.friend_id : f.user_id
+      f.user_id === userId ? f.friend_id : f.user_id,
     );
 
     // Include the user in the comparison set
@@ -201,7 +215,7 @@ class Score extends BaseRepository {
       .groupBy("user_id");
 
     const betterCount = bestRows.filter(
-      (r) => parseInt(r.best_score, 10) > parseInt(best.score, 10)
+      (r) => parseInt(r.best_score, 10) > parseInt(best.score, 10),
     ).length;
     return betterCount + 1;
   }
@@ -222,7 +236,7 @@ class Score extends BaseRepository {
       .select("user_id", "friend_id");
 
     const friendUserIds = friendIds.map((f) =>
-      f.user_id === userId ? f.friend_id : f.user_id
+      f.user_id === userId ? f.friend_id : f.user_id,
     );
 
     // Include the current user in the comparison set
@@ -262,7 +276,7 @@ class Score extends BaseRepository {
           user,
           rank: offset + idx + 1,
         };
-      })
+      }),
     );
 
     // If current user not in the returned page, find and append their row with correct rank
