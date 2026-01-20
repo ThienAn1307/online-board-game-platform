@@ -64,7 +64,7 @@ export default function Gomoku() {
         const elapsed = startRef.current
           ? Math.round((Date.now() - startRef.current) / 1000)
           : 0;
-        submitScore("gomoku", score, { time_elapsed: elapsed }).catch(() => {});
+        submitScore(gameType, score, { time_elapsed: elapsed }).catch(() => {});
       } catch (e) {
         console.error(e);
       }
