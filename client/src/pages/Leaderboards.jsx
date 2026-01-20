@@ -1,9 +1,33 @@
 import { useEffect, useState } from "react";
-import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@/components/ui/dropdown-menu";
+import { Link } from "react-router-dom";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import { getLeaderboard, getFriendsScores, getUserScores, getCurrentUser, GAME_TYPES } from "@/lib/api/leaderboards";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  getLeaderboard,
+  getFriendsScores,
+  getUserScores,
+  getCurrentUser,
+  GAME_TYPES,
+} from "@/lib/api/leaderboards";
+import {
+  Trophy,
+  Medal,
+  Award,
+  Users,
+  User as UserIcon,
+  Globe,
+  ChevronDown,
+  Crown,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 
 export default function Leaderboards() {
   const [mode, setMode] = useState("system"); // system | friends | me
@@ -22,32 +46,59 @@ export default function Leaderboards() {
 
   useEffect(() => {
     // load current user when component mounts (used for "me" mode)
-    getCurrentUser().then((u) => setCurrentUser(u)).catch(() => {});
+    getCurrentUser()
+      .then((u) => setCurrentUser(u))
+      .catch(() => {});
   }, []);
 
-  async function fetchLeaderboard(game, modeToFetch = "system", pageToFetch = 1) {
+  async function fetchLeaderboard(
+    game,
+    modeToFetch = "system",
+    pageToFetch = 1,
+  ) {
     const cacheKey = `${modeToFetch}:${game}:p${pageToFetch}`;
     const existing = boards[modeToFetch] && boards[modeToFetch][game];
-    if (existing && existing.meta && existing.meta.pagination && existing.meta.pagination.page === pageToFetch) return; // cached
+    if (
+      existing &&
+      existing.meta &&
+      existing.meta.pagination &&
+      existing.meta.pagination.page === pageToFetch
+    )
+      return; // cached
     setLoadingMap((s) => ({ ...s, [cacheKey]: true }));
     setErrorMap((s) => ({ ...s, [cacheKey]: undefined }));
     try {
       if (modeToFetch === "system") {
         const data = await getLeaderboard(game, 10, true, pageToFetch);
         const items = data?.leaderboard || [];
-        const meta = { self_rank: data?.self_rank ?? null, game_type: data?.game_type, pagination: data?.pagination };
-        setBoards((b) => ({ ...b, system: { ...b.system, [game]: { items, meta } } }));
+        const meta = {
+          self_rank: data?.self_rank ?? null,
+          game_type: data?.game_type,
+          pagination: data?.pagination,
+        };
+        setBoards((b) => ({
+          ...b,
+          system: { ...b.system, [game]: { items, meta } },
+        }));
       } else if (modeToFetch === "friends") {
         const data = await getFriendsScores(game, 10, true, pageToFetch);
         const items = data?.scores || [];
-        const meta = { self_rank_within_friends: data?.self_rank_within_friends ?? null, game_type: data?.game_type, pagination: data?.pagination };
-        setBoards((b) => ({ ...b, friends: { ...b.friends, [game]: { items, meta } } }));
+        const meta = {
+          self_rank_within_friends: data?.self_rank_within_friends ?? null,
+          game_type: data?.game_type,
+          pagination: data?.pagination,
+        };
+        setBoards((b) => ({
+          ...b,
+          friends: { ...b.friends, [game]: { items, meta } },
+        }));
       } else if (modeToFetch === "me") {
         if (!currentUser) {
           const u = await getCurrentUser();
           setCurrentUser(u);
         }
-        const uid = (currentUser && currentUser.id) || (await getCurrentUser())?.id;
+        const uid =
+          (currentUser && currentUser.id) || (await getCurrentUser())?.id;
         if (!uid) throw new Error("Not authenticated");
         const data = await getUserScores(uid, game);
         const items = data?.scores || [];
@@ -56,117 +107,363 @@ export default function Leaderboards() {
       }
     } catch (err) {
       console.error("Error fetching leaderboard", err);
-      setBoards((b) => ({ ...b, [modeToFetch]: { ...(b[modeToFetch] || {}), [game]: { items: [], meta: {} } } }));
-      setErrorMap((s) => ({ ...s, [cacheKey]: err.message || "Failed to load leaderboard" }));
+      setBoards((b) => ({
+        ...b,
+        [modeToFetch]: {
+          ...(b[modeToFetch] || {}),
+          [game]: { items: [], meta: {} },
+        },
+      }));
+      setErrorMap((s) => ({
+        ...s,
+        [cacheKey]: err.message || "Failed to load leaderboard",
+      }));
     } finally {
       setLoadingMap((s) => ({ ...s, [cacheKey]: false }));
     }
   }
 
-  const dataObj = (boards[mode] && boards[mode][selected]) || { items: [], meta: {} };
+  const dataObj = (boards[mode] && boards[mode][selected]) || {
+    items: [],
+    meta: {},
+  };
   const entries = dataObj.items || [];
   const meta = dataObj.meta || {};
   const cacheKey = `${mode}:${selected}:p${page}`;
   const loading = !!loadingMap[cacheKey];
   const error = errorMap[cacheKey];
 
-  return (
-    <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
-      <Header />
-      <main className="flex-1 container mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold">Leaderboards</h1>
+  // Get rank icon based on position
+  const getRankIcon = (rank) => {
+    if (rank === 1) return <Crown className="h-5 w-5 text-yellow-500" />;
+    if (rank === 2) return <Trophy className="h-5 w-5 text-gray-400" />;
+    if (rank === 3) return <Medal className="h-5 w-5 text-amber-700" />;
+    return null;
+  };
 
+  // Get rank badge color
+  const getRankBadgeColor = (rank) => {
+    if (rank === 1) return "bg-yellow-500 text-white shadow-md";
+    if (rank === 2) return "bg-gray-400 text-white shadow-md";
+    if (rank === 3) return "bg-amber-700 text-white shadow-md";
+    return "bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100";
+  };
+
+  const totalPages =
+    meta?.pagination?.pages ||
+    Math.ceil((meta?.pagination?.total || 0) / (meta?.pagination?.limit || 10));
+
+  return (
+    <>
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <Trophy className="h-8 w-8 text-primary" />
+            Leaderboards
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Compete with players around the world
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label className="text-xs font-medium text-muted-foreground">
+            Select Game
+          </label>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">{selected.replace("-"," ")} ▼</Button>
+              <Button variant="outline" size="sm" className="min-w-36 px-3">
+                {selected
+                  .replace(/-/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase())}
+                <ChevronDown className="ml-2 h-4 w-4" />
+              </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuRadioGroup value={selected} onValueChange={(v) => { setSelected(v); setPage(1); }}>
+            <DropdownMenuContent align="end" className="w-36">
+              <DropdownMenuRadioGroup
+                value={selected}
+                onValueChange={(v) => {
+                  setSelected(v);
+                  setPage(1);
+                }}
+              >
                 {GAME_TYPES.map((g) => (
                   <DropdownMenuRadioItem key={g} value={g}>
-                    {g.replace("-"," ")}
+                    {g
+                      .replace(/-/g, " ")
+                      .replace(/\b\w/g, (l) => l.toUpperCase())}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+      </div>
 
-        <section className="p-4 border rounded-md bg-white dark:bg-zinc-900">
-          <h2 className="text-xl font-semibold capitalize mb-3">{selected.replace("-"," ")}</h2>
-
-          <div className="mb-4 flex items-center justify-between">
-            <div className="space-x-2">
-              <Button size="sm" variant={mode === "system" ? "default" : "ghost"} onClick={() => { setPage(1); setMode("system"); }}>
-                System
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            {/* Mode Tabs */}
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant={mode === "system" ? "default" : "ghost"}
+                onClick={() => {
+                  setPage(1);
+                  setMode("system");
+                }}
+                className="gap-2"
+              >
+                <Globe className="h-4 w-4" />
+                <span className="hidden sm:inline">Global</span>
+                <span className="sm:hidden">All</span>
               </Button>
-              <Button size="sm" variant={mode === "friends" ? "default" : "ghost"} onClick={() => { setPage(1); setMode("friends"); }}>
+              <Button
+                size="sm"
+                variant={mode === "friends" ? "default" : "ghost"}
+                onClick={() => {
+                  setPage(1);
+                  setMode("friends");
+                }}
+                className="gap-2"
+              >
+                <Users className="h-4 w-4" />
                 Friends
               </Button>
-              <Button size="sm" variant={mode === "me" ? "default" : "ghost"} onClick={() => { setPage(1); setMode("me"); }}>
+              <Button
+                size="sm"
+                variant={mode === "me" ? "default" : "ghost"}
+                onClick={() => {
+                  setPage(1);
+                  setMode("me");
+                }}
+                className="gap-2"
+              >
+                <UserIcon className="h-4 w-4" />
                 Me
               </Button>
             </div>
-            <div className="text-sm text-gray-500 dark:text-gray-400">
-              {mode === "system" && meta?.self_rank !== null ? `Your rank: ${meta.self_rank}` : null}
-              {mode === "friends" && meta?.self_rank_within_friends !== null ? `Your rank: ${meta.self_rank_within_friends}` : null}
-              {mode === "me" && meta?.global_rank !== null ? `Your global rank: ${meta.global_rank}` : null}
-            </div>
-          </div>
 
+            {/* User Rank Info */}
+            {!loading && !error && (
+              <div className="text-sm text-muted-foreground">
+                {mode === "system" && meta?.self_rank !== null && (
+                  <Badge variant="outline" className="gap-1">
+                    <Award className="h-3 w-3" />
+                    Your rank: #{meta.self_rank}
+                  </Badge>
+                )}
+                {mode === "friends" &&
+                  meta?.self_rank_within_friends !== null && (
+                    <Badge variant="outline" className="gap-1">
+                      <Award className="h-3 w-3" />
+                      Your rank: #{meta.self_rank_within_friends}
+                    </Badge>
+                  )}
+                {mode === "me" && meta?.global_rank !== null && (
+                  <Badge variant="outline" className="gap-1">
+                    <Award className="h-3 w-3" />
+                    Global rank: #{meta.global_rank}
+                  </Badge>
+                )}
+              </div>
+            )}
+          </div>
+        </CardHeader>
+
+        <CardContent>
           {loading ? (
-            <div className="text-sm text-gray-500">Loading...</div>
+            <div className="flex items-center justify-center py-12 text-muted-foreground">
+              <div className="flex flex-col items-center gap-2">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                <p className="text-sm">Loading leaderboard...</p>
+              </div>
+            </div>
           ) : error ? (
-            <div className="text-sm text-red-600 flex items-center justify-between">
-              <div>{error}</div>
-              <Button size="sm" variant="ghost" onClick={() => { setErrorMap((s) => ({ ...s, [cacheKey]: undefined })); fetchLeaderboard(selected, mode, page); }}>
+            <div className="flex items-center justify-between p-4 bg-destructive/10 rounded-lg border border-destructive/20">
+              <p className="text-sm text-destructive">{error}</p>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setErrorMap((s) => ({ ...s, [cacheKey]: undefined }));
+                  fetchLeaderboard(selected, mode, page);
+                }}
+              >
                 Retry
               </Button>
             </div>
           ) : entries.length > 0 ? (
-            <ol className="list-decimal list-inside space-y-2">
-              {entries.map((entry, idx) => (
-                <li key={entry.id || idx} className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <div className="w-8 text-lg font-bold mr-3">{entry.rank || idx + 1}</div>
-                    {entry.user?.avatar_url ? (
-                      <img src={entry.user.avatar_url} alt="avatar" className="w-10 h-10 rounded-full mr-3 object-cover" />
-                    ) : (
-                      <div className="w-10 h-10 rounded-full bg-gray-200 mr-3" />
+            <div className="space-y-2">
+              {entries.map((entry, idx) => {
+                const rank = entry.rank || (page - 1) * 10 + idx + 1;
+                const isTopThree = rank <= 3;
+
+                return (
+                  <div
+                    key={entry.id || idx}
+                    className={cn(
+                      "flex items-center justify-between p-4 rounded-lg border transition-all",
+                      isTopThree
+                        ? "bg-linear-to-r from-primary/5 to-transparent border-primary/20 shadow-sm"
+                        : "bg-card hover:bg-accent/50 border-border",
                     )}
-                    <div>
-                      <div className="font-medium">{entry.user?.display_name || entry.display_name || entry.username || "Unknown"}</div>
-                      <div className="text-sm text-gray-500">{entry.user?.username || entry.username || ""}</div>
+                  >
+                    <div className="flex items-center gap-4 flex-1 min-w-0">
+                      {/* Rank */}
+                      <div className="flex items-center justify-center min-w-12">
+                        {isTopThree ? (
+                          <div className="flex flex-col items-center gap-1">
+                            {getRankIcon(rank)}
+                            <span
+                              className={cn(
+                                "text-xs font-bold px-2 py-0.5 rounded-full",
+                                getRankBadgeColor(rank),
+                              )}
+                            >
+                              #{rank}
+                            </span>
+                          </div>
+                        ) : (
+                          <div
+                            className={cn(
+                              "text-lg font-bold px-3 py-1 rounded-lg",
+                              getRankBadgeColor(rank),
+                            )}
+                          >
+                            {rank}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Avatar & User Info */}
+                      <Link
+                        to={`/profile/${entry.user_id}`}
+                        className="flex items-center gap-3 flex-1 min-w-0 hover:opacity-80 transition-opacity cursor-pointer"
+                      >
+                        {entry.user?.avatar_url ? (
+                          <img
+                            src={entry.user.avatar_url}
+                            alt="avatar"
+                            className="w-12 h-12 rounded-full object-cover border-2 border-border"
+                          />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full bg-linear-to-br from-primary/20 to-primary/5 flex items-center justify-center border-2 border-border">
+                            <UserIcon className="h-6 w-6 text-primary" />
+                          </div>
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <div className="font-semibold text-base truncate">
+                            {entry.user?.display_name ||
+                              entry.display_name ||
+                              entry.username ||
+                              "Unknown"}
+                          </div>
+                          <div className="text-sm text-muted-foreground truncate">
+                            @
+                            {entry.user?.username ||
+                              entry.username ||
+                              "unknown"}
+                          </div>
+                        </div>
+                      </Link>
+                    </div>
+
+                    {/* Score */}
+                    <div className="text-right ml-4">
+                      <div className="text-xl font-bold text-primary">
+                        {entry.score.toLocaleString()}
+                      </div>
+                      {entry.time_elapsed !== undefined && (
+                        <div className="text-xs text-muted-foreground">
+                          {entry.time_elapsed}s
+                        </div>
+                      )}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="font-semibold">{entry.score}</div>
-                    {entry.time_elapsed !== undefined && (
-                      <div className="text-xs text-gray-500">{entry.time_elapsed}s</div>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ol>
+                );
+              })}
+            </div>
           ) : (
-            <div className="text-sm text-gray-500">No entries yet.</div>
-          )}
-          {/* Pagination controls */}
-          {meta?.pagination && (
-            <div className="mt-4 flex items-center justify-center space-x-4">
-              <Button size="sm" variant="ghost" onClick={() => setPage(Math.max(1, page - 1))} disabled={page <= 1}>
-                Prev
-              </Button>
-              <div className="text-sm">Page {meta.pagination.page} / {meta.pagination.pages || Math.ceil((meta.pagination.total || 0) / (meta.pagination.limit || 10))}</div>
-              <Button size="sm" variant="ghost" onClick={() => setPage(page + 1)} disabled={page >= (meta.pagination.pages || Math.ceil((meta.pagination.total || 0) / (meta.pagination.limit || 10)))}>
-                Next
-              </Button>
+            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+              <Trophy className="h-12 w-12 mb-3 opacity-20" />
+              <p className="text-sm">No entries yet. Be the first to play!</p>
             </div>
           )}
-        </section>
-      </main>
-      <Footer />
-    </div>
+
+          {/* Pagination */}
+          {meta?.pagination && totalPages > 1 && (
+            <div className="flex items-center justify-center pt-6 mt-6 border-t border-border">
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage(1)}
+                  disabled={page === 1}
+                >
+                  «
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage(Math.max(1, page - 1))}
+                  disabled={page <= 1}
+                >
+                  ‹
+                </Button>
+
+                {/* Page numbers */}
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNum;
+                  if (totalPages <= 5) {
+                    pageNum = i + 1;
+                  } else if (page <= 3) {
+                    pageNum = i + 1;
+                  } else if (page >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                  } else {
+                    pageNum = page - 2 + i;
+                  }
+
+                  return (
+                    <Button
+                      key={pageNum}
+                      variant={page === pageNum ? "default" : "outline"}
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={() => setPage(pageNum)}
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page >= totalPages}
+                >
+                  ›
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setPage(totalPages)}
+                  disabled={page >= totalPages}
+                >
+                  »
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </>
   );
 }
