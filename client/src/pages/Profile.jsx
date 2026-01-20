@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { GAME_TYPES } from "@/lib/api/leaderboards";
 import { fetchProfileOverview } from "@/lib/profile";
+import { getFriends, getUserFriends } from "@/lib/api/friends";
 import { updateUser } from "@/lib/api/users";
 import { getPrivacySettings, updatePrivacySettings } from "@/lib/api/privacy";
 import {
@@ -24,6 +25,7 @@ import {
   Heart,
   Edit,
   TrendingUp,
+  ArrowLeft,
   Clock,
   Target,
   Lock,
@@ -78,6 +80,11 @@ export default function Profile() {
 
   const [editing, setEditing] = useState(false);
   const [editingPrivacy, setEditingPrivacy] = useState(false);
+  const [showFriendsDialog, setShowFriendsDialog] = useState(false);
+  const [friendsList, setFriendsList] = useState([]);
+  const [friendsLoading, setFriendsLoading] = useState(false);
+  const [friendsPage, setFriendsPage] = useState(1);
+  const [friendsPagination, setFriendsPagination] = useState(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     display_name: "",
@@ -112,8 +119,10 @@ export default function Profile() {
       });
 
       // Load privacy settings
-      if (overview.user.id) {
+      if (overview.user.id && isOwnProfile) {
         loadPrivacySettings(overview.user.id);
+      } else {
+        setPrivacySettings(null);
       }
     }
   }, [overview]);
@@ -206,24 +215,28 @@ export default function Profile() {
                 </div>
 
                 <div className="pt-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditing(true)}
-                    className="gap-2"
-                  >
-                    <Edit className="h-4 w-4" />
-                    Edit Profile
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setEditingPrivacy(true)}
-                    className="gap-2 ml-2"
-                  >
-                    <Lock className="h-4 w-4" />
-                    Privacy Settings
-                  </Button>
+                  {isOwnProfile && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditing(true)}
+                        className="gap-2"
+                      >
+                        <Edit className="h-4 w-4" />
+                        Edit Profile
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingPrivacy(true)}
+                        className="gap-2 ml-2"
+                      >
+                        <Lock className="h-4 w-4" />
+                        Privacy Settings
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -299,7 +312,25 @@ export default function Profile() {
 
           <Card
             className="p-4 cursor-pointer hover:bg-accent transition-colors"
-            onClick={() => navigate("/friends")}
+            onClick={async () => {
+              setShowFriendsDialog(true);
+              setFriendsPage(1);
+              // fetch first page
+              try {
+                setFriendsLoading(true);
+                const data = isOwnProfile
+                  ? await getFriends(1, 10)
+                  : await getUserFriends(user?.id, 1, 10);
+                setFriendsList(data.friends || []);
+                setFriendsPagination(data.pagination || null);
+              } catch (err) {
+                console.error("Failed to load friends", err);
+                setFriendsList([]);
+                setFriendsPagination(null);
+              } finally {
+                setFriendsLoading(false);
+              }
+            }}
           >
             <div className="flex items-center gap-3">
               <div className="p-2 bg-pink-100 dark:bg-pink-900 rounded-lg">
@@ -727,6 +758,88 @@ export default function Profile() {
               >
                 {saving ? "Saving..." : "Save Changes"}
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Friends Dialog */}
+      {showFriendsDialog && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
+          <div className="w-full max-w-2xl bg-background rounded-lg p-6 shadow-lg max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center gap-4 mb-4">
+              <Button variant="ghost" size="icon" onClick={() => setShowFriendsDialog(false)} className="shrink-0">
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <div>
+                <h3 className="text-lg font-semibold">{user?.display_name || user?.username}'s Friends</h3>
+                <p className="text-sm text-muted-foreground">People connected with this user</p>
+              </div>
+              {friendsPagination && (
+                <div className="ml-auto text-sm text-muted-foreground">{friendsPagination.total} Total</div>
+              )}
+            </div>
+
+            <div>
+              {friendsLoading ? (
+                <div className="flex items-center justify-center py-12 text-muted-foreground">Loading...</div>
+              ) : friendsList.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                  <p className="text-sm">No friends found.</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {friendsList.map((fs) => {
+                    const friendId = fs.friend?.id || fs.user_id || fs.friend_id;
+                    const friend = fs.friend || {};
+                    return (
+                      <div key={fs.id} className="flex items-center justify-between gap-4 p-3 rounded-md hover:bg-accent/50">
+                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setShowFriendsDialog(false); navigate(`/profile/${friendId}`); }}>
+                          <Avatar className="h-10 w-10">
+                            {friend.avatar_url ? <AvatarImage src={friend.avatar_url} /> : <AvatarFallback>{(friend.display_name || friend.username || 'U')[0]}</AvatarFallback>}
+                          </Avatar>
+                          <div>
+                            <div className="font-medium">{friend.display_name || friend.username}</div>
+                            <div className="text-sm text-muted-foreground">@{friend.username}</div>
+                          </div>
+                        </div>
+                        <div>
+                          {/* No actions when viewing other's friends; owner could have actions here */}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Pagination controls */}
+              {friendsPagination && friendsPagination.totalPages > 1 && (
+                <div className="mt-4 flex items-center justify-center gap-2">
+                  <Button size="sm" variant="ghost" onClick={async () => {
+                    const next = Math.max(1, (friendsPage || 1) - 1);
+                    setFriendsPage(next);
+                    setFriendsLoading(true);
+                    try {
+                      const data = isOwnProfile ? await getFriends(next, 10) : await getUserFriends(user?.id, next, 10);
+                      setFriendsList(data.friends || []);
+                      setFriendsPagination(data.pagination || null);
+                    } catch (err) { console.error(err); }
+                    setFriendsLoading(false);
+                  }} disabled={(friendsPage || 1) <= 1}>Previous</Button>
+                  <div className="text-sm text-muted-foreground">Page {friendsPage || 1} / {friendsPagination.totalPages}</div>
+                  <Button size="sm" variant="ghost" onClick={async () => {
+                    const next = Math.min(friendsPagination.totalPages, (friendsPage || 1) + 1);
+                    setFriendsPage(next);
+                    setFriendsLoading(true);
+                    try {
+                      const data = isOwnProfile ? await getFriends(next, 10) : await getUserFriends(user?.id, next, 10);
+                      setFriendsList(data.friends || []);
+                      setFriendsPagination(data.pagination || null);
+                    } catch (err) { console.error(err); }
+                    setFriendsLoading(false);
+                  }} disabled={(friendsPage || 1) >= friendsPagination.totalPages}>Next</Button>
+                </div>
+              )}
             </div>
           </div>
         </div>

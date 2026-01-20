@@ -31,6 +31,7 @@ const navLinks = [
   { to: "/", content: "Home" },
   { to: routes.messages, content: "Messages" },
   { to: routes.leaderboards, content: "Leaderboards" },
+  { to: routes.friends, content: "Friends" },
 ];
 
 const Header = () => {

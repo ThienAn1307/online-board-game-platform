@@ -1,5 +1,6 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { MessageSquare } from "lucide-react";
 import useMessages from "@/hooks/useMessages";
 
 const Messages = () => {
@@ -27,9 +28,29 @@ const Messages = () => {
     currentUser, // the current logged-in user
   } = useMessages();
   const selectedUserId = selectedUser && (selectedUser.id || selectedUser);
+  useEffect(() => {
+    try {
+      const u = new URLSearchParams(window.location.search).get("user");
+      if (u && !selectedUserId) {
+        openConversation(u);
+      }
+    } catch (e) {}
+    // run only on mount to avoid repeatedly calling openConversation
+  }, []);
 
   return (
-    <div className="flex h-full gap-4">
+    <>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
+        <div>
+          <h1 className="text-3xl font-bold flex items-center gap-2">
+            <MessageSquare className="h-8 w-8 text-primary" />
+            Messages
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1">Chat with your friends and other players</p>
+        </div>
+      </div>
+
+      <div className="flex h-full gap-4">
       {/* Left Sidebar - Inbox */}
       <div className="w-full md:w-1/3">
         <div className="h-full rounded-lg bg-white p-3 shadow-sm dark:bg-zinc-900 flex flex-col">
@@ -301,6 +322,7 @@ const Messages = () => {
         </div>
       </div>
     </div>
+    </>
   );
 };
 

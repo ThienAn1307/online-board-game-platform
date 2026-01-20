@@ -80,9 +80,13 @@ export async function fetchProfileOverview(targetUserId = null) {
       ? `/api/achievements?limit=1`
       : `/api/achievements/user/${encodeURIComponent(user.id)}`;
 
+    const friendsEndpoint = isOwnProfile
+      ? `/api/friends?limit=1`
+      : `/api/friends/user/${encodeURIComponent(user.id)}?limit=1`;
+
     const [achRes, friendsRes] = await Promise.all([
       fetch(achEndpoint, { headers }),
-      fetch(`/api/friends`, { headers }),
+      fetch(friendsEndpoint, { headers }),
     ]);
 
     if (achRes.ok) {
@@ -92,7 +96,7 @@ export async function fetchProfileOverview(targetUserId = null) {
 
     if (friendsRes.ok) {
       const fData = await friendsRes.json().catch(() => null);
-      friendsCount = (fData && (fData.friends && fData.friends.length)) || 0;
+      friendsCount = (fData && (fData.pagination?.total ?? (fData.friends && fData.friends.length))) || 0;
     }
   } catch {
     achievementsCount = null;

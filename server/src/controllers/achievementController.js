@@ -44,15 +44,20 @@ export async function getMyAchievements(req, res, next) {
  */
 export async function getUserAchievements(req, res, next) {
     try {
-        const { id } = req.params;
+        // Support both routes: /users/:id/achievements and /achievements/user/:userId
+        const paramId = req.params.userId ?? req.params.id;
         const viewerId = req.user ? req.user.id : null;
         const isAdmin = req.user ? (req.user.is_admin === true || req.user.is_admin === 1) : false;
-        const targetUserId = parseInt(id);
+        const targetUserId = Number.isFinite(Number(paramId)) ? parseInt(paramId) : null;
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
 
         // 1. Check global privacy (admin bypass)
+        if (targetUserId === null) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
         const canView = await PrivacyService.canViewAchievements(targetUserId, viewerId, isAdmin);
 
         if (!canView) {

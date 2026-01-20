@@ -20,5 +20,6 @@ export const routes = {
 
   messages: "/messages",
   leaderboards: "/leaderboards",
+  friends: "/friends",
   achievements: "/achievements",
 };
