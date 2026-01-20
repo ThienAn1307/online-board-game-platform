@@ -20,7 +20,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { getGameSettings, updateGameInfo, updateGameSettings, toggleGame } from "@/lib/api/admin";
+import {
+  getGameSettings,
+  updateGameInfo,
+  updateGameSettings,
+  toggleGame,
+} from "@/lib/api/admin";
+import { clearGamesCache } from "@/lib/gamesCache";
 
 // Available game categories
 const GAME_CATEGORIES = ["Strategy", "Action", "Puzzle", "Creative"];
@@ -46,14 +52,20 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
     try {
       setLoading(true);
       const data = await getGameSettings(game.type);
-      
+
       setFormData({
         name: data.game.name || "",
         description: data.game.description || "",
         category: data.game.category || "",
         is_active: data.game.is_active || false,
-        board_width: data.settings?.board_size?.width || data.default_board_size?.width || 10,
-        board_height: data.settings?.board_size?.height || data.default_board_size?.height || 10,
+        board_width:
+          data.settings?.board_size?.width ||
+          data.default_board_size?.width ||
+          10,
+        board_height:
+          data.settings?.board_size?.height ||
+          data.default_board_size?.height ||
+          10,
       });
     } catch (error) {
       console.error("Error fetching game settings:", error);
@@ -65,7 +77,7 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!formData.name.trim()) {
       toast.error("Game name is required");
       return;
@@ -104,6 +116,9 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
         await toggleGame(game.type, formData.is_active);
       }
 
+      // Clear games cache to force refresh
+      clearGamesCache();
+
       toast.success("Game settings updated successfully");
       onOpenChange(false);
       if (onSuccess) onSuccess();
@@ -141,16 +156,21 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
                 Game status
               </Label>
               <div className="flex items-center gap-2">
-                <span className={`text-sm font-medium ${formData.is_active ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                  {formData.is_active ? 'Enabled' : 'Disabled'}
+                <span
+                  className={`text-sm font-medium ${formData.is_active ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+                >
+                  {formData.is_active ? "Enabled" : "Disabled"}
                 </span>
                 <Switch
                   id="is_active"
                   checked={formData.is_active}
-                  onCheckedChange={(checked) => handleChange("is_active", checked)}
-                  className={formData.is_active 
-                    ? "data-[state=checked]:bg-green-500" 
-                    : "data-[state=unchecked]:bg-red-500"
+                  onCheckedChange={(checked) =>
+                    handleChange("is_active", checked)
+                  }
+                  className={
+                    formData.is_active
+                      ? "data-[state=checked]:bg-green-500"
+                      : "data-[state=unchecked]:bg-red-500"
                   }
                 />
               </div>
@@ -171,8 +191,8 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
             {/* Category */}
             <div className="space-y-2">
               <Label htmlFor="category">Category</Label>
-              <Select 
-                value={formData.category} 
+              <Select
+                value={formData.category}
                 onValueChange={(value) => handleChange("category", value)}
               >
                 <SelectTrigger id="category">
@@ -205,7 +225,10 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
               <Label>Board Size</Label>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="board_width" className="text-sm text-muted-foreground">
+                  <Label
+                    htmlFor="board_width"
+                    className="text-sm text-muted-foreground"
+                  >
                     Width
                   </Label>
                   <Input
@@ -214,12 +237,17 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
                     min="3"
                     max="30"
                     value={formData.board_width}
-                    onChange={(e) => handleChange("board_width", e.target.value)}
+                    onChange={(e) =>
+                      handleChange("board_width", e.target.value)
+                    }
                     required
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="board_height" className="text-sm text-muted-foreground">
+                  <Label
+                    htmlFor="board_height"
+                    className="text-sm text-muted-foreground"
+                  >
                     Height
                   </Label>
                   <Input
@@ -228,13 +256,16 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
                     min="3"
                     max="30"
                     value={formData.board_height}
-                    onChange={(e) => handleChange("board_height", e.target.value)}
+                    onChange={(e) =>
+                      handleChange("board_height", e.target.value)
+                    }
                     required
                   />
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">
-                Current: {formData.board_width} × {formData.board_height} (Min: 3×3, Max: 30×30)
+                Current: {formData.board_width} × {formData.board_height} (Min:
+                3×3, Max: 30×30)
               </p>
             </div>
 
