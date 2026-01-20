@@ -59,7 +59,7 @@ export default function useMessages() {
           }
         }
       }
-    } catch (e) {}
+    } catch (e) { }
     if (senderObj) {
       copy.sender = copy.sender || senderObj;
       copy.from = copy.from || senderObj;
@@ -192,7 +192,7 @@ export default function useMessages() {
               existing.avatar = existing.avatar || (rObj.avatar_url || rObj.avatar || rObj.profile_picture || null);
             }
           }
-        } catch (e) {}
+        } catch (e) { }
 
         if (!otherName) {
           otherName = (String(sender) === String(myId)) ? (m.to_user_name || m.receiver_name || m.to_name || null) : (m.from_user_name || m.sender_name || m.from_name || null);
@@ -211,7 +211,7 @@ export default function useMessages() {
                 if (String(sid) === String(other)) return s.avatar_url || s.avatar || s.profile_picture || null;
                 if (String(rid) === String(other)) return r.avatar_url || r.avatar || r.profile_picture || null;
               }
-            } catch (e) {}
+            } catch (e) { }
             return m.from_user_avatar_url || m.avatar || m.avatar_url || null;
           };
           existing.avatar = tryAvatar() || (other ? `https://api.dicebear.com/7.x/avataaars/svg?seed=${other}` : null);
@@ -315,7 +315,7 @@ export default function useMessages() {
               }
             }
           }
-        } catch (e) {}
+        } catch (e) { }
       }
 
       // set selected user: prefer object input, then derived userObj, otherwise fallback to id
@@ -349,7 +349,7 @@ export default function useMessages() {
         if (String(sender) !== String(myId) && !m.is_read) {
           try {
             messagesApi.markAsRead(m.id || m.message_id || m._id);
-          } catch (e) {}
+          } catch (e) { }
         }
       });
       if (socketRef && socketRef.current) {
@@ -360,7 +360,7 @@ export default function useMessages() {
         if (prev && prev !== id) {
           try {
             socketRef.current.emit("typing", { to: prev, typing: false });
-          } catch (e) {}
+          } catch (e) { }
         }
       }
       lastTypingToRef.current = id;
@@ -411,7 +411,7 @@ export default function useMessages() {
       setText("");
       try {
         if (socketRef && socketRef.current) socketRef.current.emit("typing", { to: id, typing: false });
-      } catch (e) {}
+      } catch (e) { }
       refreshUnreadCount?.();
       fetchThreads();
     } catch (err) {
@@ -427,13 +427,13 @@ export default function useMessages() {
     // so their UI shows a typing indicator.
     try {
       if (socketRef && socketRef.current) socketRef.current.emit("typing", { to: id, typing: true });
-    } catch (e) {}
+    } catch (e) { }
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
       // After a short idle period, send "typing: false" to indicate we've stopped.
       try {
         if (socketRef && socketRef.current) socketRef.current.emit("typing", { to: id, typing: false });
-      } catch (e) {}
+      } catch (e) { }
     }, 1200);
   }
 
