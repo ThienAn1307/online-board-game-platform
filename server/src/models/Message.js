@@ -23,7 +23,7 @@ class Message extends BaseRepository {
         const limit = options.limit || 50;
         const offset = options.offset || 0;
 
-        return await this.db(this.tableName)
+        const msgs = await this.db(this.tableName)
             .where((builder) => {
                 builder
                     .where({ sender_id: userId1, receiver_id: userId2 })
@@ -32,6 +32,30 @@ class Message extends BaseRepository {
             .orderBy("created_at", "desc")
             .limit(limit)
             .offset(offset);
+
+        // Batch users to avoid N+1 queries: collect unique user IDs and fetch them once
+        const userIds = new Set();
+        msgs.forEach((m) => {
+            if (m.sender_id) userIds.add(m.sender_id);
+            if (m.receiver_id) userIds.add(m.receiver_id);
+        });
+
+        const users = userIds.size
+            ? await this.db("users").whereIn("id", Array.from(userIds)).select("id", "username", "display_name", "avatar_url")
+            : [];
+
+        const userMap = {};
+        users.forEach((u) => {
+            userMap[u.id] = u;
+        });
+
+        const messagesWithUsers = msgs.map((message) => ({
+            ...message,
+            sender: userMap[message.sender_id] || null,
+            receiver: userMap[message.receiver_id] || null,
+        }));
+
+        return messagesWithUsers;
     }
 
     /**
@@ -40,29 +64,38 @@ class Message extends BaseRepository {
     async getUserMessages(userId, options = {}) {
         const limit = options.limit || 50;
         const offset = options.offset || 0;
-
+        // Fetch messages where user is either sender or receiver
         const messages = await this.db(this.tableName)
-            .where({ receiver_id: userId })
+            .where((builder) => {
+                builder.where({ receiver_id: userId }).orWhere({ sender_id: userId });
+            })
             .orderBy("created_at", "desc")
             .limit(limit)
             .offset(offset);
 
-        // Get sender details
-        const messagesWithSender = await Promise.all(
-            messages.map(async (message) => {
-                const sender = await this.db("users")
-                    .where({ id: message.sender_id })
-                    .select("id", "username", "display_name", "avatar_url")
-                    .first();
+        // Batch users to avoid N+1 queries
+        const userIds = new Set();
+        messages.forEach((m) => {
+            if (m.sender_id) userIds.add(m.sender_id);
+            if (m.receiver_id) userIds.add(m.receiver_id);
+        });
 
-                return {
-                    ...message,
-                    sender,
-                };
-            })
-        );
+        const users = userIds.size
+            ? await this.db("users").whereIn("id", Array.from(userIds)).select("id", "username", "display_name", "avatar_url")
+            : [];
 
-        return messagesWithSender;
+        const userMap = {};
+        users.forEach((u) => {
+            userMap[u.id] = u;
+        });
+
+        const messagesWithUsers = messages.map((message) => ({
+            ...message,
+            sender: userMap[message.sender_id] || null,
+            receiver: userMap[message.receiver_id] || null,
+        }));
+
+        return messagesWithUsers;
     }
 
     /**

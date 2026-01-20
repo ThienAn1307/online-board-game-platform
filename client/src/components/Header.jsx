@@ -14,7 +14,11 @@ import {
 } from "./ui/dropdown-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 
-const navLinks = [{ to: "/", content: "Home" }];
+const navLinks = [
+  { to: "/", content: "Home" },
+  { to: routes.messages, content: "Messages" },
+  { to: routes.leaderboards, content: "Leaderboards" },
+];
 
 const Header = () => {
   const user = JSON.parse(localStorage.getItem("user") || "{}");

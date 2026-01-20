@@ -16,6 +16,7 @@ import Leaderboards from "./pages/Leaderboards";
 import Profile from "./pages/Profile";
 import Friends from "./pages/Friends";
 import Achievements from "./pages/Achievements";
+import Messages from "./pages/Messages";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -68,6 +69,10 @@ export const router = createBrowserRouter([
       {
         path: "leaderboards",
         element: <Leaderboards />,
+      },
+      {
+        path: routes.messages,
+        element: <Messages />,
       },
       {
         path: routes.admin,

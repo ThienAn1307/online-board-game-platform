@@ -44,7 +44,8 @@ export async function getUserScores(userId, gameType) {
       const text = await res.text().catch(() => "");
       throw new Error(`Request failed: ${res.status} ${res.statusText} ${text}`);
     }
-    return await res.json();
+    const data = await res.json();
+    return data.result || data;
   } catch (err) {
     console.error("getUserScores error", err);
     throw err;

@@ -48,6 +48,31 @@ export async function getAllUsers(req, res, next) {
 }
 
 /**
+ * Public search for users (authenticated, not admin-only)
+ */
+export async function searchUsersPublic(req, res, next) {
+    try {
+        const search = req.query.search || req.query.q || "";
+        const page = parseInt(req.query.page) || 1;
+        const limit = parseInt(req.query.limit) || 20;
+        const offset = (page - 1) * limit;
+
+        if (!search || search.trim() === "") {
+            return res.json({ users: [], pagination: { page, limit, total: 0 } });
+        }
+
+        const users = await User.searchUsers(search.trim(), { limit, offset, orderBy: [{ column: "created_at", order: "desc" }] });
+        const total = await User.countSearchResults(search.trim());
+
+        const sanitizedUsers = users.map((u) => User.sanitizeUser(u));
+
+        res.json({ users: sanitizedUsers, pagination: { page, limit, total, pages: Math.ceil(total / limit) } });
+    } catch (err) {
+        next(err);
+    }
+}
+
+/**
  * Get user by ID
  */
 export async function getUserById(req, res, next) {
