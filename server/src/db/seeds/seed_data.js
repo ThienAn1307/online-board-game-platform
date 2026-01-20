@@ -343,33 +343,43 @@ async function seedFavoriteGames(userIds) {
 async function seedAchievements(userIds) {
     console.log("Seeding achievements...");
 
-    const achievementTypes = [
-        'first_win',
-        'speed_demon',
-        'marathon_player',
-        'perfect_game',
-        'social_butterfly',
-        'noob_mistake'
+    const achievementConfigs = [
+        { type: 'first_win', title: 'First Victory', description: 'Won your first game!', rarity: 'common' },
+        { type: 'speed_demon', title: 'Speed Demon', description: 'Completed a game in record time!', rarity: 'rare' },
+        { type: 'marathon_player', title: 'Marathon Player', description: 'Played for an extended session!', rarity: 'rare' },
+        { type: 'perfect_game', title: 'Perfectionist', description: 'Achieved a perfect score!', rarity: 'epic' },
+        { type: 'social_butterfly', title: 'Social Butterfly', description: 'Played with many different friends!', rarity: 'rare' },
+        { type: 'noob_mistake', title: 'Learning Experience', description: 'Made a beginner mistake, but that\'s okay!', rarity: 'common' },
+        { type: 'master', title: 'Master Player', description: 'Achieved mastery level!', rarity: 'epic' },
+        { type: 'champion', title: 'Champion', description: 'Became the champion!', rarity: 'legendary' },
+        { type: 'streak_5', title: '5 Win Streak', description: 'Won 5 consecutive games!', rarity: 'rare' },
+        { type: 'high_score', title: 'High Scorer', description: 'Achieved an impressive high score!', rarity: 'rare' },
+        { type: 'games_played_10', title: 'Getting Started', description: 'Played 10 games!', rarity: 'common' },
+        { type: 'games_played_50', title: 'Dedicated Player', description: 'Played 50 games!', rarity: 'rare' },
     ];
 
     const userAchievements = [];
 
     for (let i = 1; i < userIds.length && i < 15; i++) {
-        const achievementCount = randomInt(1, 4);
+        const achievementCount = randomInt(2, 6);
         const earnedAchievements = new Set();
 
         for (let j = 0; j < achievementCount; j++) {
-            let achType;
+            let achConfig;
             do {
-                achType = randomElement(achievementTypes);
-            } while (earnedAchievements.has(achType));
+                achConfig = randomElement(achievementConfigs);
+            } while (earnedAchievements.has(achConfig.type));
 
-            earnedAchievements.add(achType);
+            earnedAchievements.add(achConfig.type);
 
+            const gameType = randomElement(GAME_TYPES);
             userAchievements.push({
                 user_id: userIds[i],
-                achievement_type: achType,
-                game_type: randomElement(GAME_TYPES),
+                achievement_type: achConfig.type,
+                title: achConfig.title,
+                description: achConfig.description.replace('a game', gameType).replace('game!', `${gameType}!`),
+                rarity: achConfig.rarity,
+                game_type: gameType,
                 earned_at: randomDate(new Date(2025, 0, 1), new Date()),
             });
         }

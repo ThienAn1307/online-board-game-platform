@@ -163,43 +163,65 @@ export default function AdminLayout() {
       {/* Main Content */}
       <div className="flex flex-1 flex-col overflow-hidden">
         {/* Header */}
-        <header className="flex h-14 items-center justify-between border-b border-border bg-background px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu className="h-5 w-5" />
-          </Button>
+        <header className="container mx-auto mt-4 px-4 lg:px-6">
+          <div className="flex items-center justify-between rounded-2xl bg-white p-4 shadow-sm dark:bg-zinc-900">
+            {/* Mobile Menu Button */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              onClick={() => setSidebarOpen(true)}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
 
-          <div className="flex-1 lg:flex lg:items-center lg:justify-end">
-            <div className="flex items-center gap-3">
-              {/* User Info */}
-              <div className="hidden sm:flex items-center gap-3 px-3 py-1.5">
-                <Avatar className="h-8 w-8">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-xs">
-                    {user.username?.[0]?.toUpperCase() || "A"}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden md:block">
-                  <p className="text-sm font-medium">
-                    {user.display_name || user.username || "Admin"}
-                  </p>
-                </div>
+            {/* Logo - Hidden on mobile when sidebar can be shown */}
+            <div className="hidden lg:flex items-center gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                <LayoutDashboard className="h-6 w-6" />
               </div>
+              <span className="text-xl font-bold tracking-tight">
+                Admin Panel
+              </span>
+            </div>
+
+            {/* Right Side */}
+            <div className="flex flex-1 items-center justify-end gap-3">
+              {/* Back to Main Site */}
+              <Link to="/">
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Gamepad2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Back to Games</span>
+                </Button>
+              </Link>
+
+              {/* User Info */}
+              <Link to="/profile" className="hidden sm:flex">
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                  <Avatar className="h-8 w-8">
+                    <AvatarFallback className="bg-primary text-primary-foreground text-xs">
+                      {user.username?.[0]?.toUpperCase() || "A"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="hidden md:block">
+                    <p className="text-sm font-medium">
+                      {user.display_name || user.username || "Admin"}
+                    </p>
+                  </div>
+                </div>
+              </Link>
 
               {/* Theme Toggle */}
               <Button
                 variant="ghost"
                 size="icon"
+                className="rounded-full"
                 onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                className="h-9 w-9"
               >
                 {theme === "dark" ? (
-                  <Sun className="h-4 w-4" />
+                  <Sun className="h-5 w-5" />
                 ) : (
-                  <Moon className="h-4 w-4" />
+                  <Moon className="h-5 w-5" />
                 )}
               </Button>
 
@@ -208,9 +230,9 @@ export default function AdminLayout() {
                 variant="ghost"
                 size="icon"
                 onClick={handleLogout}
-                className="h-9 w-9"
+                className="rounded-full"
               >
-                <LogOut className="h-4 w-4" />
+                <LogOut className="h-5 w-5" />
               </Button>
             </div>
           </div>

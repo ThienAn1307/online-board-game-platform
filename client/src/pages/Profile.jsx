@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast, Toaster } from "sonner";
 import GameStatCard from "@/components/game/GameStatCard";
 import { Card } from "@/components/ui/card";
@@ -23,19 +23,14 @@ import {
   Award,
   Heart,
   Edit,
-  LogOut,
   TrendingUp,
   Clock,
   Target,
-  Moon,
-  Sun,
   Lock,
   Eye,
   EyeOff,
   Settings,
-  Home,
 } from "lucide-react";
-import { useTheme } from "@/components/theme-provider";
 import {
   Select,
   SelectContent,
@@ -48,13 +43,14 @@ export default function Profile() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
+  const { userId } = useParams(); // Get userId from URL params
 
   useEffect(() => {
     let mounted = true;
     async function load() {
       try {
-        const data = await fetchProfileOverview();
+        // Fetch profile data - if userId exists, fetch that user's profile, otherwise current user
+        const data = await fetchProfileOverview(userId);
         if (!mounted) return;
         setOverview(data);
       } catch (err) {
@@ -65,7 +61,7 @@ export default function Profile() {
     }
     load();
     return () => (mounted = false);
-  }, []);
+  }, [userId]);
 
   // Overview stats
   const agg = overview?.aggregatedStats ?? null;
@@ -77,6 +73,8 @@ export default function Profile() {
   const friendsCount = agg?.friends ?? 0;
 
   const user = overview?.user ?? null;
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isOwnProfile = !userId || String(user?.id) === String(currentUser.id);
 
   const [editing, setEditing] = useState(false);
   const [editingPrivacy, setEditingPrivacy] = useState(false);
@@ -89,7 +87,7 @@ export default function Profile() {
     phone: "",
     birthdate: "",
   });
-  const [privacySettings, setPrivacySettings] = useState(null);
+  const [_privacySettings, setPrivacySettings] = useState(null);
   const [privacyForm, setPrivacyForm] = useState({
     email_privacy: "private",
     phone_privacy: "private",
@@ -138,306 +136,242 @@ export default function Profile() {
     }
   }
 
-  function handleLogout() {
-    localStorage.removeItem("token");
-    navigate("/");
-    window.location.reload();
-  }
-
   return (
     <>
       <Toaster position="top-center" richColors />
-      <div className="min-h-screen bg-background">
-        {/* Simple Navbar */}
-        <nav className="border-b bg-card">
-          <div className="container mx-auto px-4">
-            <div className="flex h-14 items-center justify-between">
-              <div className="flex items-center gap-6">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => navigate("/")}
-                  className="h-9 w-9"
-                  title="Home"
-                >
-                  <Home className="h-6 w-6" />
-                </Button>
-                <div className="hidden md:flex items-center gap-2">
+      <div className="max-w-7xl mx-auto">
+        {/* User Profile Card */}
+        <Card className="mb-6">
+          <div className="p-6">
+            <div className="flex flex-col md:flex-row gap-6">
+              <Avatar className="h-24 w-24 border-2">
+                {user?.avatar_url ? (
+                  <AvatarImage src={user.avatar_url} />
+                ) : (
+                  <AvatarFallback className="bg-primary text-primary-foreground text-3xl">
+                    {(user?.display_name || "U")[0]}
+                  </AvatarFallback>
+                )}
+              </Avatar>
+
+              <div className="flex-1 space-y-3">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-2xl font-bold">
+                      {user?.display_name || "Unknown"}
+                    </h2>
+                    {user?.is_admin && (
+                      <div className="flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-yellow-100 text-yellow-800 rounded-md">
+                        <Shield className="h-3 w-3" />
+                        Admin
+                      </div>
+                    )}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {user?.username ? `@${user.username}` : ""}
+                  </p>
+                </div>
+
+                {user?.bio && (
+                  <p className="text-sm text-muted-foreground italic">
+                    "{user.bio}"
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                  {user?.email && (
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="h-4 w-4" />
+                      {user.email}
+                    </span>
+                  )}
+                  {user?.location && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4" />
+                      {user.location}
+                    </span>
+                  )}
+                  {user?.phone && (
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="h-4 w-4" />
+                      {user.phone}
+                    </span>
+                  )}
+                  {user?.birth_date && (
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="h-4 w-4" />
+                      {new Date(user.birth_date).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+
+                <div className="pt-2">
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => navigate("/games")}
+                    onClick={() => setEditing(true)}
                     className="gap-2"
                   >
-                    <Gamepad2 className="h-4 w-4" />
-                    Games
+                    <Edit className="h-4 w-4" />
+                    Edit Profile
                   </Button>
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    onClick={() => navigate("/leaderboards")}
-                    className="gap-2"
+                    onClick={() => setEditingPrivacy(true)}
+                    className="gap-2 ml-2"
                   >
-                    <TrendingUp className="h-4 w-4" />
-                    Leaderboards
+                    <Lock className="h-4 w-4" />
+                    Privacy Settings
                   </Button>
                 </div>
-              </div>
-              <div className="flex items-center gap-2">
-                {/* Theme Toggle */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-                  className="h-9 w-9"
-                >
-                  {theme === "dark" ? (
-                    <Sun className="h-4 w-4" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )}
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleLogout}
-                  className="gap-2"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Logout</span>
-                </Button>
               </div>
             </div>
           </div>
-        </nav>
+        </Card>
 
-        <div className="container mx-auto px-4 py-6 max-w-7xl">
-          {/* User Profile Card */}
-          <Card className="mb-6">
-            <div className="p-6">
-              <div className="flex flex-col md:flex-row gap-6">
-                <Avatar className="h-24 w-24 border-2">
-                  {user?.avatar_url ? (
-                    <AvatarImage src={user.avatar_url} />
-                  ) : (
-                    <AvatarFallback className="bg-primary text-primary-foreground text-3xl">
-                      {(user?.display_name || "U")[0]}
-                    </AvatarFallback>
-                  )}
-                </Avatar>
-
-                <div className="flex-1 space-y-3">
-                  <div>
-                    <div className="flex items-center gap-3">
-                      <h2 className="text-2xl font-bold">
-                        {user?.display_name || "Unknown"}
-                      </h2>
-                      {user?.is_admin && (
-                        <div className="flex items-center gap-1 px-2 py-1 text-xs font-semibold bg-yellow-100 text-yellow-800 rounded-md">
-                          <Shield className="h-3 w-3" />
-                          Admin
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      {user?.username ? `@${user.username}` : ""}
-                    </p>
-                  </div>
-
-                  {user?.bio && (
-                    <p className="text-sm text-muted-foreground italic">
-                      "{user.bio}"
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                    {user?.email && (
-                      <span className="flex items-center gap-1.5">
-                        <Mail className="h-4 w-4" />
-                        {user.email}
-                      </span>
-                    )}
-                    {user?.location && (
-                      <span className="flex items-center gap-1.5">
-                        <MapPin className="h-4 w-4" />
-                        {user.location}
-                      </span>
-                    )}
-                    {user?.phone && (
-                      <span className="flex items-center gap-1.5">
-                        <Phone className="h-4 w-4" />
-                        {user.phone}
-                      </span>
-                    )}
-                    {user?.birth_date && (
-                      <span className="flex items-center gap-1.5">
-                        <Calendar className="h-4 w-4" />
-                        {new Date(user.birth_date).toLocaleDateString()}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditing(true)}
-                      className="gap-2"
-                    >
-                      <Edit className="h-4 w-4" />
-                      Edit Profile
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setEditingPrivacy(true)}
-                      className="gap-2 ml-2"
-                    >
-                      <Lock className="h-4 w-4" />
-                      Privacy Settings
-                    </Button>
-                  </div>
-                </div>
+        {/* Stats Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
+                <Gamepad2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total Plays</p>
+                <p className="text-xl font-bold">
+                  {loading ? "..." : totalGamesPlayed}
+                </p>
               </div>
             </div>
           </Card>
 
-          {/* Stats Grid */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
-            <Card className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-blue-100 dark:bg-blue-900 rounded-lg">
-                  <Gamepad2 className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Plays</p>
-                  <p className="text-xl font-bold">
-                    {loading ? "..." : totalGamesPlayed}
-                  </p>
-                </div>
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-amber-100 dark:bg-amber-900 rounded-lg">
+                <Trophy className="h-5 w-5 text-amber-600 dark:text-amber-400" />
               </div>
-            </Card>
-
-            <Card className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-100 dark:bg-amber-900 rounded-lg">
-                  <Trophy className="h-5 w-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Total Score</p>
-                  <p className="text-xl font-bold">
-                    {loading ? "..." : totalScore.toLocaleString()}
-                  </p>
-                </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Total Score</p>
+                <p className="text-xl font-bold">
+                  {loading ? "..." : totalScore.toLocaleString()}
+                </p>
               </div>
-            </Card>
-
-            <Card className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg">
-                  <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Best Rank</p>
-                  <p className="text-xl font-bold">
-                    {loading ? "..." : highestRank ? `#${highestRank}` : "—"}
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card
-              className="p-4 cursor-pointer hover:bg-accent transition-colors"
-              onClick={() => navigate("/achievements")}
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-100 dark:bg-green-900 rounded-lg">
-                  <Award className="h-5 w-5 text-green-600 dark:text-green-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Achievements</p>
-                  <p className="text-xl font-bold">
-                    {loading ? "..." : achievementsCount}
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card
-              className="p-4 cursor-pointer hover:bg-accent transition-colors"
-              onClick={() => navigate("/friends")}
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-pink-100 dark:bg-pink-900 rounded-lg">
-                  <Users className="h-5 w-5 text-pink-600 dark:text-pink-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Friends</p>
-                  <p className="text-xl font-bold">
-                    {loading ? "..." : friendsCount}
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-indigo-100 dark:bg-indigo-900 rounded-lg">
-                  <Heart className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">Favorite</p>
-                  <p className="text-sm font-bold truncate">
-                    {loading ? "..." : favoriteGame || "—"}
-                  </p>
-                </div>
-              </div>
-            </Card>
-          </div>
-
-          {/* Game Mastery Section */}
-          <Card className="p-6">
-            <div className="flex items-center gap-2 mb-6">
-              <Target className="h-5 w-5" />
-              <h2 className="text-xl font-bold">Game Mastery</h2>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {(() => {
-                const ordered = favoriteGame
-                  ? [
-                      favoriteGame,
-                      ...GAME_TYPES.filter((g) => g !== favoriteGame),
-                    ]
-                  : GAME_TYPES;
-                return ordered.map((g) => {
-                  const gd = overview?.games?.[g] ?? null;
-                  const plays = (gd?.scores && gd.scores.length) || 0;
-                  const high =
-                    gd?.scores && gd.scores.length
-                      ? Math.max(...gd.scores.map((s) => s.score || 0))
-                      : null;
-                  const totalTime =
-                    gd?.scores && gd.scores.length
-                      ? gd.scores.reduce((t, s) => t + (s.time_elapsed || 0), 0)
-                      : null;
-                  return (
-                    <GameStatCard
-                      key={g}
-                      gameType={g}
-                      plays={plays}
-                      highScore={high}
-                      totalTime={totalTime}
-                      rank={gd?.global_rank ?? null}
-                      isFavorite={favoriteGame === g}
-                    />
-                  );
-                });
-              })()}
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-purple-100 dark:bg-purple-900 rounded-lg">
+                <TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Best Rank</p>
+                <p className="text-xl font-bold">
+                  {loading ? "..." : highestRank ? `#${highestRank}` : "—"}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            className="p-4 cursor-pointer hover:bg-accent transition-colors"
+            onClick={() =>
+              navigate(
+                isOwnProfile
+                  ? "/achievements"
+                  : `/profile/${user?.id}/achievements`,
+              )
+            }
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-green-100 dark:bg-green-900 rounded-lg">
+                <Award className="h-5 w-5 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Achievements</p>
+                <p className="text-xl font-bold">
+                  {loading ? "..." : achievementsCount}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card
+            className="p-4 cursor-pointer hover:bg-accent transition-colors"
+            onClick={() => navigate("/friends")}
+          >
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-pink-100 dark:bg-pink-900 rounded-lg">
+                <Users className="h-5 w-5 text-pink-600 dark:text-pink-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Friends</p>
+                <p className="text-xl font-bold">
+                  {loading ? "..." : friendsCount}
+                </p>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-indigo-100 dark:bg-indigo-900 rounded-lg">
+                <Heart className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Favorite</p>
+                <p className="text-sm font-bold truncate">
+                  {loading ? "..." : favoriteGame || "—"}
+                </p>
+              </div>
             </div>
           </Card>
         </div>
+
+        {/* Game Mastery Section */}
+        <Card className="p-6">
+          <div className="flex items-center gap-2 mb-6">
+            <Target className="h-5 w-5" />
+            <h2 className="text-xl font-bold">Game Mastery</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {(() => {
+              const ordered = favoriteGame
+                ? [
+                    favoriteGame,
+                    ...GAME_TYPES.filter((g) => g !== favoriteGame),
+                  ]
+                : GAME_TYPES;
+              return ordered.map((g) => {
+                const gd = overview?.games?.[g] ?? null;
+                const plays = (gd?.scores && gd.scores.length) || 0;
+                const high =
+                  gd?.scores && gd.scores.length
+                    ? Math.max(...gd.scores.map((s) => s.score || 0))
+                    : null;
+                const totalTime =
+                  gd?.scores && gd.scores.length
+                    ? gd.scores.reduce((t, s) => t + (s.time_elapsed || 0), 0)
+                    : null;
+                return (
+                  <GameStatCard
+                    key={g}
+                    gameType={g}
+                    plays={plays}
+                    highScore={high}
+                    totalTime={totalTime}
+                    rank={gd?.global_rank ?? null}
+                    isFavorite={favoriteGame === g}
+                  />
+                );
+              });
+            })()}
+          </div>
+        </Card>
       </div>
+
+      {/* Edit Profile Dialog */}
       {editing && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="w-full max-w-lg bg-white rounded-lg p-6 shadow-lg">

@@ -11,8 +11,8 @@ const HeaderNavLink = ({ to, content }) => {
       className={cn(
         "text-sm font-medium transition-colors",
         isActive
-          ? "text-green-500"
-          : "text-zinc-900 hover:text-green-500 dark:text-zinc-100 dark:hover:text-green-400"
+          ? "text-blue-500"
+          : "text-zinc-900 hover:text-blue-500 dark:text-zinc-100 dark:hover:text-blue-400"
       )}
     >
       {content}
