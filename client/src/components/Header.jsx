@@ -29,7 +29,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
-  { to: "/", content: "Home" },
+  { to: routes.game, content: "Games" },
   { to: routes.messages, content: "Messages" },
   { to: routes.leaderboards, content: "Leaderboards" },
   { to: routes.friends, content: "Friends" },
