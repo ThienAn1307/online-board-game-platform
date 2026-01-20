@@ -111,6 +111,8 @@ export default function DrawingBoard() {
     }
   };
 
+  useGameController(controllerAction);
+
   useEffect(() => {
     if (error) {
       toast.error(error);

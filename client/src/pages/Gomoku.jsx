@@ -56,13 +56,8 @@ export default function Gomoku() {
 
   useEffect(() => {
     const handleScoreSubmission = async () => {
-      console.log(
-        `[Gomoku] useEffect triggered - winner: ${gameState.winner}, submitted: ${submittedRef.current}`,
-      );
-
       if (!submittedRef.current && gameState.winner) {
         submittedRef.current = true;
-        console.log(`[Gomoku] Winner detected: ${gameState.winner}`);
 
         if (gameState.winner === "X") {
           try {
@@ -72,18 +67,12 @@ export default function Gomoku() {
               ? Math.round((Date.now() - startRef.current) / 1000)
               : 0;
 
-            console.log(
-              `[Gomoku] Submitting score for ${gameId}, score=1, elapsed=${elapsed}`,
-            );
             const result = await submitScore(gameId, 1, {
               time_elapsed: elapsed,
             });
-            console.log(`[Gomoku] Score submitted successfully:`, result);
           } catch (e) {
             console.error("Score submission error:", e);
           }
-        } else {
-          console.log(`[Gomoku] Player O won, not submitting score`);
         }
       }
     };

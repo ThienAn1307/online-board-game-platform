@@ -4,6 +4,7 @@ import {
   Moon,
   Sun,
   LogOut,
+  User,
   Shield,
   Trophy,
   Calendar,
@@ -303,13 +304,16 @@ const Header = () => {
             <DropdownMenuContent className="w-56" align="end" forceMount>
               <Link to="/profile">
                 <DropdownMenuLabel className="font-normal cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 rounded-sm transition-colors">
-                  <div className="flex flex-col space-y-1">
-                    <p className="text-sm font-medium leading-none">
-                      {user.display_name}
-                    </p>
-                    <p className="text-xs leading-none text-muted-foreground">
-                      {user.email}
-                    </p>
+                  <div className="flex items-center gap-3">
+                    <User className="h-5 w-5 text-muted-foreground" />
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none">
+                        {user.display_name}
+                      </p>
+                      <p className="text-xs leading-none text-muted-foreground">
+                        {user.email}
+                      </p>
+                    </div>
                   </div>
                 </DropdownMenuLabel>
               </Link>

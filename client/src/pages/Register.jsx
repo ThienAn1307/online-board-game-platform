@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { toast } from "sonner";
+import { toast, Toaster } from "sonner";
 import { routes } from "@/routes";
 
 const registerSchema = z
@@ -141,6 +141,7 @@ export default function Register() {
       <div className="absolute top-4 right-4">
         <ThemeToggle />
       </div>
+      <Toaster position="top-center" />
 
       <Card className="w-full max-w-md">
         <CardHeader>
