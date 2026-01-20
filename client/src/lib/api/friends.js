@@ -51,6 +51,16 @@ export async function getPendingRequests(page = 1, limit = 20) {
   return res.json();
 }
 
+export async function getUserFriends(userId, page = 1, limit = 5) {
+  const headers = await authHeaders();
+  const res = await fetch(`/api/friends/user/${encodeURIComponent(userId)}?page=${page}&limit=${limit}`, { headers });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`getUserFriends failed: ${res.status} ${res.statusText} ${text}`);
+  }
+  return res.json();
+}
+
 export async function acceptFriendRequest(requestId) {
   const headers = await authHeaders();
   headers["Content-Type"] = "application/json";

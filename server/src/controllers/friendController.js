@@ -98,7 +98,7 @@ export async function getUserFriends(req, res, next) {
 
         // Check privacy
         const PrivacyService = (await import("../services/PrivacyService.js")).default;
-        const canView = await PrivacyService.canViewField(targetUserId, 'friends_list', viewerId);
+        const canView = await PrivacyService.canViewFriendsList(targetUserId, viewerId);
 
         if (!canView) {
             return res.json({
