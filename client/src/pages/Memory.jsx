@@ -181,9 +181,6 @@ export default function Memory() {
 
           // Check win condition
           if (newState.matchedPieces === newState.rows * newState.cols) {
-            toast.success(
-              `Whoo! All pairs found! Score: ${newState.score || 0}`,
-            );
             setRunning(false);
             // submit once
             if (!submittedRef.current) {
@@ -414,7 +411,7 @@ export default function Memory() {
         </div>
 
         {/* The Controller */}
-        {state.revealedPieces === state.rows * state.cols ||
+        {state.matchedPieces === state.rows * state.cols ||
         state.timeLeft === 0 ? (
           <GameOverCard
             title={state.timeLeft === 0 ? "Time's Up!" : "Victory!"}
