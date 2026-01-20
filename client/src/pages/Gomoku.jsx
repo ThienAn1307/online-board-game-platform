@@ -67,7 +67,13 @@ export default function Gomoku() {
               ? Math.round((Date.now() - startRef.current) / 1000)
               : 0;
 
-            await submitScore(gameId, 1, { time_elapsed: elapsed });
+            console.log(
+              `[Gomoku] Submitting score for ${gameId}, score=1, elapsed=${elapsed}`,
+            );
+            const result = await submitScore(gameId, 1, {
+              time_elapsed: elapsed,
+            });
+            console.log(`[Gomoku] Score submitted successfully:`, result);
           } catch (e) {
             console.error("Score submission error:", e);
           }

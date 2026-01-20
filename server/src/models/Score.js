@@ -44,7 +44,6 @@ class Score extends BaseRepository {
           score: newScore,
           time_elapsed: payload.time_elapsed,
           moves_count: payload.moves_count,
-          updated_at: this.db.fn.now(),
         });
 
         return await this.findById(existing.id);
