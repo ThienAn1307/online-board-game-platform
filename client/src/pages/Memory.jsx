@@ -41,6 +41,8 @@ export default function Memory() {
   useEffect(() => {
     setState(initMemoryGame(rows, cols));
     setRunning(false);
+    submittedRef.current = false;
+    startRef.current = null;
     // setUiState("START_SCREEN"); // Handled by shell
   }, [rows, cols]);
 
@@ -49,6 +51,8 @@ export default function Memory() {
     setRunning(false);
     shell.setUiState("PLAYING");
     setError(null);
+    submittedRef.current = false;
+    startRef.current = null;
   };
 
   const handleExit = () => {

@@ -69,6 +69,8 @@ export default function Match3() {
     setRunning(false);
     shell.setUiState("PLAYING");
     setError(null);
+    submittedRef.current = false;
+    startRef.current = null;
   };
 
   const shell = useGameShell({

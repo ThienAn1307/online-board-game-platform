@@ -87,6 +87,8 @@ export default function Gomoku() {
       showControls: false,
     });
     shell.setUiState("PLAYING");
+    submittedRef.current = false;
+    startRef.current = null;
   };
 
   const shell = useGameShell({
