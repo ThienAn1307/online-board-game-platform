@@ -1,6 +1,11 @@
-import { getCurrentUser, getUserScores, GAME_TYPES } from "./api/leaderboards";
+import { getCurrentUser, getUserScores } from "./api/leaderboards";
+import { fetchGames, getGameTypes } from "./gamesCache";
 
 export async function fetchProfileOverview(targetUserId = null) {
+  // Ensure games are loaded
+  await fetchGames();
+  const GAME_TYPES = getGameTypes();
+
   // If targetUserId is provided, fetch that user's info, otherwise get current user
   let user;
 

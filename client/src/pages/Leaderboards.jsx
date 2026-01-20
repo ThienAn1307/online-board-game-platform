@@ -15,8 +15,8 @@ import {
   getFriendsScores,
   getUserScores,
   getCurrentUser,
-  GAME_TYPES,
 } from "@/lib/api/leaderboards";
+import { getGames } from "@/lib/api/games";
 import {
   Trophy,
   Medal,
@@ -34,13 +34,33 @@ export default function Leaderboards() {
   const [boards, setBoards] = useState({ system: {}, friends: {}, me: {} });
   const [loadingMap, setLoadingMap] = useState({});
   const [errorMap, setErrorMap] = useState({});
-  const [selected, setSelected] = useState(GAME_TYPES[0]);
+  const [games, setGames] = useState([]);
+  const [selected, setSelected] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [page, setPage] = useState(1);
 
+  // Fetch games from API
+  useEffect(() => {
+    const fetchGames = async () => {
+      try {
+        const data = await getGames();
+        const gameList = data.game_types || [];
+        setGames(gameList);
+        if (gameList.length > 0 && !selected) {
+          setSelected(gameList[0].type);
+        }
+      } catch (error) {
+        console.error("Failed to load games:", error);
+      }
+    };
+    fetchGames();
+  }, [selected]);
+
   useEffect(() => {
     // fetch when selected, mode or page changes
-    fetchLeaderboard(selected, mode, page);
+    if (selected) {
+      fetchLeaderboard(selected, mode, page);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected, mode, page]);
 
@@ -153,6 +173,9 @@ export default function Leaderboards() {
     meta?.pagination?.pages ||
     Math.ceil((meta?.pagination?.total || 0) / (meta?.pagination?.limit || 10));
 
+  const prevPage = () => setPage((p) => Math.max(1, p - 1));
+  const nextPage = () => setPage((p) => Math.min(totalPages, p + 1));
+
   return (
     <>
       {/* Page Header */}
@@ -174,9 +197,7 @@ export default function Leaderboards() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="min-w-36 px-3">
-                {selected
-                  .replace(/-/g, " ")
-                  .replace(/\b\w/g, (l) => l.toUpperCase())}
+                {games.find((g) => g.type === selected)?.name || "Select Game"}
                 <ChevronDown className="ml-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -188,11 +209,9 @@ export default function Leaderboards() {
                   setPage(1);
                 }}
               >
-                {GAME_TYPES.map((g) => (
-                  <DropdownMenuRadioItem key={g} value={g}>
-                    {g
-                      .replace(/-/g, " ")
-                      .replace(/\b\w/g, (l) => l.toUpperCase())}
+                {games.map((g) => (
+                  <DropdownMenuRadioItem key={g.type} value={g.type}>
+                    {g.name}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -393,8 +412,8 @@ export default function Leaderboards() {
           )}
 
           {/* Pagination */}
-          {meta?.pagination && totalPages > 1 && (
-            <div className="flex items-center justify-center pt-6 mt-6 border-t border-border">
+          {!loading && !error && totalPages > 1 && (
+            <div className="mt-6 pt-6 border-t border-border flex items-center justify-center">
               <div className="flex items-center gap-1">
                 <Button
                   variant="outline"
@@ -409,7 +428,7 @@ export default function Leaderboards() {
                   variant="outline"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => setPage(Math.max(1, page - 1))}
+                  onClick={prevPage}
                   disabled={page <= 1}
                 >
                   ‹
@@ -445,7 +464,7 @@ export default function Leaderboards() {
                   variant="outline"
                   size="icon"
                   className="h-8 w-8"
-                  onClick={() => setPage(page + 1)}
+                  onClick={nextPage}
                   disabled={page >= totalPages}
                 >
                   ›

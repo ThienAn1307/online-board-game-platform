@@ -1,16 +1,7 @@
 import React from "react";
 import { Card } from "@/components/ui/card";
 import { Star, Trophy, Clock, TrendingUp } from "lucide-react";
-
-const GAME_LABELS = {
-  gomoku5: "Caro (5)",
-  gomoku4: "Caro (4)",
-  gomoku3: "Caro (3)",
-  snake: "Snake",
-  memory: "Memory",
-  match3: "Match3",
-  drawing: "Drawing",
-};
+import { getGameName } from "@/lib/gamesCache";
 
 export default function GameStatCard({
   gameType,
@@ -70,9 +61,7 @@ export default function GameStatCard({
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 space-y-2">
           <div className="flex items-center gap-2">
-            <h3 className="font-semibold text-base">
-              {GAME_LABELS[gameType] || gameType}
-            </h3>
+            <h3 className="font-semibold text-base">{getGameName(gameType)}</h3>
             {plays > 0 && (
               <span className="px-2 py-0.5 text-xs font-medium bg-muted text-muted-foreground rounded-full">
                 {plays} {plays === 1 ? "play" : "plays"}

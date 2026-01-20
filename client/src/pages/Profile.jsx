@@ -5,11 +5,11 @@ import GameStatCard from "@/components/game/GameStatCard";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { GAME_TYPES } from "@/lib/api/leaderboards";
 import { fetchProfileOverview } from "@/lib/profile";
 import { getFriends, getUserFriends } from "@/lib/api/friends";
 import { updateUser } from "@/lib/api/users";
 import { getPrivacySettings, updatePrivacySettings } from "@/lib/api/privacy";
+import { fetchGames } from "@/lib/gamesCache";
 import {
   User,
   Mail,
@@ -44,8 +44,20 @@ import {
 export default function Profile() {
   const [overview, setOverview] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [gameTypes, setGameTypes] = useState([]);
   const navigate = useNavigate();
   const { userId } = useParams(); // Get userId from URL params
+
+  // Load games cache
+  useEffect(() => {
+    fetchGames()
+      .then((games) => {
+        setGameTypes(games.map((g) => g.type));
+      })
+      .catch((err) => {
+        console.error("Failed to load games:", err);
+      });
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -319,8 +331,9 @@ export default function Profile() {
               try {
                 setFriendsLoading(true);
                 const data = isOwnProfile
-                  ? await getFriends(1, 10)
-                  : await getUserFriends(user?.id, 1, 10);
+                  ? await getFriends(1, 5)
+                  : await getUserFriends(user?.id, 1, 5);
+                console.log("Friends data:", data);
                 setFriendsList(data.friends || []);
                 setFriendsPagination(data.pagination || null);
               } catch (err) {
@@ -368,6 +381,7 @@ export default function Profile() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {(() => {
+              const GAME_TYPES = gameTypes; // Use dynamic game types from state
               const ordered = favoriteGame
                 ? [
                     favoriteGame,
@@ -404,82 +418,94 @@ export default function Profile() {
 
       {/* Edit Profile Dialog */}
       {editing && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
-          <div className="w-full max-w-lg bg-white rounded-lg p-6 shadow-lg">
+        <div className="fixed inset-0 bg-black/40 dark:bg-black/60 flex items-center justify-center z-50">
+          <div className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-lg p-6 shadow-lg">
             <h3 className="text-lg font-semibold mb-4">Edit Profile</h3>
             <div className="grid grid-cols-1 gap-3">
-              <label className="text-sm text-gray-700">Display name</label>
+              <label className="text-sm text-gray-700 dark:text-gray-300">
+                Display name
+              </label>
               <input
                 value={form.display_name}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, display_name: e.target.value }))
                 }
-                className="w-full border rounded px-3 py-2"
+                className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
               />
 
-              <label className="text-sm text-gray-700">Avatar URL</label>
+              <label className="text-sm text-gray-700 dark:text-gray-300">
+                Avatar URL
+              </label>
               <input
                 value={form.avatar_url}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, avatar_url: e.target.value }))
                 }
-                className="w-full border rounded px-3 py-2"
+                className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
               />
 
-              <label className="text-sm text-gray-700">Bio</label>
+              <label className="text-sm text-gray-700 dark:text-gray-300">
+                Bio
+              </label>
               <textarea
                 value={form.bio}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, bio: e.target.value }))
                 }
-                className="w-full border rounded px-3 py-2"
+                className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
                 rows={3}
               />
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm text-gray-700">Location</label>
+                  <label className="text-sm text-gray-700 dark:text-gray-300">
+                    Location
+                  </label>
                   <input
                     value={form.location}
                     onChange={(e) =>
                       setForm((s) => ({ ...s, location: e.target.value }))
                     }
-                    className="w-full border rounded px-3 py-2"
+                    className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
                   />
                 </div>
                 <div>
-                  <label className="text-sm text-gray-700">Phone</label>
+                  <label className="text-sm text-gray-700 dark:text-gray-300">
+                    Phone
+                  </label>
                   <input
                     value={form.phone}
                     onChange={(e) =>
                       setForm((s) => ({ ...s, phone: e.target.value }))
                     }
-                    className="w-full border rounded px-3 py-2"
+                    className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
                   />
                 </div>
               </div>
 
-              <label className="text-sm text-gray-700">Birthdate</label>
+              <label className="text-sm text-gray-700 dark:text-gray-300">
+                Birthdate
+              </label>
               <input
                 type="date"
                 value={form.birthdate}
                 onChange={(e) =>
                   setForm((s) => ({ ...s, birthdate: e.target.value }))
                 }
-                className="w-full border rounded px-3 py-2"
+                className="w-full border dark:border-zinc-700 rounded px-3 py-2 bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
               />
             </div>
 
             <div className="mt-4 flex justify-end gap-3">
               <button
-                className="px-4 py-2 rounded bg-gray-100"
+                className="px-4 py-2 rounded bg-gray-100 dark:bg-zinc-800 text-gray-900 dark:text-gray-100 hover:bg-gray-200 dark:hover:bg-zinc-700"
                 onClick={() => setEditing(false)}
                 disabled={saving}
               >
                 Cancel
               </button>
               <button
-                className="px-4 py-2 rounded bg-blue-600 text-white"
+                className="px-4 py-2 rounded bg-blue-600 dark:bg-blue-700 text-white hover:bg-blue-700 dark:hover:bg-blue-600"
                 onClick={async () => {
                   if (!user) return;
                   setSaving(true);
@@ -768,21 +794,34 @@ export default function Profile() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50">
           <div className="w-full max-w-2xl bg-background rounded-lg p-6 shadow-lg max-h-[80vh] overflow-y-auto">
             <div className="flex items-center gap-4 mb-4">
-              <Button variant="ghost" size="icon" onClick={() => setShowFriendsDialog(false)} className="shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowFriendsDialog(false)}
+                className="shrink-0"
+              >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
               <div>
-                <h3 className="text-lg font-semibold">{user?.display_name || user?.username}'s Friends</h3>
-                <p className="text-sm text-muted-foreground">People connected with this user</p>
+                <h3 className="text-lg font-semibold">
+                  {user?.display_name || user?.username}'s Friends
+                </h3>
+                <p className="text-sm text-muted-foreground">
+                  People connected with this user
+                </p>
               </div>
               {friendsPagination && (
-                <div className="ml-auto text-sm text-muted-foreground">{friendsPagination.total} Total</div>
+                <div className="ml-auto text-sm text-muted-foreground">
+                  {friendsPagination.total} Total
+                </div>
               )}
             </div>
 
             <div>
               {friendsLoading ? (
-                <div className="flex items-center justify-center py-12 text-muted-foreground">Loading...</div>
+                <div className="flex items-center justify-center py-12 text-muted-foreground">
+                  Loading...
+                </div>
               ) : friendsList.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
                   <p className="text-sm">No friends found.</p>
@@ -790,17 +829,41 @@ export default function Profile() {
               ) : (
                 <div className="space-y-2">
                   {friendsList.map((fs) => {
-                    const friendId = fs.friend?.id || fs.user_id || fs.friend_id;
+                    const friendId =
+                      fs.friend?.id || fs.user_id || fs.friend_id;
                     const friend = fs.friend || {};
                     return (
-                      <div key={fs.id} className="flex items-center justify-between gap-4 p-3 rounded-md hover:bg-accent/50">
-                        <div className="flex items-center gap-3 cursor-pointer" onClick={() => { setShowFriendsDialog(false); navigate(`/profile/${friendId}`); }}>
+                      <div
+                        key={fs.id}
+                        className="flex items-center justify-between gap-4 p-3 rounded-md hover:bg-accent/50"
+                      >
+                        <div
+                          className="flex items-center gap-3 cursor-pointer"
+                          onClick={() => {
+                            setShowFriendsDialog(false);
+                            navigate(`/profile/${friendId}`);
+                          }}
+                        >
                           <Avatar className="h-10 w-10">
-                            {friend.avatar_url ? <AvatarImage src={friend.avatar_url} /> : <AvatarFallback>{(friend.display_name || friend.username || 'U')[0]}</AvatarFallback>}
+                            {friend.avatar_url ? (
+                              <AvatarImage src={friend.avatar_url} />
+                            ) : (
+                              <AvatarFallback>
+                                {
+                                  (friend.display_name ||
+                                    friend.username ||
+                                    "U")[0]
+                                }
+                              </AvatarFallback>
+                            )}
                           </Avatar>
                           <div>
-                            <div className="font-medium">{friend.display_name || friend.username}</div>
-                            <div className="text-sm text-muted-foreground">@{friend.username}</div>
+                            <div className="font-medium">
+                              {friend.display_name || friend.username}
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              @{friend.username}
+                            </div>
                           </div>
                         </div>
                         <div>
@@ -814,30 +877,152 @@ export default function Profile() {
 
               {/* Pagination controls */}
               {friendsPagination && friendsPagination.totalPages > 1 && (
-                <div className="mt-4 flex items-center justify-center gap-2">
-                  <Button size="sm" variant="ghost" onClick={async () => {
-                    const next = Math.max(1, (friendsPage || 1) - 1);
-                    setFriendsPage(next);
-                    setFriendsLoading(true);
-                    try {
-                      const data = isOwnProfile ? await getFriends(next, 10) : await getUserFriends(user?.id, next, 10);
-                      setFriendsList(data.friends || []);
-                      setFriendsPagination(data.pagination || null);
-                    } catch (err) { console.error(err); }
-                    setFriendsLoading(false);
-                  }} disabled={(friendsPage || 1) <= 1}>Previous</Button>
-                  <div className="text-sm text-muted-foreground">Page {friendsPage || 1} / {friendsPagination.totalPages}</div>
-                  <Button size="sm" variant="ghost" onClick={async () => {
-                    const next = Math.min(friendsPagination.totalPages, (friendsPage || 1) + 1);
-                    setFriendsPage(next);
-                    setFriendsLoading(true);
-                    try {
-                      const data = isOwnProfile ? await getFriends(next, 10) : await getUserFriends(user?.id, next, 10);
-                      setFriendsList(data.friends || []);
-                      setFriendsPagination(data.pagination || null);
-                    } catch (err) { console.error(err); }
-                    setFriendsLoading(false);
-                  }} disabled={(friendsPage || 1) >= friendsPagination.totalPages}>Next</Button>
+                <div className="mt-4 flex items-center justify-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={async () => {
+                      setFriendsPage(1);
+                      setFriendsLoading(true);
+                      try {
+                        const data = isOwnProfile
+                          ? await getFriends(1, 5)
+                          : await getUserFriends(user?.id, 1, 5);
+                        setFriendsList(data.friends || []);
+                        setFriendsPagination(data.pagination || null);
+                      } catch (err) {
+                        console.error(err);
+                      }
+                      setFriendsLoading(false);
+                    }}
+                    disabled={(friendsPage || 1) === 1}
+                  >
+                    «
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={async () => {
+                      const next = Math.max(1, (friendsPage || 1) - 1);
+                      setFriendsPage(next);
+                      setFriendsLoading(true);
+                      try {
+                        const data = isOwnProfile
+                          ? await getFriends(next, 5)
+                          : await getUserFriends(user?.id, next, 5);
+                        setFriendsList(data.friends || []);
+                        setFriendsPagination(data.pagination || null);
+                      } catch (err) {
+                        console.error(err);
+                      }
+                      setFriendsLoading(false);
+                    }}
+                    disabled={(friendsPage || 1) <= 1}
+                  >
+                    ‹
+                  </Button>
+
+                  {Array.from(
+                    { length: Math.min(5, friendsPagination.totalPages) },
+                    (_, i) => {
+                      let pageNum;
+                      const currentPage = friendsPage || 1;
+                      const totalPages = friendsPagination.totalPages;
+
+                      if (totalPages <= 5) {
+                        pageNum = i + 1;
+                      } else if (currentPage <= 3) {
+                        pageNum = i + 1;
+                      } else if (currentPage >= totalPages - 2) {
+                        pageNum = totalPages - 4 + i;
+                      } else {
+                        pageNum = currentPage - 2 + i;
+                      }
+
+                      return (
+                        <Button
+                          key={pageNum}
+                          variant={
+                            currentPage === pageNum ? "default" : "outline"
+                          }
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={async () => {
+                            setFriendsPage(pageNum);
+                            setFriendsLoading(true);
+                            try {
+                              const data = isOwnProfile
+                                ? await getFriends(pageNum, 5)
+                                : await getUserFriends(user?.id, pageNum, 5);
+                              setFriendsList(data.friends || []);
+                              setFriendsPagination(data.pagination || null);
+                            } catch (err) {
+                              console.error(err);
+                            }
+                            setFriendsLoading(false);
+                          }}
+                        >
+                          {pageNum}
+                        </Button>
+                      );
+                    },
+                  )}
+
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={async () => {
+                      const next = Math.min(
+                        friendsPagination.totalPages,
+                        (friendsPage || 1) + 1,
+                      );
+                      setFriendsPage(next);
+                      setFriendsLoading(true);
+                      try {
+                        const data = isOwnProfile
+                          ? await getFriends(next, 5)
+                          : await getUserFriends(user?.id, next, 5);
+                        setFriendsList(data.friends || []);
+                        setFriendsPagination(data.pagination || null);
+                      } catch (err) {
+                        console.error(err);
+                      }
+                      setFriendsLoading(false);
+                    }}
+                    disabled={
+                      (friendsPage || 1) >= friendsPagination.totalPages
+                    }
+                  >
+                    ›
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-8 w-8"
+                    onClick={async () => {
+                      const lastPage = friendsPagination.totalPages;
+                      setFriendsPage(lastPage);
+                      setFriendsLoading(true);
+                      try {
+                        const data = isOwnProfile
+                          ? await getFriends(lastPage, 5)
+                          : await getUserFriends(user?.id, lastPage, 5);
+                        setFriendsList(data.friends || []);
+                        setFriendsPagination(data.pagination || null);
+                      } catch (err) {
+                        console.error(err);
+                      }
+                      setFriendsLoading(false);
+                    }}
+                    disabled={
+                      (friendsPage || 1) >= friendsPagination.totalPages
+                    }
+                  >
+                    »
+                  </Button>
                 </div>
               )}
             </div>

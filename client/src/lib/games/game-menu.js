@@ -54,15 +54,15 @@ export const GAME_ITEMS = [
   "drawing",
 ];
 
-export const getGameMenuPosition = (index, rows, cols) => {
+export const getGameMenuPosition = (index, rows, cols, totalGames = GAME_ITEMS.length) => {
   // Try spacing 2 first
   let spacing = 2;
-  let width = (GAME_ITEMS.length - 1) * spacing + 1;
+  let width = (totalGames - 1) * spacing + 1;
   let remaining = cols - width;
 
   // If spacing 2 yields odd remaining space (asymmetric), check if spacing 1 yields even remaining space (symmetric)
   if (remaining % 2 !== 0) {
-    const width1 = (GAME_ITEMS.length - 1) * 1 + 1;
+    const width1 = (totalGames - 1) * 1 + 1;
     const remaining1 = cols - width1;
     if (remaining1 % 2 === 0) {
       spacing = 1;
