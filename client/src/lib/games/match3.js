@@ -259,12 +259,14 @@ const CANDY_COLORS = ["red", "blue", "green", "yellow", "purple", "orange"];
 /**
  * Initialize Match3 game state
  *
+ * @param {number} rows - Number of rows
+ * @param {number} cols - Number of columns
  * @returns {Object} Initial game state with all properties
  */
-export function initMatch3Game() {
+export function initMatch3Game(rows = GRID_SIZE, cols = GRID_SIZE) {
   const gridData = {};
-  for (let row = 0; row < GRID_SIZE; row++) {
-    for (let col = 0; col < GRID_SIZE; col++) {
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
       // Đảm bảo không có match ban đầu khi khởi tạo
       let color;
       do {
@@ -284,8 +286,8 @@ export function initMatch3Game() {
   }
 
   return {
-    rows: GRID_SIZE,
-    cols: GRID_SIZE,
+    rows,
+    cols,
     gridData,
     cursor: { row: 0, col: 0 },
     selectedCell: null,

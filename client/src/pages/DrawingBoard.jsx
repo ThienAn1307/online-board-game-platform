@@ -14,23 +14,33 @@ import { MatrixMenuCell } from "@/components/game/matrix/MatrixMenuCell";
 import { MatrixSlotCell } from "@/components/game/matrix/MatrixSlotCell";
 import { useGameShell } from "@/hooks/useGameShell";
 import { useGameSave } from "@/hooks/useGameSave";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function DrawingBoard() {
   const navigate = useNavigate();
-  const rows = 15;
-  const cols = 15;
+
+  // Get board size from game settings
+  const { width: cols, height: rows } = useGameBoardSize("drawing", {
+    width: 15,
+    height: 15,
+  });
 
   /* State managed by shell: uiState, menuCursor, slotCursor, isReviewing */
 
-  const [state, setState] = useState({
+  const [state, setState] = useState(() => ({
     cursor: { row: 0, col: 0 },
     gridData: {},
     penDown: false,
     color: "black",
-    rows: 15,
-    cols: 15,
     showControls: false,
-  });
+  }));
+
+  // Derive rows and cols from game settings instead of storing in state
+  const currentState = {
+    ...state,
+    rows,
+    cols,
+  };
 
   const [error, setError] = useState(null);
 
@@ -57,8 +67,6 @@ export default function DrawingBoard() {
       penDown: false,
       color: "black",
       showControls: false,
-      rows,
-      cols,
     });
     shell.setUiState("PLAYING");
   };
@@ -86,7 +94,7 @@ export default function DrawingBoard() {
     }
 
     if (shell.uiState === "PLAYING") {
-      const newState = drawingControllerAction(state, action);
+      const newState = drawingControllerAction(currentState, action);
       setState(newState);
       setError(null);
     }
@@ -104,8 +112,8 @@ export default function DrawingBoard() {
 
       const menuNode = MatrixMenuCell({
         cell: menuCell,
-        rows: state.rows,
-        cols: state.cols,
+        rows: currentState.rows,
+        cols: currentState.cols,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -137,7 +145,7 @@ export default function DrawingBoard() {
     return null;
   };
 
-  const activeCursor = shell.activeCursor || state.cursor;
+  const activeCursor = shell.activeCursor || currentState.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
@@ -145,7 +153,7 @@ export default function DrawingBoard() {
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
         <div className="flex justify-between items-start w-full">
           <div className="flex flex-col items-start gap-1">
-            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Drawing Board
             </h1>
             <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -176,7 +184,7 @@ export default function DrawingBoard() {
       </div>
 
       <GameControlsDialog
-        open={state.showControls}
+        open={currentState.showControls}
         onOpenChange={(open) => {
           if (!open) controllerAction("HINT");
         }}
@@ -192,7 +200,7 @@ export default function DrawingBoard() {
             rows={rows}
             cols={cols}
             cursorPosition={activeCursor}
-            gridData={state.gridData}
+            gridData={currentState.gridData}
             renderCell={renderCell}
             showLines={shell.uiState === "PLAYING"}
             density="high"

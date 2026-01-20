@@ -28,11 +28,16 @@ import {
 } from "@/components/game/matrix/MatrixSlotCell";
 import { useGameShell } from "@/hooks/useGameShell";
 import { useGameSave } from "@/hooks/useGameSave";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function Snake() {
   const navigate = useNavigate();
-  const rows = 15;
-  const cols = 15;
+
+  // Get board size from game settings
+  const { width: cols, height: rows } = useGameBoardSize("snake", {
+    width: 15,
+    height: 15,
+  });
 
   /* State managed by shell */
 
@@ -59,7 +64,7 @@ export default function Snake() {
         () => {},
       );
     }
-  }, [state.gameOver]);
+  }, [state.gameOver, state.score]);
 
   // Track start time when direction first set, reset on restart
   useEffect(() => {
@@ -84,7 +89,7 @@ export default function Snake() {
         () => {},
       );
     }
-  }, [state.gameOver]);
+  }, [state.gameOver, state.score]);
 
   // Track start time when direction first set, reset on restart
   useEffect(() => {
@@ -254,7 +259,7 @@ export default function Snake() {
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
         <div className="flex justify-between items-start w-full">
           <div className="flex flex-col items-start gap-1">
-            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Snake Game
             </h1>
             <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">

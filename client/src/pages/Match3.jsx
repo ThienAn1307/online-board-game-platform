@@ -29,19 +29,28 @@ import {
 } from "@/components/game/matrix/MatrixSlotCell";
 import { useGameShell } from "@/hooks/useGameShell";
 import { useGameSave } from "@/hooks/useGameSave";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function Match3() {
   const navigate = useNavigate();
-  const rows = 8;
-  const cols = 8;
+
+  // Get board size from game settings
+  const { width: cols, height: rows } = useGameBoardSize("match3", {
+    width: 8,
+    height: 8,
+  });
+
+  // Debug log
+  useEffect(() => {
+    console.log("[Match3] Board size from hook:", cols, "x", rows);
+  }, [cols, rows]);
 
   /* State managed by shell */
 
-  const [state, setState] = useState(() => initMatch3Game());
+  const [state, setState] = useState(() => initMatch3Game(rows, cols));
   const [running, setRunning] = useState(false);
   const submittedRef = useRef(false);
   const startRef = useRef(null);
-  const [error, setError] = useState(null);
 
   const handleExit = () => {
     navigate("/game");
@@ -65,17 +74,16 @@ export default function Match3() {
   };
 
   const handleRestart = () => {
-    setState(initMatch3Game());
+    setState(initMatch3Game(rows, cols));
     setRunning(false);
     shell.setUiState("PLAYING");
-    setError(null);
     submittedRef.current = false;
     startRef.current = null;
   };
 
   const shell = useGameShell({
-    rows: 8,
-    cols: 8,
+    rows,
+    cols,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -116,9 +124,7 @@ export default function Match3() {
       try {
         const result = await match3ControllerAction(state, action);
         if (result) setState(result);
-        setError(null);
       } catch (err) {
-        setError(err.message);
         toast.error(err.message);
       }
     }
@@ -201,8 +207,8 @@ export default function Match3() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows: 8,
-        cols: 8,
+        rows,
+        cols,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -250,7 +256,7 @@ export default function Match3() {
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
         <div className="flex justify-between items-start w-full">
           <div className="flex flex-col items-start gap-1">
-            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Match 3 Game
             </h1>
             <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
