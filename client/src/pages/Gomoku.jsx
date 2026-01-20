@@ -77,7 +77,15 @@ export default function Gomoku() {
 
   const onConfirmSave = async (slotIndex) => {
     const preview = `${gameState.currentPlayer}'s turn`;
-    const success = await saveToSlot(slotIndex, gameState, preview);
+    const isCompleted = gameState.winner !== null;
+    const success = await saveToSlot(
+      slotIndex,
+      gameState,
+      preview,
+      isCompleted,
+      gameState.rows,
+      gameState.cols,
+    );
     if (success) shell.setUiState("MENU");
   };
 

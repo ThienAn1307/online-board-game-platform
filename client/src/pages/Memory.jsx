@@ -83,7 +83,16 @@ export default function Memory() {
 
   const onConfirmSave = async (slotIndex) => {
     const preview = `Time: ${state.timeLeft}s | Score: ${state.score}`;
-    const success = await saveToSlot(slotIndex, state, preview);
+    const isCompleted =
+      state.matchedPieces === state.rows * state.cols || state.timeLeft === 0;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      state.rows,
+      state.cols,
+    );
     if (success) shell.setUiState("MENU");
   };
 

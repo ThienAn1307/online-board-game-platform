@@ -131,7 +131,15 @@ export default function Snake() {
 
   const onConfirmSave = async (slotIndex) => {
     const preview = `Score: ${state.score}`;
-    const success = await saveToSlot(slotIndex, state, preview);
+    const isCompleted = state.gameOver === true;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      rows,
+      cols,
+    );
     if (success) shell.setUiState("MENU");
   };
 

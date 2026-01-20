@@ -19,7 +19,14 @@ export function useGameSave(gameKey) {
     }
   };
 
-  const saveToSlot = async (slotIndex, gameState, preview) => {
+  const saveToSlot = async (
+    slotIndex,
+    gameState,
+    preview,
+    isCompleted = false,
+    rows = null,
+    cols = null,
+  ) => {
     const newSlots = { ...serverSaveData.slots };
     newSlots[slotIndex] = {
       ...gameState,
@@ -30,7 +37,7 @@ export function useGameSave(gameKey) {
     const newData = { ...serverSaveData, slots: newSlots };
 
     try {
-      await saveGame(gameKey, newData);
+      await saveGame(gameKey, newData, isCompleted, rows, cols);
       setServerSaveData(newData);
       toast.success(`Game saved to Slot ${slotIndex + 1}`);
       return true;

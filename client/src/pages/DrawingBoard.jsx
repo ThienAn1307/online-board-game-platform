@@ -49,7 +49,15 @@ export default function DrawingBoard() {
 
   const onConfirmSave = async (slotIndex) => {
     const preview = `Drawing`;
-    const success = await saveToSlot(slotIndex, state, preview);
+    const isCompleted = false;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      state.rows,
+      state.cols,
+    );
     if (success) shell.setUiState("MENU");
   };
 

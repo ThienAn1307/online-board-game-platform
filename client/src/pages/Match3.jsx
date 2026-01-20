@@ -61,7 +61,15 @@ export default function Match3() {
 
   const onConfirmSave = async (slotIndex) => {
     const preview = `Time: ${state.timeLeft}s | Score: ${state.score}`;
-    const success = await saveToSlot(slotIndex, state, preview);
+    const isCompleted = state.timeLeft === 0;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      state.rows,
+      state.cols,
+    );
     if (success) shell.setUiState("MENU");
   };
 
