@@ -119,6 +119,54 @@ router.get("/conversation/:otherUserId", messageController.getConversation);
 
 /**
  * @openapi
+ * /messages/conversation:
+ *   post:
+ *     summary: Create or get a conversation
+ *     description: Create a lightweight conversation between the authenticated user and another participant. Returns a stable conversation id and participant info.
+ *     tags:
+ *       - Messages
+ *     security:
+ *       - BearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - participant_id
+ *             properties:
+ *               participant_id:
+ *                 type: integer
+ *                 description: ID of the other user to start a conversation with
+ *     responses:
+ *       201:
+ *         description: Conversation created or returned successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 conversation_id:
+ *                   type: string
+ *                   example: "1-5"
+ *                 participants:
+ *                   type: array
+ *                   items:
+ *                     type: integer
+ *                 participant:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Invalid input (e.g. missing participant_id or attempting to create with self)
+ *       401:
+ *         description: Unauthorized - missing or invalid token
+ *       404:
+ *         description: Participant user not found
+ */
+router.post("/conversation", messageController.createConversation);
+
+/**
+ * @openapi
  * /messages:
  *   post:
  *     summary: Send message

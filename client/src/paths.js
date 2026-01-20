@@ -17,4 +17,7 @@ export const routes = {
   adminGames: "/admin/games",
   adminReviews: "/admin/reviews",
   adminSettings: "/admin/settings",
+  
+  messages: "/messages",
+  leaderboards: "/leaderboards",
 };

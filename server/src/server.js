@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 import app from "./app.js";
+import { initSocket } from "./utils/socket.js";
 import https from "https";
 import http from "http";
 import fs from "fs";
@@ -44,6 +45,8 @@ if (startHTTPS) {
   // Create HTTPS server
   const httpsServer = https.createServer(httpsOptions, app);
 
+  initSocket(httpsServer);
+
   if (startHTTP) {
     // Create HTTP server as well (both mode)
     const httpServer = http.createServer(app);
@@ -60,7 +63,10 @@ if (startHTTPS) {
 
 } else if (startHTTP) {
   // HTTP-only mode
-  app.listen(PORT, () => {
+  const httpServer = http.createServer(app);
+  initSocket(httpServer);
+
+  httpServer.listen(PORT, () => {
     console.log(`HTTP Server running on http://localhost:${PORT}`);
     console.log(`API Docs: http://localhost:${PORT}/api-docs\n`);
   });
@@ -69,4 +75,3 @@ if (startHTTPS) {
   console.error("   Set SERVER_MODE to 'http', 'https', or 'both'\n");
   process.exit(1);
 }
-
