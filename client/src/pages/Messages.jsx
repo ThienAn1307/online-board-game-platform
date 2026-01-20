@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import useMessages from "@/hooks/useMessages";
@@ -28,6 +28,15 @@ const Messages = () => {
     currentUser, // the current logged-in user
   } = useMessages();
   const selectedUserId = selectedUser && (selectedUser.id || selectedUser);
+  useEffect(() => {
+    try {
+      const u = new URLSearchParams(window.location.search).get("user");
+      if (u && !selectedUserId) {
+        openConversation(u);
+      }
+    } catch (e) {}
+    // run only on mount to avoid repeatedly calling openConversation
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100 dark:bg-slate-950">

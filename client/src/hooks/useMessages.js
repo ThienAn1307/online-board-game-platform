@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as messagesApi from "@/lib/api/messages";
+import { getUserById } from "@/lib/api/users";
 import { useMessage } from "@/context/MessageContext";
 
 export default function useMessages() {
@@ -270,14 +271,6 @@ export default function useMessages() {
 
   async function openConversation(otherId) {
     const id = normalizeId(otherId);
-    if (otherId && typeof otherId === "object") {
-      const u = otherId;
-      setSelectedUser({ id: u.id || u.user_id || u._id, display_name: u.display_name || u.username || u.name, avatar: u.avatar_url || u.avatar || null, email: u.email || null });
-    } else {
-      const found = threads.find((t) => String(t.otherId) === String(id));
-      if (found && found.user) setSelectedUser(found.user);
-      else setSelectedUser(id);
-    }
     setConversation([]);
     setConversationPage(1);
     try {
@@ -286,6 +279,66 @@ export default function useMessages() {
       const conv = await messagesApi.getConversation(id, { page: 1, limit });
       const msgs = Array.isArray(conv) ? conv : (Array.isArray(conv?.messages) ? conv.messages : []);
       const ascending = msgs.slice().reverse();
+      // derive a proper user object for the selected conversation
+      let userObj = null;
+      const found = threads.find((t) => String(t.otherId) === String(id));
+      if (found && found.user) {
+        userObj = found.user;
+      } else {
+        try {
+          const myId = currentUser?.id || currentUser?.user_id;
+          for (const m of msgs) {
+            const s = m.sender || m.from || null;
+            const r = m.receiver || m.to || null;
+            if (s) {
+              const sid = s.id || s.user_id || s._id || null;
+              if (sid && String(sid) !== String(myId)) {
+                userObj = {
+                  id: sid,
+                  display_name: s.display_name || s.username || s.name || null,
+                  avatar: s.avatar_url || s.avatar || s.profile_picture || null,
+                  email: s.email || null,
+                };
+                break;
+              }
+            }
+            if (r) {
+              const rid = r.id || r.user_id || r._id || null;
+              if (rid && String(rid) !== String(myId)) {
+                userObj = {
+                  id: rid,
+                  display_name: r.display_name || r.username || r.name || null,
+                  avatar: r.avatar_url || r.avatar || r.profile_picture || null,
+                  email: r.email || null,
+                };
+                break;
+              }
+            }
+          }
+        } catch (e) {}
+      }
+
+      // set selected user: prefer object input, then derived userObj, otherwise fallback to id
+      if (otherId && typeof otherId === "object") {
+        const u = otherId;
+        setSelectedUser({ id: u.id || u.user_id || u._id, display_name: u.display_name || u.username || u.name, avatar: u.avatar_url || u.avatar || null, email: u.email || null });
+      } else if (userObj) {
+        setSelectedUser(userObj);
+      } else {
+        // try fetching user profile from server when we have no thread/messages
+        try {
+          const res = await getUserById(id);
+          const u = res?.user || res || null;
+          if (u) {
+            setSelectedUser({ id: u.id || u.user_id || u._id, display_name: u.display_name || u.username || u.name, avatar: u.avatar_url || u.avatar || u.profile_picture || null, email: u.email || null });
+          } else {
+            setSelectedUser(id);
+          }
+        } catch (e) {
+          setSelectedUser(id);
+        }
+      }
+
       setConversation(ascending);
       // try to use pagination info if available, otherwise fall back to length check
       const pag = conv && conv.pagination;

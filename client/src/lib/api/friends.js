@@ -40,3 +40,27 @@ export async function sendFriendRequest(friendId) {
   }
   return res.json();
 }
+
+export async function getPendingRequests(page = 1, limit = 20) {
+  const headers = await authHeaders();
+  const res = await fetch(`/api/friends/requests?page=${page}&limit=${limit}`, { headers });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`getPendingRequests failed: ${res.status} ${res.statusText} ${text}`);
+  }
+  return res.json();
+}
+
+export async function acceptFriendRequest(requestId) {
+  const headers = await authHeaders();
+  headers["Content-Type"] = "application/json";
+  const res = await fetch(`/api/friends/${encodeURIComponent(requestId)}/accept`, {
+    method: "PUT",
+    headers,
+  });
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`acceptFriendRequest failed: ${res.status} ${res.statusText} ${text}`);
+  }
+  return res.json();
+}
