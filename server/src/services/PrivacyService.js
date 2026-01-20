@@ -113,7 +113,10 @@ class PrivacyService {
     /**
      * Check if viewer can see achievements
      */
-    static async canViewAchievements(ownerId, viewerId) {
+    static async canViewAchievements(ownerId, viewerId, isAdmin = false) {
+        // Admin can view all achievements
+        if (isAdmin) return true;
+
         if (ownerId === viewerId) return true;
 
         const privacySettings = await PrivacySetting.findByUserId(ownerId);

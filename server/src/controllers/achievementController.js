@@ -46,13 +46,14 @@ export async function getUserAchievements(req, res, next) {
     try {
         const { id } = req.params;
         const viewerId = req.user ? req.user.id : null;
+        const isAdmin = req.user ? (req.user.is_admin === true || req.user.is_admin === 1) : false;
         const targetUserId = parseInt(id);
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
 
-        // 1. Check global privacy
-        const canView = await PrivacyService.canViewAchievements(targetUserId, viewerId);
+        // 1. Check global privacy (admin bypass)
+        const canView = await PrivacyService.canViewAchievements(targetUserId, viewerId, isAdmin);
 
         if (!canView) {
             // If private, return empty or limit info?
