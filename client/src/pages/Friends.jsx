@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Users } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import Footer from "@/components/Footer";
 import { toast } from "sonner";
 import { getFriends, removeFriend, sendFriendRequest, getPendingRequests, acceptFriendRequest } from "@/lib/api/friends";
 
@@ -81,7 +80,25 @@ export default function Friends() {
     const prevPage = () => setPage((p) => Math.max(1, p - 1));
     const nextPage = () => setPage((p) => Math.min(totalPages, p + 1));
 
+    const prevSearchPage = () => {
+        const p = Math.max(1, searchPage - 1);
+        if (p === searchPage) return;
+        searchUsers(searchTerm, p);
+    };
+
+    const nextSearchPage = () => {
+        const p = Math.min(searchTotalPages, searchPage + 1);
+        if (p === searchPage) return;
+        searchUsers(searchTerm, p);
+    };
+
     const [sendingId, setSendingId] = useState(null);
+    const [searchTerm, setSearchTerm] = useState("");
+    const [searchResults, setSearchResults] = useState([]);
+    const [searchLoading, setSearchLoading] = useState(false);
+    const searchDebounceRef = useRef(null); // to debounce search input (wait until user stops typing)
+    const [searchPage, setSearchPage] = useState(1);
+    const [searchTotalPages, setSearchTotalPages] = useState(1);
 
     const unfriend = async (friendshipId) => {
         try {
@@ -108,6 +125,75 @@ export default function Friends() {
             setSendingId(null);
         }
     };
+
+    const sendRequestFromSearch = async (userId, idx) => {
+        try {
+            // mark sending per-item in searchResults
+            setSearchResults((s) => s.map((it, i) => i === idx ? { ...it, sending: true } : it));
+            await sendFriendRequest(userId);
+            setSearchResults((s) => s.map((it, i) => i === idx ? { ...it, requested: true, sending: false } : it));
+            toast.success("Đã gửi lời mời kết bạn");
+        } catch (err) {
+            console.error("sendFriendRequest error", err);
+            setSearchResults((s) => s.map((it, i) => i === idx ? { ...it, sending: false } : it));
+            toast.error("Gửi lời mời thất bại");
+        }
+    };
+
+    async function searchUsers(term, page = 1) {
+        if (!term || term.trim() === "") {
+            setSearchResults([]);
+            setSearchPage(1);
+            setSearchTotalPages(1);
+            return;
+        }
+        setSearchLoading(true);
+        try {
+            const token = localStorage.getItem("token");
+            const headers = Object.assign({}, token ? { Authorization: `Bearer ${token}` } : {});
+            let serverResults = [];
+            try {
+                const limit = LIMIT || 5;
+                const res = await fetch(`/api/users/search?search=${encodeURIComponent(term)}&limit=${limit}&page=${page}`, { headers });
+                if (res.ok) {
+                    const data = await res.json();
+                    serverResults = Array.isArray(data.users) ? data.users : [];
+                    const pag = data.pagination || {};
+                    const pages = pag.pages || (pag.total ? Math.ceil(pag.total / limit) : 1);
+                    setSearchTotalPages(pages || 1);
+                    setSearchPage(page);
+                }
+                // mark results that are already friends and sort them first
+                try {
+                    const friendMap = new Map();
+                    (friends || []).forEach((f) => {
+                        const fid = f && (f.id || f.user_id || f.friend_id);
+                        if (fid && !f.removed) friendMap.set(String(fid), f.friendshipId || f.friendshipId === 0 ? f.friendshipId : f.id);
+                    });
+                    serverResults = serverResults.map((u) => {
+                        const uid = u.id || u.user_id || u._id || u.userId || u.user_id;
+                        const fm = friendMap.get(String(uid));
+                        return { ...u, isFriend: Boolean(fm), friendshipId: fm };
+                    }).sort((a, b) => {
+                        if (a.isFriend === b.isFriend) return 0;
+                        return a.isFriend ? -1 : 1;
+                    });
+                } catch (e) {
+                    // ignore mapping errors
+                }
+            } catch (e) {
+                console.warn("server user search failed", e);
+            }
+            setSearchResults(serverResults);
+        } catch (err) {
+            console.error("searchUsers", err);
+            setSearchResults([]);
+            setSearchTotalPages(1);
+            setSearchPage(1);
+        } finally {
+            setSearchLoading(false);
+        }
+    }
 
     const acceptRequest = async (requestId) => {
         try {
@@ -139,7 +225,7 @@ export default function Friends() {
 
 
     return (
-        <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
+        <div className="flex flex-col bg-zinc-50 dark:bg-zinc-950">
             <main className="flex-1 flex justify-center items-start px-4 py-4">
                 <div className="w-full max-w-3xl py-6">
                     <div>
@@ -155,6 +241,7 @@ export default function Friends() {
                                 <div className="flex gap-2 mb-4">
                                     <Button size="sm" variant={activeTab === "friends" ? "default" : "ghost"} onClick={() => setActiveTab("friends")}>Friends</Button>
                                     <Button size="sm" variant={activeTab === "requests" ? "default" : "ghost"} onClick={() => setActiveTab("requests")}>Requests</Button>
+                                    <Button size="sm" variant={activeTab === "find" ? "default" : "ghost"} onClick={() => setActiveTab("find")}>Find</Button>
                                 </div>
 
                         {activeTab === "requests" ? (
@@ -199,6 +286,81 @@ export default function Friends() {
                                         <Button size="sm" variant="ghost" onClick={() => setReqPage((p) => Math.max(1, p - 1))} disabled={reqPage <= 1}>Previous</Button>
                                         <div className="text-sm text-muted-foreground">Page {reqPage} / {reqTotalPages}</div>
                                         <Button size="sm" variant="ghost" onClick={() => setReqPage((p) => Math.min(reqTotalPages, p + 1))} disabled={reqPage >= reqTotalPages}>Next</Button>
+                                    </div>
+                                </CardContent>
+                            </Card>
+                        ) : activeTab === "find" ? (
+                            <Card>
+                                <CardHeader>
+                                    <div>
+                                        <CardTitle>Find Users</CardTitle>
+                                        <CardDescription>Search users by name or email</CardDescription>
+                                    </div>
+                                </CardHeader>
+                                <CardContent>
+                                    <div className="mb-3">
+                                        <label className="sr-only">Find user</label>
+                                        <div className="flex gap-2">
+                                            <input
+                                                value={searchTerm}
+                                                onChange={(e) => {
+                                                    const v = e.target.value;
+                                                    setSearchTerm(v);
+                                                    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+                                                    searchDebounceRef.current = setTimeout(() => {
+                                                        setSearchPage(1);
+                                                        searchUsers(v, 1);
+                                                    }, 300);
+                                                }}
+                                                placeholder="Search by name / email"
+                                                className="flex-1 rounded-md border px-2 py-1"
+                                            />
+                                        </div>
+                                        {searchLoading && (
+                                            <div className="text-sm text-muted-foreground">Searching...</div>
+                                        )}
+                                        {searchTerm.trim() !== "" && (
+                                            <>
+                                                {!searchLoading && searchResults.length === 0 && (
+                                                    <div className="text-sm text-muted-foreground">No users found</div>
+                                                )}
+                                                <ul className="mt-2 space-y-1 max-h-[50vh] overflow-y-auto pr-1">
+                                                    {searchResults.map((u, idx) => (
+                                                        <li key={u.id || u.user_id || u._id || u.email} className="cursor-pointer rounded p-1 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center justify-between" onClick={() => navigate(`/profile/${u.id || u.user_id || u._id || u.email}`)}>
+                                                            <div className="flex items-center gap-2">
+                                                                <Avatar className="h-8 w-8">
+                                                                    {u.avatar_url ? (
+                                                                        <AvatarImage src={u.avatar_url} alt={u.display_name || u.username} />
+                                                                    ) : (
+                                                                        <AvatarFallback>{(u.display_name || u.username || "U")[0].toUpperCase()}</AvatarFallback>
+                                                                    )}
+                                                                </Avatar>
+                                                                <div>
+                                                                    <div className="text-sm font-medium">{u.display_name || u.username || `User ${u.id || u.user_id || u._id || u.email}`}</div>
+                                                                    <div className="text-xs text-muted-foreground">{u.email || u.username}</div>
+                                                                </div>
+                                                            </div>
+                                                            <div>
+                                                                {u.isFriend ? (
+                                                                    <Button size="sm" variant="outline" disabled>Bạn bè</Button>
+                                                                ) : u.requested ? (
+                                                                    <Button size="sm" variant="outline" disabled>Đã gửi</Button>
+                                                                ) : u.sending ? (
+                                                                    <Button size="sm" variant="outline" disabled>Đang gửi...</Button>
+                                                                ) : (
+                                                                    <Button size="sm" onClick={(e) => { e.stopPropagation(); sendRequestFromSearch(u.id || u.user_id || u._id, idx); }}>Kết bạn</Button>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                                <div className="mt-4 flex items-center justify-end gap-2">
+                                                    <Button size="sm" variant="ghost" onClick={prevSearchPage} disabled={searchPage <= 1}>Previous</Button>
+                                                    <div className="text-sm text-muted-foreground">Page {searchPage} / {searchTotalPages}</div>
+                                                    <Button size="sm" variant="ghost" onClick={nextSearchPage} disabled={searchPage >= searchTotalPages}>Next</Button>
+                                                </div>
+                                            </>
+                                        )}
                                     </div>
                                 </CardContent>
                             </Card>
@@ -276,7 +438,6 @@ export default function Friends() {
                     </div>
                 </div>
             </main>
-            <Footer />
         </div>
     );
 }
