@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Users } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { toast } from "sonner";
 import { getFriends, removeFriend, sendFriendRequest, getPendingRequests, acceptFriendRequest } from "@/lib/api/friends";
 
 export default function Friends() {
+    const navigate = useNavigate();
     const [friends, setFriends] = useState([]);
     const [loading, setLoading] = useState(true);
     const [requests, setRequests] = useState([]);
@@ -138,14 +140,22 @@ export default function Friends() {
 
     return (
         <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
-            <Header />
             <main className="flex-1 flex justify-center items-start px-4 py-4">
                 <div className="w-full max-w-3xl py-6">
                     <div>
-                        <div className="flex gap-2 mb-4">
-                            <Button size="sm" variant={activeTab === "friends" ? "default" : "ghost"} onClick={() => setActiveTab("friends")}>Friends</Button>
-                            <Button size="sm" variant={activeTab === "requests" ? "default" : "ghost"} onClick={() => setActiveTab("requests")}>Requests</Button>
-                        </div>
+                                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                                    <div>
+                                        <h1 className="text-3xl font-bold flex items-center gap-2">
+                                            <Users className="h-8 w-8 text-primary" />
+                                            Friends
+                                        </h1>
+                                        <p className="text-sm text-muted-foreground mt-1">People you are connected with</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2 mb-4">
+                                    <Button size="sm" variant={activeTab === "friends" ? "default" : "ghost"} onClick={() => setActiveTab("friends")}>Friends</Button>
+                                    <Button size="sm" variant={activeTab === "requests" ? "default" : "ghost"} onClick={() => setActiveTab("requests")}>Requests</Button>
+                                </div>
 
                         {activeTab === "requests" ? (
                             <Card>
@@ -210,7 +220,8 @@ export default function Friends() {
                                             {friends.map((f) => (
                                                 <div
                                                     key={f.friendshipId}
-                                                    className="flex items-center justify-between gap-4 rounded-md px-3 py-2 hover:bg-accent/50 dark:hover:bg-accent/30"
+                                                    onClick={() => navigate(`/profile/${f.id}`)}
+                                                    className="flex items-center justify-between gap-4 rounded-md px-3 py-2 hover:bg-accent/50 dark:hover:bg-accent/30 cursor-pointer"
                                                 >
                                                     <div className="flex items-center gap-4">
                                                         <Avatar className="h-10 w-10 border border-border">
@@ -226,11 +237,11 @@ export default function Friends() {
                                                         </div>
                                                     </div>
                                                     <div className="flex gap-2">
-                                                        <Button variant="ghost" size="sm" onClick={() => (window.location.href = `/messages?user=${encodeURIComponent(f.id)}`)}>
+                                                        <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); window.location.href = `/messages?user=${encodeURIComponent(f.id)}`; }}>
                                                             Message
                                                         </Button>
                                                         {!f.removed ? (
-                                                            <Button variant="destructive" size="sm" onClick={() => unfriend(f.friendshipId)}>
+                                                            <Button variant="destructive" size="sm" onClick={(e) => { e.stopPropagation(); unfriend(f.friendshipId); }}>
                                                                 Unfriend
                                                             </Button>
                                                         ) : (
@@ -239,7 +250,7 @@ export default function Friends() {
                                                                     Đã gửi
                                                                 </Button>
                                                             ) : (
-                                                                <Button variant="default" size="sm" onClick={() => sendRequest(f.id, f.friendshipId)} disabled={sendingId === f.friendshipId}>
+                                                                <Button variant="default" size="sm" onClick={(e) => { e.stopPropagation(); sendRequest(f.id, f.friendshipId); }} disabled={sendingId === f.friendshipId}>
                                                                     {sendingId === f.friendshipId ? "Đang gửi..." : "Kết bạn"}
                                                                 </Button>
                                                             )
