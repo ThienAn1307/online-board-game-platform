@@ -79,7 +79,18 @@ export default function GameMenu() {
       memory: routes.memory,
       drawing: routes.drawing,
     };
-    return typeMap[baseType] || null;
+    
+    let route = typeMap[baseType] || null;
+    
+    // Add query params for gomoku variants
+    if (route && gameType.startsWith("gomoku")) {
+      const winCondition = gameType.replace("gomoku", ""); // "3", "4", or "5"
+      if (winCondition) {
+        route = `${route}?k=${winCondition}`;
+      }
+    }
+    
+    return route;
   };
 
   const renderCell = ({ row, col }) => {
