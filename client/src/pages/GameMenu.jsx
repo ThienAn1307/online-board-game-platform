@@ -7,10 +7,11 @@ import {
   Brain,
   Palette,
   Grid3x3,
-  LayoutGrid,
+  Grid2x2,
   Hash,
   Worm,
   AlertTriangle,
+  HashIcon,
 } from "lucide-react";
 import {
   gameMenuControllerAction,
@@ -56,7 +57,9 @@ export default function GameMenu() {
   }, []); // Empty dependency - only run on mount
 
   const GAME_ICONS = {
-    gomoku: { icon: Grid3x3, color: "text-red-500" },
+    gomoku5: { icon: Grid3x3, color: "text-red-500" },
+    gomoku4: { icon: Grid2x2, color: "text-red-400" },
+    gomoku3: { icon: Hash, color: "text-red-200" },
     snake: { icon: Worm, color: "text-green-500" },
     match3: { icon: Gem, color: "text-amber-500" },
     memory: { icon: Brain, color: "text-blue-500" },
@@ -71,17 +74,18 @@ export default function GameMenu() {
 
   // Map game type to route and query params
   const getGameRoute = (gameType) => {
-    const baseType = getBaseGameType(gameType);
     const typeMap = {
-      gomoku: routes.gomoku,
+      gomoku5: routes.gomoku,
+      gomoku4: routes.gomoku + "?k=4",
+      gomoku3: routes.gomoku + "?k=3",
       snake: routes.snake,
       match3: routes.match3,
       memory: routes.memory,
       drawing: routes.drawing,
     };
-    
-    let route = typeMap[baseType] || null;
-    
+
+    let route = typeMap[gameType] || null;
+
     // Add query params for gomoku variants
     if (route && gameType.startsWith("gomoku")) {
       const winCondition = gameType.replace("gomoku", ""); // "3", "4", or "5"
@@ -89,7 +93,7 @@ export default function GameMenu() {
         route = `${route}?k=${winCondition}`;
       }
     }
-    
+
     return route;
   };
 
@@ -109,8 +113,7 @@ export default function GameMenu() {
 
     if (gameIndex !== -1) {
       const game = games[gameIndex];
-      const baseType = getBaseGameType(game.type);
-      const gameConfig = GAME_ICONS[baseType] || {
+      const gameConfig = GAME_ICONS[game.type] || {
         icon: Grid3x3,
         color: "text-gray-500",
       };
