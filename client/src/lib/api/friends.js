@@ -74,3 +74,8 @@ export async function acceptFriendRequest(requestId) {
   }
   return res.json();
 }
+
+export async function rejectFriendRequest(requestId) {
+  // Reject is the same as remove friendship (DELETE endpoint handles both)
+  return removeFriend(requestId);
+}
