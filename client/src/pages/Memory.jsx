@@ -22,15 +22,31 @@ import { MatrixMenuCell } from "@/components/game/matrix/MatrixMenuCell";
 import { MatrixSlotCell } from "@/components/game/matrix/MatrixSlotCell";
 import { useGameSave } from "@/hooks/useGameSave";
 import { useGameShell } from "@/hooks/useGameShell";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function Memory() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const rows = parseInt(searchParams.get("rows") || "4");
-  const cols = parseInt(searchParams.get("cols") || "8");
+
+  // Get board size from game settings (default fallback)
+  const { width: defaultCols, height: defaultRows } = useGameBoardSize(
+    "memory",
+    { width: 8, height: 4 },
+  );
+
+  // Allow URL params to override, otherwise use admin settings
+  const rows = searchParams.get("rows")
+    ? parseInt(searchParams.get("rows"))
+    : defaultRows || 4;
+  const cols = searchParams.get("cols")
+    ? parseInt(searchParams.get("cols"))
+    : defaultCols || 8;
 
   /* State managed by shell: uiState, menuCursor, slotCursor, isReviewing */
 
+  // Use a key to derive state from rows/cols instead of useEffect
+  const gameKey = `${rows}x${cols}`;
+  const gameKeyRef = useRef(gameKey);
   const [state, setState] = useState(() => initMemoryGame(rows, cols));
   const [running, setRunning] = useState(false);
   const intervalRef = useRef(null);
@@ -38,17 +54,23 @@ export default function Memory() {
   const startRef = useRef(null);
   const [error, setError] = useState(null);
 
+  // Reset refs when gameKey changes
   useEffect(() => {
-    setState(initMemoryGame(rows, cols));
-    setRunning(false);
-    // setUiState("START_SCREEN"); // Handled by shell
-  }, [rows, cols]);
+    if (gameKeyRef.current !== gameKey) {
+      gameKeyRef.current = gameKey;
+      submittedRef.current = false;
+      startRef.current = null;
+    }
+  }, [gameKey]);
 
   const handleRestart = () => {
     setState(initMemoryGame(rows, cols));
     setRunning(false);
     shell.setUiState("PLAYING");
     setError(null);
+    submittedRef.current = false;
+    startRef.current = null;
+    gameKeyRef.current = gameKey;
   };
 
   const handleExit = () => {
@@ -74,8 +96,8 @@ export default function Memory() {
   };
 
   const shell = useGameShell({
-    rows,
-    cols,
+    rows: 4,
+    cols: 8,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -227,8 +249,8 @@ export default function Memory() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows,
-        cols,
+        rows: 4,
+        cols: 8,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -284,7 +306,7 @@ export default function Memory() {
       <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
         <div className="flex justify-between items-start w-full">
           <div className="flex flex-col items-start gap-1">
-            <h1 className="text-4xl font-black tracking-tight mb-2 bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
               Memory Game
             </h1>
             <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
@@ -332,8 +354,8 @@ export default function Memory() {
           {/* The Board */}
 
           <MatrixBoard
-            rows={state.rows}
-            cols={state.cols}
+            rows={shell.uiState === "PLAYING" ? state.rows : 4}
+            cols={shell.uiState === "PLAYING" ? state.cols : 8}
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}

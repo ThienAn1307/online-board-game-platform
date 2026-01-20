@@ -23,21 +23,34 @@ export default function Gomoku() {
   const [searchParams] = useSearchParams();
   const winCondition = parseInt(searchParams.get("k") || "5");
 
-  // Get board size from game settings
-  const { width: boardWidth, height: boardHeight } = useGameBoardSize("gomoku");
+  // Determine game type based on win condition
+  const gameType = `gomoku${winCondition}`;
 
-  const [gameState, setGameState] = useState({
+  // Get board size from game settings
+  const { width: boardWidth, height: boardHeight } = useGameBoardSize(
+    gameType,
+    { width: 15, height: 15 },
+  );
+
+  // Debug log to see what size is being used
+  useEffect(() => {
+    console.log(
+      `[Gomoku ${winCondition}] Board size from hook:`,
+      boardWidth,
+      "x",
+      boardHeight,
+    );
+  }, [boardWidth, boardHeight, winCondition]);
+
+  const [gameState, setGameState] = useState(() => ({
     cursor: { row: 0, col: 0 },
     gridData: {},
     currentPlayer: "X",
     winner: null,
-    rows: boardHeight,
-    cols: boardWidth,
     winCondition,
     showControls: false,
-  });
+  }));
 
-  const [error, setError] = useState(null);
   const submittedRef = useRef(false);
   const startRef = useRef(null);
 
@@ -81,17 +94,17 @@ export default function Gomoku() {
       gridData: {},
       currentPlayer: "X",
       winner: null,
-      rows: 10,
-      cols: 10,
       winCondition,
       showControls: false,
     });
     shell.setUiState("PLAYING");
+    submittedRef.current = false;
+    startRef.current = null;
   };
 
   const shell = useGameShell({
-    rows: gameState.rows,
-    cols: gameState.cols,
+    rows: 10,
+    cols: 10,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -115,12 +128,16 @@ export default function Gomoku() {
       }
 
       if (shell.uiState === "PLAYING") {
-        const newState = gomokuControllerAction(gameState, action);
+        // Pass rows and cols to the controller action
+        const stateWithSize = {
+          ...gameState,
+          rows: boardHeight || 15,
+          cols: boardWidth || 15,
+        };
+        const newState = gomokuControllerAction(stateWithSize, action);
         setGameState(newState);
-        setError(null);
       }
     } catch (error) {
-      setError(error.message);
       toast.error(error.message);
     }
   };
@@ -133,8 +150,8 @@ export default function Gomoku() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows: gameState.rows,
-        cols: gameState.cols,
+        rows: 10,
+        cols: 10,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -222,8 +239,8 @@ export default function Gomoku() {
           {/* The Board */}
 
           <MatrixBoard
-            rows={gameState.rows}
-            cols={gameState.cols}
+            rows={shell.uiState === "PLAYING" ? boardHeight || 15 : 10}
+            cols={shell.uiState === "PLAYING" ? boardWidth || 15 : 10}
             cursorPosition={activeCursor}
             gridData={gameState.gridData}
             renderCell={renderCell}

@@ -1,6 +1,24 @@
 // Central cache for games list
 let gamesCache = null;
 let gamesCachePromise = null;
+const cacheListeners = new Set();
+
+/**
+ * Subscribe to cache updates
+ * @param {Function} listener - Callback function when cache is cleared
+ * @returns {Function} Unsubscribe function
+ */
+export function subscribeToCache(listener) {
+    cacheListeners.add(listener);
+    return () => cacheListeners.delete(listener);
+}
+
+/**
+ * Notify all listeners that cache was cleared
+ */
+function notifyCacheCleared() {
+    cacheListeners.forEach(listener => listener());
+}
 
 /**
  * Fetch and cache games from API
@@ -78,6 +96,7 @@ export function getGameName(type) {
 export function clearGamesCache() {
     gamesCache = null;
     gamesCachePromise = null;
+    notifyCacheCleared();
 }
 
 /**
