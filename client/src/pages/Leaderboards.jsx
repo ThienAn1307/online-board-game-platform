@@ -393,6 +393,24 @@ export default function Leaderboards() {
                     <div className="text-right ml-4">
                       <div className="text-xl font-bold text-primary">
                         {entry.score.toLocaleString()}
+                        <span className="text-xs font-normal text-muted-foreground ml-1">
+                          {(() => {
+                            switch (selected) {
+                              case "gomoku5":
+                              case "gomoku4":
+                              case "gomoku3":
+                                return "games won";
+                              case "snake":
+                                return "apples ate";
+                              case "memory":
+                                return "seconds remaining";
+                              case "match3":
+                                return "points";
+                              default:
+                                return "points";
+                            }
+                          })()}
+                        </span>
                       </div>
                       {entry.time_elapsed !== undefined && (
                         <div className="text-xs text-muted-foreground">
