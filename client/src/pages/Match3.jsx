@@ -89,9 +89,12 @@ export default function Match3() {
     startRef.current = null;
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
   const shell = useGameShell({
-    rows,
-    cols,
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -215,8 +218,8 @@ export default function Match3() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows,
-        cols,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -309,8 +312,8 @@ export default function Match3() {
       <div className="flex flex-col md:flex-row gap-12 items-center grow">
         <div className="flex flex-col gap-8">
           <MatrixBoard
-            rows={state.rows}
-            cols={state.cols}
+            rows={shell.uiState === "PLAYING" ? state.rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? state.cols : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}

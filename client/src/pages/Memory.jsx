@@ -104,9 +104,12 @@ export default function Memory() {
     });
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
   const shell = useGameShell({
-    rows: 4,
-    cols: 8,
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -258,8 +261,8 @@ export default function Memory() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows: 4,
-        cols: 8,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -363,8 +366,8 @@ export default function Memory() {
           {/* The Board */}
 
           <MatrixBoard
-            rows={shell.uiState === "PLAYING" ? state.rows : 4}
-            cols={shell.uiState === "PLAYING" ? state.cols : 8}
+            rows={shell.uiState === "PLAYING" ? state.rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? state.cols : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}

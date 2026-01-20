@@ -132,9 +132,12 @@ export default function Gomoku() {
     startRef.current = null;
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
   const shell = useGameShell({
-    rows: 10,
-    cols: 10,
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -180,8 +183,8 @@ export default function Gomoku() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows: 10,
-        cols: 10,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -269,8 +272,8 @@ export default function Gomoku() {
           {/* The Board */}
 
           <MatrixBoard
-            rows={shell.uiState === "PLAYING" ? boardHeight || 15 : 10}
-            cols={shell.uiState === "PLAYING" ? boardWidth || 15 : 10}
+            rows={shell.uiState === "PLAYING" ? boardHeight || 15 : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? boardWidth || 15 : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={gameState.gridData}
             renderCell={renderCell}

@@ -150,9 +150,12 @@ export default function Snake() {
     });
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
   const shell = useGameShell({
-    rows,
-    cols,
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
     onRestart: handleRestart,
     onExit: () => navigate("/game"),
     onEnterSave: fetchSaves,
@@ -214,8 +217,8 @@ export default function Snake() {
     if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
         cell,
-        rows,
-        cols,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -316,8 +319,8 @@ export default function Snake() {
           {/* Board */}
 
           <MatrixBoard
-            rows={rows}
-            cols={cols}
+            rows={shell.uiState === "PLAYING" ? rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? cols : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={gridData}
             renderCell={renderCell}

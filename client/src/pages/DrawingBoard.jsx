@@ -79,9 +79,12 @@ export default function DrawingBoard() {
     shell.setUiState("PLAYING");
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
   const shell = useGameShell({
-    rows,
-    cols,
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
     onRestart: handleRestart,
     onEnterSave: fetchSaves,
     onConfirmSave,
@@ -120,8 +123,8 @@ export default function DrawingBoard() {
 
       const menuNode = MatrixMenuCell({
         cell: menuCell,
-        rows: currentState.rows,
-        cols: currentState.cols,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
         menuCursor: shell.menuCursor,
         options: shell.currentOptions,
       });
@@ -205,8 +208,8 @@ export default function DrawingBoard() {
           {/* The Board */}
 
           <MatrixBoard
-            rows={rows}
-            cols={cols}
+            rows={shell.uiState === "PLAYING" ? rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? cols : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={currentState.gridData}
             renderCell={renderCell}
