@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -42,13 +42,7 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
     board_height: 10,
   });
 
-  useEffect(() => {
-    if (open && game) {
-      fetchGameSettings();
-    }
-  }, [open, game]);
-
-  const fetchGameSettings = async () => {
+  const fetchGameSettings = useCallback(async () => {
     try {
       setLoading(true);
       const data = await getGameSettings(game.type);
@@ -73,7 +67,13 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [game]);
+
+  useEffect(() => {
+    if (open && game) {
+      fetchGameSettings();
+    }
+  }, [open, game, fetchGameSettings]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -119,7 +119,12 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
       // Clear games cache to force refresh
       clearGamesCache();
 
-      toast.success("Game settings updated successfully");
+      toast.success(
+        `Game settings updated successfully! Board size: ${formData.board_width}×${formData.board_height}`,
+        {
+          duration: 4000,
+        },
+      );
       onOpenChange(false);
       if (onSuccess) onSuccess();
     } catch (error) {
@@ -136,7 +141,7 @@ export function GameSettingsDialog({ game, open, onOpenChange, onSuccess }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-125">
         <DialogHeader>
           <DialogTitle>Game Settings</DialogTitle>
           <DialogDescription>
