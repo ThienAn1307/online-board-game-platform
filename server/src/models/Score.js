@@ -30,7 +30,7 @@ class Score extends BaseRepository {
     }
 
     // Gomoku games use incremental scoring (score = total games won)
-    // Update existing score entry instead of creating duplicates
+    // Server automatically increments the score for each win
     const isGomoku = /^gomoku[345]$/.test(gameType);
 
     if (isGomoku) {
@@ -39,8 +39,9 @@ class Score extends BaseRepository {
         .first();
 
       if (existing) {
+        const newScore = existing.score + scoreData.score;
         await this.db(this.tableName).where({ id: existing.id }).update({
-          score: payload.score,
+          score: newScore,
           time_elapsed: payload.time_elapsed,
           moves_count: payload.moves_count,
           updated_at: this.db.fn.now(),

@@ -3,7 +3,7 @@ import ReviewStats from "@/components/reviews/ReviewStats";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
 import { useState, useEffect, useRef } from "react";
-import { submitScore, fetchUserScore } from "@/lib/api/scores";
+import { submitScore } from "@/lib/api/scores";
 import { useGameController } from "@/hooks/useGameController";
 import { gomokuControllerAction } from "@/lib/games/gomoku";
 import { X, Circle } from "lucide-react";
@@ -62,13 +62,12 @@ export default function Gomoku() {
         if (gameState.winner === "X") {
           try {
             const gameId = `gomoku${winCondition}`;
-            const currentScore = await fetchUserScore(gameId);
-            const newScore = currentScore + 1;
+
             const elapsed = startRef.current
               ? Math.round((Date.now() - startRef.current) / 1000)
               : 0;
 
-            await submitScore(gameId, newScore, { time_elapsed: elapsed });
+            await submitScore(gameId, 1, { time_elapsed: elapsed });
           } catch (e) {
             console.error("Score submission error:", e);
           }
