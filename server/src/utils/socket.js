@@ -3,11 +3,19 @@ import { verifyToken } from "./jwt.js";
 
 let io = null;
 
-export function initSocket(server, options = {}) {
-  io = new Server(server, {
+export function initSocket(serverOrServers, options = {}) {
+  const serverIsArray = Array.isArray(serverOrServers);
+  const defaultOptions = {
     cors: { origin: true, credentials: true },
     ...options,
-  });
+  };
+
+  if (serverIsArray) {
+    io = new Server(defaultOptions);
+    serverOrServers.forEach((s) => io.attach(s));
+  } else {
+    io = new Server(serverOrServers, defaultOptions);
+  }
 
   io.use((socket, next) => {
     try {

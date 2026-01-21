@@ -45,15 +45,19 @@ if (startHTTPS) {
   // Create HTTPS server
   const httpsServer = https.createServer(httpsOptions, app);
 
-  initSocket(httpsServer);
-
   if (startHTTP) {
     // Create HTTP server as well (both mode)
     const httpServer = http.createServer(app);
 
+    // Initialize socket.io on both HTTPS and HTTP servers so clients
+    // connecting over either protocol can use realtime features.
+    initSocket([httpsServer, httpServer]);
+
     httpServer.listen(PORT, () => {
       console.log(`HTTP Server running on http://localhost:${PORT}`);
     });
+  } else {
+    initSocket(httpsServer);
   }
 
   httpsServer.listen(HTTPS_PORT, () => {

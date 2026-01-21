@@ -121,7 +121,8 @@ export default function Leaderboards() {
           (currentUser && currentUser.id) || (await getCurrentUser())?.id;
         if (!uid) throw new Error("Not authenticated");
         const data = await getUserScores(uid, game);
-        const items = data?.scores || [];
+        let items = data?.scores || [];
+        items = items.slice().sort((a, b) => (b.score || 0) - (a.score || 0));
         const meta = { global_rank: data?.global_rank ?? null };
         setBoards((b) => ({ ...b, me: { ...b.me, [game]: { items, meta } } }));
       }
@@ -403,7 +404,7 @@ export default function Leaderboards() {
                               case "snake":
                                 return "apples ate";
                               case "memory":
-                                return "seconds remaining";
+                                return "points";
                               case "match3":
                                 return "points";
                               default:
