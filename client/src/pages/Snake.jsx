@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { submitScore } from "@/lib/api/scores";
+import ReviewStats from "@/components/reviews/ReviewStats";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "../components/game/MoveEnterControlPanel";
@@ -9,13 +10,8 @@ import {
   snakeControllerAction,
 } from "../lib/games/snake";
 import { useGameController } from "../hooks/useGameController";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { gameControls } from "@/lib/games/game-menu";
+import { Button } from "@/components/ui/button";
+import { GameControlsDialog } from "@/components/game/GameControlsDialog";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
 import { toast, Toaster } from "sonner";
@@ -30,19 +26,24 @@ import {
   MatrixSlotCell,
   getSlotPosition,
 } from "@/components/game/matrix/MatrixSlotCell";
-import { saveGame, loadGame } from "@/lib/gameService";
+import { useGameShell } from "@/hooks/useGameShell";
+import { useGameSave } from "@/hooks/useGameSave";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function Snake() {
   const navigate = useNavigate();
-  const rows = 15;
-  const cols = 15;
 
-  const [uiState, setUiState] = useState("START_SCREEN");
-  const [menuCursor, setMenuCursor] = useState(0);
-  const [slotCursor, setSlotCursor] = useState(0);
-  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+  // Get board size from game settings
+  const { width: cols, height: rows } = useGameBoardSize("snake", {
+    width: 15,
+    height: 15,
+  });
+
+  /* State managed by shell */
 
   const [state, setState] = useState(() => initSnakeGame(rows, cols));
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState(null);
 
   const stateRef = useRef(state);
   const directionChangedRef = useRef(false);
@@ -60,10 +61,10 @@ export default function Snake() {
         ? Math.round((Date.now() - startRef.current) / 1000)
         : 0;
       submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
-        () => {}
+        () => {},
       );
     }
-  }, [state.gameOver]);
+  }, [state.gameOver, state.score]);
 
   // Track start time when direction first set, reset on restart
   useEffect(() => {
@@ -85,10 +86,10 @@ export default function Snake() {
         ? Math.round((Date.now() - startRef.current) / 1000)
         : 0;
       submitScore("snake", state.score || 0, { time_elapsed: elapsed }).catch(
-        () => {}
+        () => {},
       );
     }
-  }, [state.gameOver]);
+  }, [state.gameOver, state.score]);
 
   // Track start time when direction first set, reset on restart
   useEffect(() => {
@@ -106,7 +107,7 @@ export default function Snake() {
   // Auto-move snake logic
   useEffect(() => {
     const interval = setInterval(() => {
-      if (uiState !== "PLAYING") return;
+      if (!running) return; // Only run if game is "running"
 
       if (stateRef.current.gameOver) return;
 
@@ -116,163 +117,88 @@ export default function Snake() {
     }, 200);
 
     return () => clearInterval(interval);
-  }, [uiState]);
+  }, [running]);
 
   const handleRestart = () => {
     setState(initSnakeGame(rows, cols));
-    directionChangedRef.current = false;
-    setUiState("PLAYING");
+    setState(initSnakeGame(rows, cols));
+    setRunning(false);
+    shell.setUiState("PLAYING");
   };
 
-  const handleExit = () => {
-    navigate("/game");
+  const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } =
+    useGameSave("snake");
+
+  const onConfirmSave = async (slotIndex) => {
+    const preview = `Score: ${state.score}`;
+    const isCompleted = state.gameOver === true;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      rows,
+      cols,
+    );
+    if (success) shell.setUiState("MENU");
   };
 
-  const fetchSaves = async () => {
-    try {
-      const gameKey = "snake";
-      const data = await loadGame(gameKey);
-      if (data && data.state_data && data.state_data.slots) {
-        setServerSaveData(data.state_data);
-      } else {
-        setServerSaveData({ slots: {} });
-      }
-    } catch (err) {
-      console.error("Failed to fetch saves", err);
-      setServerSaveData({ slots: {} });
-    }
-  };
-
-  const handleSaveToSlot = async (slotIndex) => {
-    const newSlots = { ...serverSaveData.slots };
-    newSlots[slotIndex] = {
-      ...state,
-      timestamp: new Date().toISOString(),
-      preview: `Score: ${state.score}`,
-    };
-
-    const newData = { ...serverSaveData, slots: newSlots };
-    const gameKey = "snake";
-
-    try {
-      await saveGame(gameKey, newData);
-      setServerSaveData(newData);
-      toast.success(`Game saved to Slot ${slotIndex + 1}`);
-      setUiState("MENU");
-    } catch (err) {
-      toast.error("Failed to save game");
-    }
-  };
-
-  const handleLoadFromSlot = (slotIndex) => {
-    const slotData = serverSaveData.slots[slotIndex];
-    if (slotData) {
-      setState(slotData);
-      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
-      setUiState("PLAYING");
-    } else {
-      toast.error("Slot is empty!");
-    }
-  };
-
-  const handleMenuAction = async (action) => {
-    const currentOptions =
-      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-
-    if (action === "LEFT") {
-      setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1
-      );
-    } else if (action === "RIGHT") {
-      setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0
-      );
-    } else if (action === "ENTER") {
-      const selected = currentOptions[menuCursor];
-
-      if (selected.action === "START") handleRestart();
-      else if (selected.action === "RESUME") setUiState("PLAYING");
-      else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "HELP") {
-        setState((prev) => ({ ...prev, showControls: true }));
-      } else if (selected.action === "SAVE") {
-        await fetchSaves();
-        setUiState("SAVE_SELECT");
-        setSlotCursor(0);
-      } else if (selected.action === "LOAD") {
-        await fetchSaves();
-        setUiState("LOAD_SELECT");
-        setSlotCursor(0);
-      }
-    } else if (action === "BACK") {
-      if (uiState === "MENU") setUiState("PLAYING");
-      if (uiState === "START_SCREEN") handleExit();
-    }
-  };
-
-  const handleSlotAction = (action) => {
-    if (action === "BACK") {
-      const hasStarted = state.direction || state.score > 0;
-      setUiState(hasStarted ? "MENU" : "START_SCREEN");
-      return;
-    }
-
-    if (action === "UP") {
-      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
-    } else if (action === "DOWN") {
-      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
-    } else if (action === "LEFT") {
-      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
-    } else if (action === "RIGHT") {
-      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
-    } else if (action === "ENTER") {
-      if (uiState === "SAVE_SELECT") {
-        handleSaveToSlot(slotCursor);
-      } else if (uiState === "LOAD_SELECT") {
-        handleLoadFromSlot(slotCursor);
-      }
-    }
-  };
-
-  const handleGameAction = (action) => {
-    if (action === "BACK") {
-      setUiState("MENU");
-      setMenuCursor(0);
-      return;
-    }
-
-    if (uiState !== "PLAYING") return;
-
-    if (directionChangedRef.current) return;
-
-    setState((prevState) => {
-      const newState = snakeControllerAction(prevState, action);
-      if (newState.direction !== prevState.direction) {
-        directionChangedRef.current = true;
-      }
-      return newState;
+  const onConfirmLoad = (slotIndex) => {
+    loadFromSlot(slotIndex, (data) => {
+      setState(data);
+      shell.setUiState("PLAYING");
     });
   };
 
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
+  const shell = useGameShell({
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
+    onRestart: handleRestart,
+    onExit: () => navigate("/game"),
+    onEnterSave: fetchSaves,
+    onConfirmSave,
+    onEnterLoad: fetchSaves,
+    onConfirmLoad,
+    onHint: () =>
+      setState((prev) => ({ ...prev, showControls: !prev.showControls })),
+    START_MENU_OPTIONS,
+    MENU_OPTIONS,
+  });
+
   const controllerAction = (action) => {
-    if (action === "HINT") {
-      setState((prev) => ({ ...prev, showControls: !prev.showControls }));
+    if (shell.processShellAction(action)) return;
+
+    if (action === "BACK" && shell.uiState === "PLAYING") {
+      shell.setUiState("MENU");
+      shell.setMenuCursor(0);
       return;
     }
 
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      handleMenuAction(action);
-    } else if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      handleSlotAction(action);
-    } else {
-      handleGameAction(action);
+    if (shell.uiState === "PLAYING") {
+      if (!running && ["UP", "DOWN", "LEFT", "RIGHT"].includes(action)) {
+        setRunning(true);
+      }
+
+      if (directionChangedRef.current) return;
+
+      setState((prevState) => {
+        const newState = snakeControllerAction(prevState, action);
+        if (newState.direction !== prevState.direction) {
+          directionChangedRef.current = true;
+        }
+        return newState;
+      });
+      setError(null);
     }
   };
 
   useGameController(controllerAction);
 
   const gridData = {};
-  if (uiState === "PLAYING") {
+  if (shell.uiState === "PLAYING") {
     // Add snake to grid
     state.snake.forEach((segment, index) => {
       gridData[`${segment.row}-${segment.col}`] = {
@@ -287,33 +213,29 @@ export default function Snake() {
   }
 
   const renderCell = ({ data, row, col }) => {
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      const options =
-        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-      const menuCell = { data: null, row, col };
-
+    const cell = { data, row, col };
+    if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
-        cell: menuCell,
-        rows,
-        cols,
-        menuCursor,
-        options,
+        cell,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
+        menuCursor: shell.menuCursor,
+        options: shell.currentOptions,
       });
       if (menuNode) return menuNode;
     }
 
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      const slotCell = { data: null, row, col };
+    if (shell.uiState === "SAVE_SELECT" || shell.uiState === "LOAD_SELECT") {
       const slotNode = MatrixSlotCell({
-        cell: slotCell,
-        slotCursor,
+        cell,
+        slotCursor: shell.slotCursor,
         serverSaveData,
       });
       if (slotNode) return slotNode;
       return null;
     }
 
-    if (uiState === "PLAYING") {
+    if (shell.uiState === "PLAYING") {
       if (data?.type === "snake") {
         return (
           <div
@@ -339,113 +261,99 @@ export default function Snake() {
 
   // Calculate cursor for MatrixBoard
   // Note: Snake doesn't really use a "cursor" in the traditional sense, but we need one for Menu/Slot.
-
-  const options =
-    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-  const activeCursor =
-    uiState === "MENU" || uiState === "START_SCREEN"
-      ? getMenuPosition(menuCursor, rows, cols, options)
-      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-      ? getSlotPosition(slotCursor)
-      : { row: -1, col: -1 };
+  const activeCursor = shell.activeCursor || { row: -1, col: -1 };
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
       <Toaster position="top-center" />
 
-      <div className="flex flex-col justify-center items-center gap-2">
-        <h1 className="text-3xl font-bold">Snake Game</h1>
-        {uiState === "PLAYING" && (
-          <div className="h-8 flex items-center justify-center">
-            {!state.direction && !state.gameOver && (
-              <div className="text-gray-500 text-sm">
-                Press any arrow key to start
-              </div>
-            )}
+      <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
+        <div className="flex justify-between items-start w-full">
+          <div className="flex flex-col items-start gap-1">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Snake Game
+            </h1>
+            <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
+              {shell.uiState === "PLAYING" &&
+              !state.direction &&
+              !state.gameOver ? (
+                <span>Press any arrow key to start</span>
+              ) : (
+                <span>Eat apples to grow!</span>
+              )}
+            </div>
           </div>
-        )}
-        {uiState !== "PLAYING" && (
-          <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "START_SCREEN"
+
+          <ReviewStats
+            gameId="snake"
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
+          />
+        </div>
+
+        {shell.uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
+            {shell.uiState === "START_SCREEN"
               ? "START MENU"
-              : uiState === "MENU"
-              ? "PAUSE MENU"
-              : uiState === "SAVE_SELECT"
-              ? "SELECT SLOT TO SAVE"
-              : "SELECT SLOT TO LOAD"}
+              : shell.uiState === "MENU"
+                ? "PAUSE MENU"
+                : shell.uiState === "SAVE_SELECT"
+                  ? "SELECT SLOT TO SAVE"
+                  : "SELECT SLOT TO LOAD"}
           </div>
         )}
       </div>
 
-      <Dialog
+      <GameControlsDialog
         open={state.showControls}
         onOpenChange={(open) => {
           if (!open) controllerAction("HINT");
         }}
-      >
-        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
-          <DialogHeader className="items-center space-y-6 pb-4">
-            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
-              Snake Controls
-            </DialogTitle>
-            <div className="w-full">
-              <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                {gameControls["snake"]?.map((control, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                      {index + 1}
-                    </span>
-                    <span>{control}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+        gameId="snake"
+        title="Snake Controls"
+      />
 
       <div className="flex flex-col md:flex-row gap-12 items-center">
         <div className="flex flex-col gap-8">
           {/* Board */}
 
           <MatrixBoard
-            rows={rows}
-            cols={cols}
+            rows={shell.uiState === "PLAYING" ? rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? cols : MENU_COLS}
+            cursorPosition={activeCursor}
             gridData={gridData}
             renderCell={renderCell}
-            cursorPosition={activeCursor}
-            showLines={uiState === "PLAYING"}
-            density="high"
+            showLines={shell.uiState === "PLAYING"}
+            density="medium"
           />
 
-          {/* Info Card */}
+          {/* Info Card - Only visible in non-PLAYING states */}
           <GameInfoCard
-            visible={uiState !== "PLAYING"}
+            visible={shell.uiState !== "PLAYING"}
             title={
-              uiState === "MENU" || uiState === "START_SCREEN"
-                ? options[menuCursor]?.label
-                : uiState === "SAVE_SELECT"
-                ? `Save to Slot ${slotCursor + 1}`
-                : uiState === "LOAD_SELECT"
-                ? `Load from Slot ${slotCursor + 1}`
-                : "Game Menu"
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN"
+                ? shell.currentOptions[shell.menuCursor]?.label
+                : shell.uiState === "SAVE_SELECT"
+                  ? `Save to Slot ${shell.slotCursor + 1}`
+                  : shell.uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${shell.slotCursor + 1}`
+                    : "Game Menu"
             }
             description={
-              uiState === "MENU" || uiState === "START_SCREEN" ? (
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
-              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
-                serverSaveData.slots[slotCursor] ? (
+              ) : shell.uiState === "SAVE_SELECT" ||
+                shell.uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[shell.slotCursor] ? (
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp
+                        serverSaveData.slots[shell.slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
-                      {serverSaveData.slots[slotCursor].preview}
+                      {serverSaveData.slots[shell.slotCursor].preview}
                     </div>
                   </>
                 ) : (
@@ -464,15 +372,11 @@ export default function Snake() {
             title="Game Over"
             description={`You hit a wall or yourself! Final Score: ${state.score}`}
             onRestart={handleRestart}
-            onExit={handleExit}
+            onExit={shell.handleExit}
           />
         ) : (
           <MoveEnterControlPanel onAction={controllerAction} />
         )}
-      </div>
-
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Score: {state.score}
       </div>
     </div>
   );

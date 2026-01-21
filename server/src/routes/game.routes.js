@@ -219,9 +219,11 @@ router.get("/:id", gameController.getGameById);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *       - in: query
  *         name: page
  *         schema:
@@ -332,9 +334,11 @@ router.get("/:gameId/reviews", reviewController.getGameReviews);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *     responses:
  *       200:
  *         description: Rating summary retrieved successfully
@@ -403,9 +407,11 @@ router.use(authenticate);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *     requestBody:
  *       required: true
  *       content:
@@ -515,9 +521,11 @@ router.post("/:gameId/reviews", reviewController.createReview);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *     responses:
  *       200:
  *         description: Review retrieved successfully
@@ -594,9 +602,11 @@ router.get("/:gameId/reviews/me", reviewController.getUserReview);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *     requestBody:
  *       required: true
  *       content:
@@ -700,9 +710,11 @@ router.put("/:gameId/reviews", reviewController.updateReview);
  *         name: gameId
  *         required: true
  *         schema:
- *           type: integer
- *         description: Game ID
- *         example: 1
+ *           oneOf:
+ *             - type: integer
+ *             - type: string
+ *         description: Game ID or Game Type (e.g., 'gomoku5')
+ *         example: 'gomoku5'
  *     responses:
  *       200:
  *         description: Review deleted successfully

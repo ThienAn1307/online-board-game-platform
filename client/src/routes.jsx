@@ -6,8 +6,18 @@ import Memory from "./pages/Memory";
 import Match3 from "./pages/Match3";
 import Snake from "./pages/Snake";
 import GameMenu from "./pages/GameMenu";
+import AdminLayout from "./components/admin/AdminLayout";
 import AdminDashboard from "./pages/AdminDashboard";
+import UserManagement from "./pages/admin/UserManagement";
+import GameManagement from "./pages/admin/GameManagement";
+import ReviewManagement from "./pages/admin/ReviewManagement";
+import SystemSettings from "./pages/admin/SystemSettings";
 import Leaderboards from "./pages/Leaderboards";
+import Profile from "./pages/Profile";
+import Friends from "./pages/Friends";
+import Achievements from "./pages/Achievements";
+import UserAchievements from "./pages/UserAchievements";
+import Messages from "./pages/Messages";
 
 import Login from "./pages/Login";
 import Register from "./pages/Register";
@@ -59,12 +69,88 @@ export const router = createBrowserRouter([
       },
       {
         path: "leaderboards",
-        element: <Leaderboards />,
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Leaderboards />,
+          },
+        ],
+      },
+      {
+        path: "profile",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Profile />,
+          },
+          {
+            path: ":userId",
+            element: <Profile />,
+          },
+          {
+            path: ":userId/achievements",
+            element: <UserAchievements />,
+          },
+        ],
+      },
+      {
+        path: "friends",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Friends />,
+          },
+        ],
+      },
+      {
+        path: "achievements",
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Achievements />,
+          },
+        ],
+      },
+      {
+        path: routes.messages,
+        element: <Layout />,
+        children: [
+          {
+            index: true,
+            element: <Messages />,
+          },
+        ],
       },
       {
         path: routes.admin,
-        element: <AdminDashboard />,
+        element: <AdminLayout />,
         loader: requireAdmin,
+        children: [
+          {
+            index: true,
+            element: <AdminDashboard />,
+          },
+          {
+            path: "users",
+            element: <UserManagement />,
+          },
+          {
+            path: "games",
+            element: <GameManagement />,
+          },
+          {
+            path: "reviews",
+            element: <ReviewManagement />,
+          },
+          {
+            path: "settings",
+            element: <SystemSettings />,
+          },
+        ],
       },
     ],
   },

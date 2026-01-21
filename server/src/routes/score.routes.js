@@ -131,7 +131,12 @@ router.get("/friends", scoreController.getFriendsScores);
  * /scores:
  *   post:
  *     summary: Submit new score
- *     description: Submit a new score for a completed game
+ *     description: |
+ *       Submit a new score for a completed game.
+ *
+ *       **Note for Gomoku games (gomoku3, gomoku4, gomoku5):**
+ *       The server automatically handles incremental scoring. Submit score=1 for each win.
+ *       The server will find the existing score entry and add the submitted value to it.
  *     tags:
  *       - Scores
  *     security:

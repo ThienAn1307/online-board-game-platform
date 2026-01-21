@@ -1,8 +1,17 @@
+import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import Header from "./Header";
 import Footer from "./Footer";
+import { fetchGames } from "@/lib/gamesCache";
 
 const Layout = () => {
+  // Preload games cache on app start
+  useEffect(() => {
+    fetchGames().catch((err) => {
+      console.error("Failed to preload games:", err);
+    });
+  }, []);
+
   return (
     <div className="flex min-h-screen flex-col bg-zinc-50 dark:bg-zinc-950">
       <Header />

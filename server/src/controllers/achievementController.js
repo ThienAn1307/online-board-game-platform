@@ -1,6 +1,7 @@
 import Achievement from "../models/Achievement.js";
 import User from "../models/User.js";
 import knex from "../db/connection.js";
+import PrivacyService from "../services/PrivacyService.js";
 
 /**
  * Get current user's achievements
@@ -43,16 +44,21 @@ export async function getMyAchievements(req, res, next) {
  */
 export async function getUserAchievements(req, res, next) {
     try {
-        const { id } = req.params;
+        // Support both routes: /users/:id/achievements and /achievements/user/:userId
+        const paramId = req.params.userId ?? req.params.id;
         const viewerId = req.user ? req.user.id : null;
-        const targetUserId = parseInt(id);
+        const isAdmin = req.user ? (req.user.is_admin === true || req.user.is_admin === 1) : false;
+        const targetUserId = Number.isFinite(Number(paramId)) ? parseInt(paramId) : null;
         const page = parseInt(req.query.page) || 1;
         const limit = parseInt(req.query.limit) || 20;
         const offset = (page - 1) * limit;
 
-        // 1. Check global privacy
-        const PrivacyService = (await import("../services/PrivacyService.js")).default;
-        const canView = await PrivacyService.canViewField(targetUserId, 'achievements', viewerId);
+        // 1. Check global privacy (admin bypass)
+        if (targetUserId === null) {
+            return res.status(400).json({ error: 'Invalid user id' });
+        }
+
+        const canView = await PrivacyService.canViewAchievements(targetUserId, viewerId, isAdmin);
 
         if (!canView) {
             // If private, return empty or limit info?

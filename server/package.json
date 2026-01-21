@@ -6,14 +6,20 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon -e js,env --env-file .env src/server.js",
+    "dev:http": "set SERVER_MODE=http&& nodemon -e js,env --env-file .env src/server.js",
+    "dev:https": "set SERVER_MODE=https&& nodemon -e js,env --env-file .env src/server.js",
     "start": "node --env-file .env src/server.js",
+    "start:http": "set SERVER_MODE=http&& node --env-file .env src/server.js",
+    "start:https": "set SERVER_MODE=https&& node --env-file .env src/server.js",
     "start:front": "cd ../client && npm run dev",
     "start:back": "cd ../server && npm run dev",
     "start:both": "concurrently \"npm run start:front\" \"npm run start:back\"",
     "migrate": "cd src/db && npx knex migrate:latest --knexfile ./knexfile.js",
     "migrate:rollback": "cd src/db && npx knex migrate:rollback --knexfile ./knexfile.js",
     "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js",
-    "seed": "node src/db/seeds/seed_data.js"
+    "seed": "node src/db/seeds/seed_data.js",
+    "cert:generate": "node scripts/generate-cert.js",
+    "cert:info": "openssl x509 -in cert/cert.pem -text -noout"
   },
   "keywords": [
     "board-game",
@@ -35,12 +41,14 @@
     "knex": "^3.1.0",
     "nodemailer": "^7.0.12",
     "pg": "^8.13.1",
+    "socket.io": "^4.8.3",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "yamljs": "^0.3.0"
   },
   "devDependencies": {
     "axios": "^1.13.2",
+    "node-forge": "^1.3.3",
     "nodemon": "^3.1.7"
   }
 }

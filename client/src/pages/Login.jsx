@@ -13,7 +13,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
-import { toast } from "sonner";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { toast, Toaster } from "sonner";
 import { routes } from "@/routes";
 
 const loginSchema = z.object({
@@ -58,12 +59,51 @@ export default function Login() {
       if (!response.ok) {
         const errorMessage = result.error || "Login failed";
 
-        if (errorMessage === "Invalid credentials") {
-          setError("identifier", { type: "server", message: errorMessage });
-          setError("password", { type: "server", message: errorMessage });
+        // Handle invalid credentials
+        if (
+          errorMessage === "Invalid credentials" ||
+          errorMessage.toLowerCase().includes("invalid") ||
+          errorMessage.toLowerCase().includes("incorrect")
+        ) {
+          setError("identifier", {
+            type: "server",
+            message: "Invalid username/email or password",
+          });
+          setError("password", {
+            type: "server",
+            message: "Invalid username/email or password",
+          });
+          toast.error("Invalid username/email or password. Please try again.");
           return;
         }
 
+        // Handle account not found
+        if (
+          errorMessage.toLowerCase().includes("not found") ||
+          errorMessage.toLowerCase().includes("does not exist")
+        ) {
+          setError("identifier", {
+            type: "server",
+            message: "Account not found",
+          });
+          toast.error("Account not found. Please check your credentials.");
+          return;
+        }
+
+        // Handle account inactive/locked
+        if (
+          errorMessage.toLowerCase().includes("inactive") ||
+          errorMessage.toLowerCase().includes("locked") ||
+          errorMessage.toLowerCase().includes("disabled")
+        ) {
+          toast.error(
+            "Your account is inactive or locked. Please contact support.",
+          );
+          return;
+        }
+
+        // Generic error
+        toast.error(errorMessage);
         throw new Error(errorMessage);
       }
 
@@ -82,7 +122,13 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-slate-100 dark:bg-slate-950 p-4">
+    <div className="flex items-center justify-center min-h-screen bg-slate-100 dark:bg-slate-950 p-4 relative">
+      {/* Theme Toggle - Top Right */}
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      <Toaster position="top-center" />
+
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="text-2xl">Login</CardTitle>
@@ -94,9 +140,9 @@ export default function Login() {
           <CardContent className="grid gap-4">
             <FormField
               id="identifier"
-              label="Email or Username"
+              label="Username"
               type="text"
-              placeholder="user@example.com or username"
+              placeholder="Enter your username"
               error={errors.identifier}
               {...register("identifier")}
             />
@@ -104,6 +150,7 @@ export default function Login() {
               id="password"
               label="Password"
               type="password"
+              placeholder="********"
               error={errors.password}
               {...register("password")}
             />

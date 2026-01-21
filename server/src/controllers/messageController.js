@@ -1,4 +1,6 @@
 import Message from "../models/Message.js";
+import User from "../models/User.js";
+import { getIO } from "../utils/socket.js";
 
 /**
  * Get user's messages (inbox)
@@ -63,6 +65,16 @@ export async function sendMessage(req, res, next) {
 
         const message = await Message.sendMessage(senderId, receiver_id, content);
 
+        try {
+            const io = getIO();
+            io.to(`user:${receiver_id}`).emit("notification:new", {
+                type: "message",
+                message,
+            });
+        } catch (err) {
+            // ignore if socket not initialized
+        }
+
         res.status(201).json({
             message: "Message sent successfully",
             data: message,
@@ -81,6 +93,18 @@ export async function markAsRead(req, res, next) {
         const userId = req.user.id;
 
         const message = await Message.markAsRead(id, userId);
+
+        try {
+            const io = getIO();
+            if (message && message.from_user_id) {
+                io.to(`user:${message.from_user_id}`).emit("message:read", {
+                    message_id: message.message_id || id,
+                    reader_id: userId,
+                });
+            }
+        } catch (err) {
+            // ignore if socket not initialized
+        }
 
         res.json({
             message: "Message marked as read",
@@ -113,5 +137,36 @@ export async function deleteMessage(req, res, next) {
         res.json({ message: "Message deleted successfully" });
     } catch (error) {
         next(error);
+    }
+}
+
+/**
+ * Create or get a conversation (lightweight)
+ */
+export async function createConversation(req, res, next) {
+    try {
+        const userId = req.user.id;
+        const { participant_id } = req.body;
+
+        if (!participant_id) return res.status(400).json({ error: "participant_id is required" });
+
+        if (String(participant_id) === String(userId)) {
+            return res.status(400).json({ error: "Cannot create conversation with yourself" });
+        }
+
+        const other = await User.findById(participant_id);
+        if (!other) return res.status(404).json({ error: "User not found" });
+
+        const a = Number(userId);
+        const b = Number(participant_id);
+        const convId = a < b ? `${a}-${b}` : `${b}-${a}`;
+
+        res.status(201).json({
+            conversation_id: convId,
+            participants: [userId, participant_id],
+            participant: User.sanitizeUser(other),
+        });
+    } catch (err) {
+        next(err);
     }
 }

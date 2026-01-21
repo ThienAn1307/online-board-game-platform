@@ -14,11 +14,18 @@ export function useGameController(onAction) {
         onAction(action);
       }
     },
-    [onAction]
+    [onAction],
   );
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) {
+        if (e.key === "Escape") {
+          e.target.blur();
+        }
+        return;
+      }
+
       if (
         [
           "ArrowUp",

@@ -12,30 +12,22 @@
  * @returns {Object} New state (shallow copy of changed fields)
  */
 export const gameMenuControllerAction = (state, action) => {
-  const { gridData, cursor, rows, cols, hoveringGame, showControls } = state;
-  let newGridData = { ...gridData };
-  let newCursor = { ...cursor };
-  let newHoveringGame = hoveringGame;
+  const { menuCursor, showControls } = state;
+  let newMenuCursor = menuCursor;
   let newShowControls = showControls;
 
   switch (action) {
     case "LEFT":
-      newCursor.col = Math.max(0, cursor.col - 1);
-      newHoveringGame = getHoveringGame(newCursor);
+      newMenuCursor = menuCursor > 0 ? menuCursor - 1 : GAME_ITEMS.length - 1;
       break;
     case "RIGHT":
-      newCursor.col = Math.min(cols - 1, cursor.col + 1);
-      newHoveringGame = getHoveringGame(newCursor);
+      newMenuCursor = menuCursor < GAME_ITEMS.length - 1 ? menuCursor + 1 : 0;
       break;
     case "ENTER":
-      const gameAtCursor = getHoveringGame(cursor);
-      if (gameAtCursor) {
-        return {
-          ...state,
-          selectedGame: gameAtCursor,
-        };
-      }
-      break;
+      return {
+        ...state,
+        selectedGame: GAME_ITEMS[menuCursor],
+      };
     case "BACK":
       break;
     case "HINT":
@@ -46,23 +38,44 @@ export const gameMenuControllerAction = (state, action) => {
   }
 
   return {
-    cursor: newCursor,
-    gridData: newGridData,
-    rows,
-    cols,
-    hoveringGame: newHoveringGame,
+    ...state,
+    menuCursor: newMenuCursor,
     showControls: newShowControls,
   };
 };
 
-export const gameMenuPositions = {
-  gomoku5: { row: 2, col: 1 },
-  gomoku4: { row: 2, col: 3 },
-  gomoku3: { row: 2, col: 5 },
-  snake: { row: 2, col: 7 },
-  match3: { row: 2, col: 9 },
-  memory: { row: 2, col: 11 },
-  drawing: { row: 2, col: 13 },
+export const GAME_ITEMS = [
+  "gomoku5",
+  "gomoku4",
+  "gomoku3",
+  "snake",
+  "match3",
+  "memory",
+  "drawing",
+];
+
+export const getGameMenuPosition = (index, rows, cols, totalGames = GAME_ITEMS.length) => {
+  // Try spacing 2 first
+  let spacing = 2;
+  let width = (totalGames - 1) * spacing + 1;
+  let remaining = cols - width;
+
+  // If spacing 2 yields odd remaining space (asymmetric), check if spacing 1 yields even remaining space (symmetric)
+  if (remaining % 2 !== 0) {
+    const width1 = (totalGames - 1) * 1 + 1;
+    const remaining1 = cols - width1;
+    if (remaining1 % 2 === 0) {
+      spacing = 1;
+      width = width1;
+      remaining = remaining1;
+    }
+  }
+
+  // Calculate startCol to center the content
+  const startCol = Math.floor(remaining / 2);
+  const startRow = Math.floor(rows / 2);
+
+  return { row: startRow, col: startCol + index * spacing };
 };
 
 export const gameControls = {
@@ -102,6 +115,10 @@ export const gameControls = {
     "Draw: Keyboard or On Screen 'Enter' to cycle between 5 different colors",
     "Creativity: Unlimited",
   ],
+  default: [
+    "Move: Use Keyboard or On Screen Arrow Keys to navigate",
+    "Select: Keyboard or On Screen 'Enter' to open that game menu",
+  ],
 };
 
 export const gameHints = {
@@ -115,34 +132,9 @@ export const gameHints = {
   drawing: "Express your creativity on a digital canvas.",
 };
 
-const getHoveringGame = (cursor) => {
-  const { row, col } = cursor;
-
-  const entry = Object.entries(gameMenuPositions).find(
-    ([_, position]) => position.row === row && position.col === col
-  );
-  return entry ? entry[0] : null;
-};
-
 export const gameMenuInitialState = {
-  cursor: { row: 2, col: 1 },
-  gridData: {
-    [`${gameMenuPositions.gomoku5.row}-${gameMenuPositions.gomoku5.col}`]:
-      "gomoku5",
-    [`${gameMenuPositions.gomoku4.row}-${gameMenuPositions.gomoku4.col}`]:
-      "gomoku4",
-    [`${gameMenuPositions.gomoku3.row}-${gameMenuPositions.gomoku3.col}`]:
-      "gomoku3",
-    [`${gameMenuPositions.snake.row}-${gameMenuPositions.snake.col}`]: "snake",
-    [`${gameMenuPositions.match3.row}-${gameMenuPositions.match3.col}`]:
-      "match3",
-    [`${gameMenuPositions.memory.row}-${gameMenuPositions.memory.col}`]:
-      "memory",
-    [`${gameMenuPositions.drawing.row}-${gameMenuPositions.drawing.col}`]:
-      "drawing",
-  },
+  menuCursor: 0,
   rows: 5,
   cols: 15,
-  hoveringGame: "gomoku5",
   showControls: false,
 };

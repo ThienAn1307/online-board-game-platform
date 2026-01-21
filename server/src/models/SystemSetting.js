@@ -55,7 +55,16 @@ class SystemSetting extends BaseRepository {
      */
     async toggleGame(gameType, enabled) {
         const key = `game_${gameType}_enabled`;
-        return await this.setSetting(key, enabled);
+
+        // Update system settings
+        await this.setSetting(key, enabled);
+
+        // Also update the games table
+        await this.db('games')
+            .where('type', gameType)
+            .update({ is_active: enabled });
+
+        return await this.getSetting(key);
     }
 }
 

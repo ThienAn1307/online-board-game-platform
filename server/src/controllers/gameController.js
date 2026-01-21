@@ -69,20 +69,39 @@ export async function getUserGames(req, res, next) {
  */
 export async function getGameTypes(req, res, next) {
     try {
-        const settings = await SystemSetting.getAllSettings();
+        // Get all games from database (including disabled ones)
+        const games = await db('games')
+            .select(
+                'id',
+                'type',
+                'name',
+                'description',
+                'category',
+                'icon_url',
+                'is_active'
+            )
+            .orderBy('id', 'asc');
 
-        const gameTypes = [
-            { id: "connect5", name: "Connect 5", enabled: settings.game_connect5_enabled ?? true },
-            { id: "connect4", name: "Connect 4", enabled: settings.game_connect4_enabled ?? true },
-            { id: "tictactoe", name: "Tic-Tac-Toe", enabled: settings.game_tictactoe_enabled ?? true },
-            { id: "snake", name: "Snake", enabled: settings.game_snake_enabled ?? true },
-            { id: "match3", name: "Match 3", enabled: settings.game_match3_enabled ?? true },
-            { id: "memory", name: "Memory Game", enabled: settings.game_memory_enabled ?? true },
-        ];
+        // Get default board size from settings
+        const settings = await SystemSetting.getAllSettings();
+        const defaultBoardSize = settings.default_board_size || { width: 10, height: 10 };
+
+        // Get game-specific settings for each game
+        const gamesWithSettings = await Promise.all(
+            games.map(async (game) => {
+                const key = `game_${game.type}_settings`;
+                const gameSettings = await SystemSetting.getSetting(key);
+
+                return {
+                    ...game,
+                    board_size: gameSettings?.board_size || defaultBoardSize,
+                };
+            })
+        );
 
         res.json({
-            game_types: gameTypes,
-            default_board_size: settings.default_board_size || { width: 10, height: 10 },
+            game_types: gamesWithSettings,
+            default_board_size: defaultBoardSize,
         });
     } catch (error) {
         next(error);

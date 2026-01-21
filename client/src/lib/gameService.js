@@ -8,13 +8,21 @@ const getHeaders = () => {
   };
 };
 
-export const saveGame = async (gameType, stateData) => {
+export const saveGame = async (
+  gameType,
+  stateData,
+  isCompleted,
+  rows,
+  cols,
+) => {
   const response = await fetch(`${API_BASE}/games/save`, {
     method: "POST",
     headers: getHeaders(),
     body: JSON.stringify({
       game_type: gameType,
       state_data: stateData,
+      board_size: rows && cols ? `${rows}x${cols}` : undefined,
+      is_completed: isCompleted,
     }),
   });
 

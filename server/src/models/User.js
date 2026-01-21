@@ -53,6 +53,7 @@ class User extends BaseRepository {
         const searchPattern = `%${searchTerm}%`;
 
         let query = this.db(this.tableName)
+            .where('is_active', true)
             .where((builder) => {
                 builder
                     .where('username', 'LIKE', searchPattern)
@@ -78,6 +79,7 @@ class User extends BaseRepository {
     async countSearchResults(searchTerm) {
         const searchPattern = `%${searchTerm}%`;
         const [{ count }] = await this.db(this.tableName)
+            .where('is_active', true)
             .where((builder) => {
                 builder
                     .where('username', 'LIKE', searchPattern)
@@ -405,7 +407,7 @@ class User extends BaseRepository {
             // Delete related data first (foreign key constraints)
             await trx('user_hidden_achievements').where('user_id', userId).del();
             await trx('user_favorite_games').where('user_id', userId).del();
-            await trx('privacy_settings').where('user_id', userId).del();
+            await trx('user_privacy_settings').where('user_id', userId).del();
             await trx('achievements').where('user_id', userId).del();
             await trx('scores').where('user_id', userId).del();
             await trx('game_states').where('user_id', userId).del();

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { submitScore } from "@/lib/api/scores";
+import ReviewStats from "@/components/reviews/ReviewStats";
 import { MatrixBoard } from "../components/game/MatrixBoard";
 import { GameOverCard } from "@/components/game/GameOverCard";
 import MoveEnterControlPanel from "@/components/game/MoveEnterControlPanel";
@@ -12,13 +13,9 @@ import {
 import { toast, Toaster } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { GameInfoCard } from "@/components/game/GameInfoCard";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { gameControls } from "@/lib/games/game-menu";
+import { Button } from "@/components/ui/button";
+import { GameControlsDialog } from "@/components/game/GameControlsDialog";
+import { GameTimer } from "@/components/game/GameTimer";
 import {
   MatrixMenuCell,
   MENU_OPTIONS,
@@ -30,185 +27,118 @@ import {
   MatrixSlotCell,
   getSlotPosition,
 } from "@/components/game/matrix/MatrixSlotCell";
-import { saveGame, loadGame } from "@/lib/gameService";
+import { useGameShell } from "@/hooks/useGameShell";
+import { useGameSave } from "@/hooks/useGameSave";
+import { useGameBoardSize } from "@/hooks/useGameBoardSize";
 
 export default function Match3() {
   const navigate = useNavigate();
-  const rows = 8;
-  const cols = 8;
 
-  const [uiState, setUiState] = useState("START_SCREEN");
-  const [menuCursor, setMenuCursor] = useState(0);
-  const [slotCursor, setSlotCursor] = useState(0);
-  const [serverSaveData, setServerSaveData] = useState({ slots: {} });
+  // Get board size from game settings
+  const { width: cols, height: rows } = useGameBoardSize("match3", {
+    width: 8,
+    height: 8,
+  });
 
-  const [state, setState] = useState(() => initMatch3Game());
+  // Debug log
+  useEffect(() => {
+    console.log("[Match3] Board size from hook:", cols, "x", rows);
+  }, [cols, rows]);
+
+  /* State managed by shell */
+
+  const [state, setState] = useState(() => initMatch3Game(rows, cols));
   const [running, setRunning] = useState(false);
   const submittedRef = useRef(false);
   const startRef = useRef(null);
-  const [showControls, setShowControls] = useState(false);
 
   const handleExit = () => {
     navigate("/game");
   };
 
-  const handleRestart = () => {
-    const newGame = initMatch3Game();
-    setState(newGame);
-    setRunning(true);
-    setUiState("PLAYING");
+  const { serverSaveData, fetchSaves, saveToSlot, loadFromSlot } =
+    useGameSave("match3");
+
+  const onConfirmSave = async (slotIndex) => {
+    const preview = `Time: ${state.timeLeft}s | Score: ${state.score}`;
+    const isCompleted = state.timeLeft === 0;
+    const success = await saveToSlot(
+      slotIndex,
+      state,
+      preview,
+      isCompleted,
+      state.rows,
+      state.cols,
+    );
+    if (success) shell.setUiState("MENU");
   };
 
-  const fetchSaves = async () => {
-    try {
-      const gameKey = "match3";
-      const data = await loadGame(gameKey);
-      if (data && data.state_data && data.state_data.slots) {
-        setServerSaveData(data.state_data);
-      } else {
-        setServerSaveData({ slots: {} });
-      }
-    } catch (err) {
-      console.error("Failed to fetch saves", err);
-      setServerSaveData({ slots: {} });
-    }
-  };
-
-  const handleSaveToSlot = async (slotIndex) => {
-    const newSlots = { ...serverSaveData.slots };
-    newSlots[slotIndex] = {
-      ...state,
-      timestamp: new Date().toISOString(),
-      preview: `Time: ${state.timeLeft}s | Score: ${state.score}`,
-    };
-
-    const newData = { ...serverSaveData, slots: newSlots };
-    const gameKey = "match3";
-
-    try {
-      await saveGame(gameKey, newData);
-      setServerSaveData(newData);
-      toast.success(`Game saved to Slot ${slotIndex + 1}`);
-      setUiState("MENU");
-    } catch (err) {
-      toast.error("Failed to save game");
-    }
-  };
-
-  const handleLoadFromSlot = (slotIndex) => {
-    const slotData = serverSaveData.slots[slotIndex];
-    if (slotData) {
-      setState(slotData);
+  const onConfirmLoad = (slotIndex) => {
+    loadFromSlot(slotIndex, (data) => {
+      setState(data);
       setRunning(false);
-      toast.success(`Loaded Game from Slot ${slotIndex + 1}`);
-      setUiState("PLAYING");
-    } else {
-      toast.error("Slot is empty!");
-    }
+      shell.setUiState("PLAYING");
+    });
   };
 
-  const handleMenuAction = async (action) => {
-    const currentOptions =
-      uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-
-    if (action === "LEFT") {
-      setMenuCursor((prev) =>
-        prev > 0 ? prev - 1 : currentOptions.length - 1
-      );
-    } else if (action === "RIGHT") {
-      setMenuCursor((prev) =>
-        prev < currentOptions.length - 1 ? prev + 1 : 0
-      );
-    } else if (action === "ENTER") {
-      const selected = currentOptions[menuCursor];
-
-      if (selected.action === "START") handleRestart();
-      else if (selected.action === "RESUME") setUiState("PLAYING");
-      else if (selected.action === "EXIT") handleExit();
-      else if (selected.action === "HELP") {
-        setShowControls(true);
-      } else if (selected.action === "SAVE") {
-        await fetchSaves();
-        setUiState("SAVE_SELECT");
-        setSlotCursor(0);
-      } else if (selected.action === "LOAD") {
-        await fetchSaves();
-        setUiState("LOAD_SELECT");
-        setSlotCursor(0);
-      }
-    } else if (action === "BACK") {
-      if (uiState === "MENU") setUiState("PLAYING");
-      if (uiState === "START_SCREEN") handleExit();
-    }
+  const handleRestart = () => {
+    setState(initMatch3Game(rows, cols));
+    setRunning(false);
+    shell.setUiState("PLAYING");
+    submittedRef.current = false;
+    startRef.current = null;
   };
 
-  const handleSlotAction = (action) => {
-    if (action === "BACK") {
-      setUiState("MENU"); // Safe default
+  const MENU_ROWS = 3;
+  const MENU_COLS = 8;
+
+  const shell = useGameShell({
+    rows: MENU_ROWS,
+    cols: MENU_COLS,
+    onRestart: handleRestart,
+    onEnterSave: fetchSaves,
+    onConfirmSave,
+    onEnterLoad: fetchSaves,
+    onConfirmLoad,
+    onExit: handleExit,
+    onHint: () => {
+      shell.setShowControls((prev) => !prev);
+    },
+    menuOptions: MENU_OPTIONS,
+    startMenuOptions: START_MENU_OPTIONS,
+  });
+
+  const controllerAction = async (action) => {
+    // Disable game controls if writing a review
+    if (shell.isReviewing) return;
+
+    if (shell.processShellAction(action)) return;
+
+    if (action === "BACK" && shell.uiState === "PLAYING") {
+      shell.setUiState("MENU");
+      shell.setMenuCursor(0);
+      setRunning(false);
       return;
     }
 
-    if (action === "UP") {
-      setSlotCursor((prev) => (prev - 3 >= 0 ? prev - 3 : prev));
-    } else if (action === "DOWN") {
-      setSlotCursor((prev) => (prev + 3 < 9 ? prev + 3 : prev));
-    } else if (action === "LEFT") {
-      setSlotCursor((prev) => (prev % 3 !== 0 ? prev - 1 : prev));
-    } else if (action === "RIGHT") {
-      setSlotCursor((prev) => ((prev + 1) % 3 !== 0 ? prev + 1 : prev));
-    } else if (action === "ENTER") {
-      if (uiState === "SAVE_SELECT") {
-        handleSaveToSlot(slotCursor);
-      } else if (uiState === "LOAD_SELECT") {
-        handleLoadFromSlot(slotCursor);
+    if (shell.uiState === "PLAYING") {
+      // Start timer on first move if not running
+      // But Match3 usually has selection logic.
+      // If action is ENTER (select), UP, DOWN, LEFT, RIGHT.
+      if (
+        !running &&
+        ["ENTER", "UP", "DOWN", "LEFT", "RIGHT"].includes(action)
+      ) {
+        setRunning(true);
+      }
+
+      try {
+        const result = await match3ControllerAction(state, action);
+        if (result) setState(result);
+      } catch (err) {
+        toast.error(err.message);
       }
     }
-  };
-
-  const handleGameAction = (action) => {
-    if (action === "BACK") {
-      if (uiState === "PLAYING") {
-        setUiState("MENU");
-        setRunning(false);
-        setMenuCursor(0);
-        return;
-      }
-      const newGame = initMatch3Game();
-      setState(newGame);
-      setRunning(false); // Init game không chạy ngay lập tức
-      return newGame;
-    }
-
-    if (!running) {
-      if (action === "ENTER") {
-        if (state.timeLeft && state.timeLeft > 0) {
-          setRunning(true);
-          if (!startRef.current) startRef.current = Date.now();
-        }
-      }
-      return state;
-    }
-
-    if ((state.timeLeft || 0) <= 0) return state;
-    const newState = match3ControllerAction(state, action);
-    setState(newState);
-  };
-
-  const controllerAction = (action) => {
-    if (action === "HINT") {
-      setShowControls((prev) => !prev);
-      return;
-    }
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      handleMenuAction(action);
-      return;
-    }
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      handleSlotAction(action);
-      return;
-    }
-
-    handleGameAction(action);
   };
 
   const { handleAction: _unused } = useGameController(controllerAction);
@@ -233,7 +163,7 @@ export default function Match3() {
 
   const intervalRef = useRef(null);
   useEffect(() => {
-    if (running && uiState === "PLAYING") {
+    if (running && shell.uiState === "PLAYING") {
       if (intervalRef.current) return;
       intervalRef.current = setInterval(() => {
         setState((prev) => {
@@ -271,7 +201,7 @@ export default function Match3() {
         intervalRef.current = null;
       }
     };
-  }, [running, uiState]);
+  }, [running, shell.uiState]);
 
   // Reset start/submitted when new game initialized
   useEffect(() => {
@@ -282,34 +212,31 @@ export default function Match3() {
     }
   }, [state.timeLeft, running]);
 
+  /* renderCell logic updated to use shell state */
   const renderCell = ({ data, row, col }) => {
-    if (uiState === "MENU" || uiState === "START_SCREEN") {
-      const options =
-        uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-      const menuCell = { data: null, row, col };
-
+    const cell = { data, row, col };
+    if (shell.uiState === "MENU" || shell.uiState === "START_SCREEN") {
       const menuNode = MatrixMenuCell({
-        cell: menuCell,
-        rows: state.rows,
-        cols: state.cols,
-        menuCursor,
-        options,
+        cell,
+        rows: MENU_ROWS,
+        cols: MENU_COLS,
+        menuCursor: shell.menuCursor,
+        options: shell.currentOptions,
       });
       if (menuNode) return menuNode;
     }
 
-    if (uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT") {
-      const slotCell = { data: null, row, col };
+    if (shell.uiState === "SAVE_SELECT" || shell.uiState === "LOAD_SELECT") {
       const slotNode = MatrixSlotCell({
-        cell: slotCell,
-        slotCursor,
+        cell,
+        slotCursor: shell.slotCursor,
         serverSaveData,
       });
       if (slotNode) return slotNode;
       return null;
     }
 
-    if (uiState === "PLAYING") {
+    if (shell.uiState === "PLAYING") {
       if (!data) return null;
 
       const isSelected =
@@ -318,7 +245,7 @@ export default function Match3() {
       return (
         <div
           className={`w-full h-full rounded-lg transition-all cursor-pointer ${
-            isSelected ? "ring-2 ring-yellow-400 scale-125 shadow-lg" : ""
+            isSelected ? "ring-2 ring-yellow-400 scale-125 shadow-lg z-10" : ""
           }`}
           style={getCandyStyle(data)}
           onClick={(e) => {
@@ -332,104 +259,93 @@ export default function Match3() {
     return null;
   };
 
-  const options =
-    uiState === "START_SCREEN" ? START_MENU_OPTIONS : MENU_OPTIONS;
-  const activeCursor =
-    uiState === "MENU" || uiState === "START_SCREEN"
-      ? getMenuPosition(menuCursor, state.rows, state.cols, options)
-      : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT"
-      ? getSlotPosition(slotCursor)
-      : state.cursor;
+  const activeCursor = shell.activeCursor || state.cursor;
 
   return (
     <div className="h-full w-full flex flex-col items-center space-y-4">
-      <div className="flex flex-col justify-center items-center">
-        <h1 className="text-3xl font-bold mb-2">Match 3 Game</h1>
-        <div className="text-sm text-slate-500">
-          {!running ? (
-            state.timeLeft && state.timeLeft > 0 ? (
-              <span>Nhấn Enter để bắt đầu</span>
-            ) : (
-              <span>Nhấn Back/Space để chơi lại</span>
-            )
-          ) : (
-            <span>
-              Sử dụng các phím mũi tên để di chuyển, Enter để chọn/hoán đổi
-            </span>
-          )}
+      <Toaster position="top-center" richColors />
+      <div className="flex flex-col justify-center items-center gap-2 mb-8 w-full max-w-4xl">
+        <div className="flex justify-between items-start w-full">
+          <div className="flex flex-col items-start gap-1">
+            <h1 className="text-4xl font-black tracking-tight mb-2 bg-linear-to-r from-primary to-primary/60 bg-clip-text text-transparent">
+              Match 3 Game
+            </h1>
+            <div className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary/50"></span>
+
+              <span>Swap candies to match 3 or more of the same color!</span>
+            </div>
+            <GameTimer
+              running={running}
+              timeLeft={state.timeLeft}
+              visible={shell.uiState === "PLAYING"}
+            />
+          </div>
+
+          <ReviewStats
+            gameId="match3"
+            isDialogOpen={shell.isDialogOpen}
+            setIsDialogOpen={shell.setIsDialogOpen}
+          />
         </div>
-        {uiState !== "PLAYING" && (
-          <div className="text-xs font-bold text-primary animate-pulse mt-2">
-            {uiState === "START_SCREEN"
+
+        {shell.uiState !== "PLAYING" && (
+          <div className="text-xs font-bold text-primary animate-pulse tracking-widest mt-4 bg-primary/10 px-3 py-1 rounded-full">
+            {shell.uiState === "START_SCREEN"
               ? "START MENU"
-              : uiState === "MENU"
-              ? "PAUSE MENU"
-              : uiState === "SAVE_SELECT"
-              ? "SELECT SLOT TO SAVE"
-              : "SELECT SLOT TO LOAD"}
+              : shell.uiState === "MENU"
+                ? "PAUSE MENU"
+                : shell.uiState === "SAVE_SELECT"
+                  ? "SELECT SLOT TO SAVE"
+                  : "SELECT SLOT TO LOAD"}
           </div>
         )}
       </div>
 
-      <Dialog open={showControls} onOpenChange={setShowControls}>
-        <DialogContent className="sm:max-w-md border-2 border-primary/20 bg-background/95 backdrop-blur shadow-2xl">
-          <DialogHeader className="items-center space-y-6 pb-4">
-            <DialogTitle className="text-3xl font-semibold text-primary tracking-widest uppercase drop-shadow-sm">
-              Match 3 Controls
-            </DialogTitle>
-            <div className="w-full">
-              <ul className="space-y-3 text-left w-full max-w-sm mx-auto">
-                {gameControls["match3"]?.map((control, index) => (
-                  <li
-                    key={index}
-                    className="flex items-center gap-3 text-lg font-normal text-foreground/80 bg-secondary/20 p-3 rounded-lg border border-border/50"
-                  >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-semibold">
-                      {index + 1}
-                    </span>
-                    <span>{control}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </DialogHeader>
-        </DialogContent>
-      </Dialog>
+      <GameControlsDialog
+        open={shell.showControls}
+        onOpenChange={shell.setShowControls}
+        gameId="match3"
+        title="Match 3 Controls"
+      />
 
-      <div className="flex flex-col md:flex-row gap-12 items-center">
+      <div className="flex flex-col md:flex-row gap-12 items-center grow">
         <div className="flex flex-col gap-8">
           <MatrixBoard
-            rows={state.rows}
-            cols={state.cols}
+            rows={shell.uiState === "PLAYING" ? state.rows : MENU_ROWS}
+            cols={shell.uiState === "PLAYING" ? state.cols : MENU_COLS}
             cursorPosition={activeCursor}
             gridData={state.gridData}
             renderCell={renderCell}
+            showLines={shell.uiState === "PLAYING"}
+            density="medium"
           />
-          {/* Info Card */}
+
           <GameInfoCard
-            visible={uiState !== "PLAYING"}
+            visible={shell.uiState !== "PLAYING"}
             title={
-              uiState === "MENU" || uiState === "START_SCREEN"
-                ? options[menuCursor]?.label
-                : uiState === "SAVE_SELECT"
-                ? `Save to Slot ${slotCursor + 1}`
-                : uiState === "LOAD_SELECT"
-                ? `Load from Slot ${slotCursor + 1}`
-                : "Game Menu"
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN"
+                ? shell.currentOptions[shell.menuCursor]?.label
+                : shell.uiState === "SAVE_SELECT"
+                  ? `Save to Slot ${shell.slotCursor + 1}`
+                  : shell.uiState === "LOAD_SELECT"
+                    ? `Load from Slot ${shell.slotCursor + 1}`
+                    : "Game Menu"
             }
             description={
-              uiState === "MENU" || uiState === "START_SCREEN" ? (
+              shell.uiState === "MENU" || shell.uiState === "START_SCREEN" ? (
                 "Select an option using basic controls."
-              ) : uiState === "SAVE_SELECT" || uiState === "LOAD_SELECT" ? (
-                serverSaveData.slots[slotCursor] ? (
+              ) : shell.uiState === "SAVE_SELECT" ||
+                shell.uiState === "LOAD_SELECT" ? (
+                serverSaveData.slots[shell.slotCursor] ? (
                   <>
                     <div className="font-semibold">
                       {new Date(
-                        serverSaveData.slots[slotCursor].timestamp
+                        serverSaveData.slots[shell.slotCursor].timestamp,
                       ).toLocaleTimeString()}
                     </div>
                     <div className="text-sm mt-1">
-                      {serverSaveData.slots[slotCursor].preview}
+                      {serverSaveData.slots[shell.slotCursor].preview}
                     </div>
                   </>
                 ) : (
@@ -447,24 +363,10 @@ export default function Match3() {
             title="Time's Up!"
             description={`Score: ${state.score || 0}`}
             onRestart={handleRestart}
-            onExit={handleExit}
+            onExit={shell.handleExit}
           />
         ) : (
           <MoveEnterControlPanel onAction={controllerAction} />
-        )}
-      </div>
-
-      <Toaster position="top-center" richColors />
-      <div className="text-xs font-mono bg-slate-200 dark:bg-slate-900 p-4 rounded text-slate-500">
-        Score: {state.score || 0}
-        <div>Time: {state.timeLeft ?? 0}s</div>
-        <div>
-          Current Cursor: {state.cursor.row}, {state.cursor.col}
-        </div>
-        {state.selectedCell && (
-          <div className="mt-1">
-            Selected: {state.selectedCell.row}, {state.selectedCell.col}
-          </div>
         )}
       </div>
     </div>

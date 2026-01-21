@@ -5,8 +5,10 @@ import { Save, FolderOpen } from "lucide-react";
 export const getSlotPosition = (index) => {
   const row = Math.floor(index / 3);
   const col = index % 3;
-  // Map to board coordinates (spaced out) e.g., (1,1), (1,4), (1,7)...
-  return { row: 1 + row * 3, col: 1 + col * 3 };
+  // Map to board coordinates for 3x8 menu grid
+  // Rows: 0, 1, 2
+  // Cols: 1, 4, 7 (spaced out)
+  return { row: row, col: 1 + col * 3 };
 };
 
 export function MatrixSlotCell({ cell, slotCursor, serverSaveData }) {

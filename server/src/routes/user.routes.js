@@ -10,6 +10,70 @@ const router = express.Router();
 // All routes require authentication
 router.use(authenticate);
 
+// Public (authenticated) user search used by client-side search (not admin only)
+/**
+ * @openapi
+ * /users/search:
+ *   get:
+ *     summary: Search users
+ *     description: Search for users by username, display name, or email. Authenticated endpoint used by client-side search.
+ *     tags:
+ *       - Users
+ *     security:
+ *       - BearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *         description: Search term (username, display_name or email). Alias `q` is supported.
+ *       - in: query
+ *         name: q
+ *         schema:
+ *           type: string
+ *         description: Alternate query parameter for search
+ *       - in: query
+ *         name: page
+ *         schema:
+ *           type: integer
+ *           default: 1
+ *         description: Page number for pagination
+ *       - in: query
+ *         name: limit
+ *         schema:
+ *           type: integer
+ *           default: 20
+ *         description: Number of users per page
+ *     responses:
+ *       200:
+ *         description: Users matching the search term
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 users:
+ *                   type: array
+ *                   items:
+ *                     $ref: '#/components/schemas/User'
+ *                 pagination:
+ *                   type: object
+ *                   properties:
+ *                     page:
+ *                       type: integer
+ *                     limit:
+ *                       type: integer
+ *                     total:
+ *                       type: integer
+ *                     pages:
+ *                       type: integer
+ *       401:
+ *         description: Unauthorized - missing or invalid token
+ *       500:
+ *         description: Server error
+ */
+router.get("/search", userController.searchUsersPublic);
+
 /**
  * @openapi
  * /users:
