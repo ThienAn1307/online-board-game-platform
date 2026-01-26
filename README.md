@@ -123,11 +123,16 @@ wad-final-project/
     ```
 
 3.  **Start the Frontend:**
+
     ```bash
     npm run dev
     ```
 
-The application will be accessible at `http://localhost:5173` (or the port shown in your terminal).
+    The application will typically be available at:
+    - **HTTPS:** `https://localhost:5173` (if certificates were generated)
+    - **HTTP:** `http://localhost:5173` (fallback if no certificates found)
+
+    _Note: Since the development certificates are self-signed, your browser will show a security warning. You must accept/proceed to access the site._
 
 ## Contributors
 
