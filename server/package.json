@@ -19,7 +19,8 @@
     "migrate:make": "cd src/db && npx knex migrate:make --knexfile ./knexfile.js",
     "seed": "node src/db/seeds/seed_data.js",
     "cert:generate": "node scripts/generate-cert.js",
-    "cert:info": "openssl x509 -in cert/cert.pem -text -noout"
+    "cert:info": "openssl x509 -in cert/cert.pem -text -noout",
+    "docs:generate": "node scripts/generate-openapi.js"
   },
   "keywords": [
     "board-game",
