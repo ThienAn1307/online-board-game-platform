@@ -49,58 +49,88 @@ wad-final-project/
 
 ### 1. Backend Setup
 
-Navigate to the server directory:
+1.  **Navigate to the server directory:**
 
-```bash
-cd server
-```
+    ```bash
+    cd server
+    ```
 
-Install dependencies:
+2.  **Install dependencies:**
 
-```bash
-npm install
-```
+    ```bash
+    npm install
+    ```
 
-**Environment Variables**:
-Create a `.env.local` file in the `server` directory with your database configuration:
+3.  **Environment Variables:**
+    Create a `.env` file in the `server/` directory. You can copy the provided example file:
 
-```env
-# Example .env.local
-SUPABASE_DB_URL=your_supabase_connection_string_here
-PORT=3000
-```
+    ```bash
+    cp .env.example .env
+    ```
 
-Start the development server:
+    Then update the values (especially database credentials) to match your local setup.
 
-```bash
-npm run dev
-```
+4.  **Database Migration & Seeding:**
+    Ensure your PostgreSQL database is running, then populate it:
 
-The server should be running on `http://localhost:3000`.
+    ```bash
+    npm run migrate  # Run migrations
+    npm run seed     # (Optional) Seed with sample data
+    ```
 
-### 2. Frontend Setup
+5.  **Generate SSL Certificates (Required for HTTPS/HTTP2):**
+    The server supports HTTPS by default. Run this helper script to generate local self-signed certificates:
 
-Open a new terminal and navigate to the client directory:
+    ```bash
+    npm run cert:generate
+    ```
 
-```bash
-cd client
-```
+    _Note: You may need to trust the generated certificate in your OS or browser, or proceed past the security warning._
 
-Install dependencies:
+6.  **Start the Server:**
 
-```bash
-npm install
-```
+    **Windows:**
 
-Start the development server:
+    ```bash
+    npm run dev       # Starts server in 'both' mode (HTTP + HTTPS)
+    # OR
+    npm run dev:http  # HTTP only
+    npm run dev:https # HTTPS only
+    ```
 
-```bash
-npm run dev
-```
+    **Linux / macOS:**
+    The `dev:http` and `dev:https` scripts in `package.json` utilize Windows syntax (`set`). On Unix systems, pass the variable before the command or edit your `.env` file.
+
+    ```bash
+    npm run dev       # Starts server (reads SERVER_MODE from .env)
+    # OR
+    SERVER_MODE=http npm run dev
+    SERVER_MODE=https npm run dev
+    ```
+
+### 2. Client Setup
+
+1.  **Navigate to the client directory:**
+
+    ```bash
+    cd ../client
+    ```
+
+2.  **Install dependencies:**
+
+    ```bash
+    npm install
+    ```
+
+3.  **Start the Frontend:**
+    ```bash
+    npm run dev
+    ```
 
 The application will be accessible at `http://localhost:5173` (or the port shown in your terminal).
 
 ## Contributors
 
-- **Student Name**: [Your Name]
-- **Student ID**: [Your ID]
+- 23120018 - Nguyen Ngoc Thien An
+- 23120024 - Nguyen Thanh Binh
+- 23120046 - Ho Thuy Huong
