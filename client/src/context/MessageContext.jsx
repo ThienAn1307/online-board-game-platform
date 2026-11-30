@@ -2,7 +2,11 @@ import React, { createContext, useContext, useState, useEffect, useRef } from "r
 import { io } from "socket.io-client";
 import * as messagesApi from "../lib/api/messages";
 
-const SOCKET_URL = "http://localhost:3000";
+// Dev: Vite runs on its own port, so connect to the local API server.
+// Production: the API serves this client, so connect to the same origin.
+const SOCKET_URL =
+  import.meta.env.VITE_SOCKET_URL ||
+  (import.meta.env.DEV ? "http://localhost:3000" : window.location.origin);
 const MessageContext = createContext();
 
 export function MessageProvider({ children }) {

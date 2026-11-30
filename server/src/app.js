@@ -1,5 +1,8 @@
 import express from "express";
 import cors from "cors";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
 import swaggerUi from "swagger-ui-express";
 import routes from "./routes/index.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
@@ -10,6 +13,12 @@ import swaggerSpec from './config/swagger.js';
 import { basicAuth } from './middleware/basicAuth.js';
 
 const app = express();
+
+// Built React client (client/dist). When present, this server also serves the
+// frontend, so the app can be deployed as a single service on one origin.
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const clientDist = path.resolve(__dirname, "../../client/dist");
+const serveClient = fs.existsSync(clientDist);
 
 // Middleware
 // CORS configuration 
@@ -79,8 +88,8 @@ const swaggerOptions = {
 // Protected with Basic Authentication
 app.use('/api-docs', basicAuth, swaggerUi.serve, swaggerUi.setup(swaggerSpec, swaggerOptions));
 
-// Root route
-app.get("/", (req, res) => {
+// Root route (API info) - only when the client build is not being served
+if (!serveClient) app.get("/", (req, res) => {
   res.json({
     message: "Board Game Platform API",
     version: "1.0.0",
@@ -100,6 +109,15 @@ app.get("/", (req, res) => {
 
 // Mount API routes
 app.use("/api", routes);
+
+// Serve the React client and fall back to index.html for client-side routes.
+// API, docs and Socket.IO paths are excluded so their 404s stay JSON.
+if (serveClient) {
+  app.use(express.static(clientDist));
+  app.get(/^\/(?!api(\/|$)|api-docs(\/|$)|socket\.io(\/|$)).*/, (req, res) => {
+    res.sendFile(path.join(clientDist, "index.html"));
+  });
+}
 
 // 404 handler
 app.use(notFoundHandler);
